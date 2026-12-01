@@ -1,0 +1,916 @@
+<section class="cat-section" id="cat-1">
+  <div class="cat-head grid">
+    <div class="cat-idx"><i>I.</i> 流向与筛选</div>
+    <h2 class="cat-title">从哪里来，经由何处，去往哪里</h2>
+    <p class="cat-lead">适合表达阈值筛选、权重分流、跨阶段迁移与层级派生。每一根线条的条数或宽度都严格对应定量数值，不画空心框图。</p>
+  </div>
+
+  <!-- Fig. 1.1 · 线束图（Bundle / Filter Flow） -->
+  <article class="plate grid" id="cat1-plate-1">
+    <div class="plate-meta">
+      <div class="plate-num">FIG. 1.1 · BUNDLE / FILTER FLOW</div>
+      <h3 class="plate-title">线束图</h3>
+      <p class="plate-desc">适合表达离散样本经过单一阈值节点后的留存与淘汰。左侧每条细线代表一个独立样本，中途截断代表未通过筛选，贯穿右侧并编号的曲线代表最终留存。悬停右侧编号可追踪单条通路。</p>
+    </div>
+    <figure class="plate-viz">
+      <svg id="cat1-fig1-svg" viewBox="0 0 820 300" width="820" height="300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fig. 1.1 线束图：38 条初始样本经中线阈值筛选后，24 条止步，14 条贯通右侧" style="display:block;width:100%;height:auto;overflow:visible;"></svg>
+      <figcaption class="fig-cap"><i>Fig. 1.1</i> 线条总数代表初始规模，中线代表筛选阈值，右侧编号追踪留存样本。</figcaption>
+    </figure>
+  </article>
+
+  <!-- Fig. 1.2 · 桑基图（Sankey Flow） -->
+  <article class="plate grid" id="cat1-plate-2">
+    <div class="plate-meta">
+      <div class="plate-num">FIG. 1.2 · SANKEY FLOW</div>
+      <h3 class="plate-title">桑基图</h3>
+      <p class="plate-desc">适合表达多源流量汇入中枢后再按权重分配至多路出口的守恒过程。弧带宽度与节点竖条高度均严格正比于流量数值，两端总和保持相等。悬停右侧分支可溯源上游各来源占比。</p>
+    </div>
+    <figure class="plate-viz">
+      <svg id="cat1-fig2-svg" viewBox="0 0 820 300" width="820" height="300" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fig. 1.2 桑基图：120 单位流量由 Source A 与 Source B 汇入 Hub 后分配至 4 个出口" style="display:block;width:100%;height:auto;overflow:visible;"></svg>
+      <figcaption class="fig-cap"><i>Fig. 1.2</i> 弧带宽度与竖条高度正比于流量数值，左右两端总量严格守恒。</figcaption>
+    </figure>
+  </article>
+
+  <!-- Fig. 1.3 · 冲积图（Alluvial Diagram） -->
+  <article class="plate grid" id="cat1-plate-3">
+    <div class="plate-meta">
+      <div class="plate-num">FIG. 1.3 · ALLUVIAL DIAGRAM</div>
+      <h3 class="plate-title">冲积图</h3>
+      <p class="plate-desc">适合表达固定样本集合跨越多个离散观察阶段的状态转移与重新聚合。各阶段竖条高度按状态占比等比例绘制，连接带宽度精确记录流向、合并与分化规模。</p>
+    </div>
+    <figure class="plate-viz">
+      <svg id="cat1-fig3-svg" viewBox="0 0 820 290" width="820" height="290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fig. 1.3 冲积图：16 单位样本跨越 Stage I、Stage II 与 Stage III 的状态迁移" style="display:block;width:100%;height:auto;overflow:visible;"></svg>
+      <figcaption class="fig-cap"><i>Fig. 1.3</i> 竖条高度代表各阶段状态占比，连接带宽度追踪跨阶段转移数量。</figcaption>
+    </figure>
+  </article>
+
+  <!-- Fig. 1.4 · 分叉树（Branching Tree） -->
+  <article class="plate grid" id="cat1-plate-4">
+    <div class="plate-meta">
+      <div class="plate-num">FIG. 1.4 · BRANCHING TREE</div>
+      <h3 class="plate-title">分叉树</h3>
+      <p class="plate-desc">适合表达单一源头逐级展开的树状层级结构与派生拓扑。从根节点出发经中间分支展开至末端节点，重点关注的末端以陶土橙圆点单点标记。悬停末端可高亮追溯完整上级路径。</p>
+    </div>
+    <figure class="plate-viz">
+      <svg id="cat1-fig4-svg" viewBox="0 0 820 290" width="820" height="290" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Fig. 1.4 分叉树：1 个 Root 节点派生 4 个 Branch 与 12 个 Leaf 末端" style="display:block;width:100%;height:auto;overflow:visible;"></svg>
+      <figcaption class="fig-cap"><i>Fig. 1.4</i> 连线拓扑展示从根节点到次级分支与末端的层级派生，陶土橙圆点标记重点末端。</figcaption>
+    </figure>
+  </article>
+
+  <script>
+    (function () {
+      const NS = "http://www.w3.org/2000/svg";
+      const INK = "#0a0a0a";
+      const ACCENT = "#c2532a";
+      const FONT_MONO = '"JetBrains Mono", ui-monospace, monospace';
+      const FONT_SANS = '"Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      const FONT_SERIF = '"Noto Serif SC", "Songti SC", serif';
+
+      function el(tag, attrs, parent) {
+        const node = document.createElementNS(NS, tag);
+        if (attrs) {
+          for (const k in attrs) {
+            if (Object.prototype.hasOwnProperty.call(attrs, k)) {
+              node.setAttribute(k, String(attrs[k]));
+            }
+          }
+        }
+        if (parent) parent.appendChild(node);
+        return node;
+      }
+
+      function addText(text, attrs, parent) {
+        const t = el("text", attrs, parent);
+        t.textContent = text;
+        return t;
+      }
+
+      /* ================================================================
+       * Fig. 1.1 · 线束图（Bundle / Filter Flow）
+       * 38 条初始线 -> 中线阈值拦截 24 条 -> 14 条贯通至 [01]..[14]
+       * ================================================================ */
+      (function renderFig1() {
+        const svg = document.getElementById("cat1-fig1-svg");
+        if (!svg) return;
+
+        const X_START = 14;
+        const X_GATE = 396;
+        const X_END = 748;
+        const Y_TOP = 54;
+        const Y_BOT = 282;
+
+        // 顶部抽象坐标直标
+        addText("In · 38", {
+          x: X_START, y: 20, "font-family": FONT_MONO, "font-size": 12,
+          fill: INK, "fill-opacity": 0.88
+        }, svg);
+        addText("Threshold", {
+          x: X_GATE, y: 20, "font-family": FONT_MONO, "font-size": 12,
+          fill: INK, "fill-opacity": 0.88, "text-anchor": "middle"
+        }, svg);
+        addText("-24", {
+          x: X_GATE - 10, y: 36, "font-family": FONT_MONO, "font-size": 10.5,
+          fill: INK, "fill-opacity": 0.45, "text-anchor": "end"
+        }, svg);
+        addText("Out · 14", {
+          x: X_END, y: 20, "font-family": FONT_MONO, "font-size": 12,
+          fill: INK, "fill-opacity": 0.88, "text-anchor": "end"
+        }, svg);
+
+        // 14 条通过阈值的确定性索引（共 38 条：0..37）
+        const PASS_SET = new Set([1, 4, 6, 9, 12, 14, 17, 19, 22, 24, 27, 30, 33, 36]);
+        const HERO_PASS_INDEX = 6; // 第 7 条（[07]）作为默认点缀
+
+        const gBlocked = el("g", { id: "cat1-f1-blocked" }, svg);
+        const gPassed = el("g", { id: "cat1-f1-passed" }, svg);
+        const gHits = el("g", { id: "cat1-f1-hits" }, svg);
+
+        // 左侧基准细刻度线
+        el("line", {
+          x1: X_START, y1: Y_TOP - 4, x2: X_START, y2: Y_BOT + 4,
+          stroke: INK, "stroke-width": 1, "stroke-opacity": 0.25
+        }, svg);
+
+        // 阈值竖线
+        el("line", {
+          x1: X_GATE, y1: 46, x2: X_GATE, y2: Y_BOT + 8,
+          stroke: INK, "stroke-width": 1.25, "stroke-opacity": 0.88
+        }, svg);
+
+        const passedLines = [];
+        let passCounter = 0;
+        let blockCounter = 0;
+
+        for (let i = 0; i < 38; i++) {
+          const ys = Y_TOP + (i / 37) * (Y_BOT - Y_TOP);
+
+          if (PASS_SET.has(i)) {
+            const k = passCounter++;
+            const ye = Y_TOP + 2 + (k / 13) * (Y_BOT - Y_TOP - 4);
+            // 穿阈值处向中部温和收束再展开，体现束流质感
+            const yg = Y_TOP + 24 + (k / 13) * (Y_BOT - Y_TOP - 48);
+
+            const d1 = `M ${X_START} ${ys.toFixed(1)} C ${(X_START + 130).toFixed(1)} ${ys.toFixed(1)}, ${(X_GATE - 120).toFixed(1)} ${yg.toFixed(1)}, ${X_GATE} ${yg.toFixed(1)}`;
+            const d2 = `C ${(X_GATE + 110).toFixed(1)} ${yg.toFixed(1)}, ${(X_END - 130).toFixed(1)} ${ye.toFixed(1)}, ${X_END} ${ye.toFixed(1)}`;
+            const dFull = d1 + " " + d2;
+
+            const isHero = k === HERO_PASS_INDEX;
+
+            const pathEl = el("path", {
+              d: dFull,
+              fill: "none",
+              stroke: isHero ? ACCENT : INK,
+              "stroke-width": isHero ? 1.5 : 0.95,
+              "stroke-opacity": isHero ? 1 : 0.52
+            }, gPassed);
+
+            const dotEl = el("circle", {
+              cx: X_END,
+              cy: ye.toFixed(1),
+              r: isHero ? 2.6 : 1.8,
+              fill: isHero ? ACCENT : INK,
+              "fill-opacity": isHero ? 1 : 0.62
+            }, gPassed);
+
+            const code = "[" + String(k + 1).padStart(2, "0") + "]";
+            const labelEl = addText(code, {
+              x: X_END + 10,
+              y: (ye + 3.5).toFixed(1),
+              "font-family": FONT_MONO,
+              "font-size": 10.5,
+              fill: isHero ? ACCENT : INK,
+              "fill-opacity": isHero ? 1 : 0.62
+            }, gPassed);
+
+            // 右半侧热区
+            const dRight = `M ${X_GATE} ${yg.toFixed(1)} C ${(X_GATE + 110).toFixed(1)} ${yg.toFixed(1)}, ${(X_END - 130).toFixed(1)} ${ye.toFixed(1)}, ${X_END + 36} ${ye.toFixed(1)}`;
+            const hitEl = el("path", {
+              d: dRight,
+              fill: "none",
+              stroke: "transparent",
+              "stroke-width": 14,
+              style: "cursor:pointer;"
+            }, gHits);
+
+            passedLines.push({ pathEl, dotEl, labelEl, hitEl, isHero });
+          } else {
+            const b = blockCounter++;
+            // 被拦截的 24 条在阈值前不同位置止步（342..388）
+            const xStop = 342 + ((b * 17) % 44);
+            const yDrift = ys + Math.sin(b * 1.45) * 12;
+            const yTarget = Math.max(Y_TOP, Math.min(Y_BOT, yDrift));
+
+            const dBlock = `M ${X_START} ${ys.toFixed(1)} C ${(X_START + 110).toFixed(1)} ${ys.toFixed(1)}, ${(xStop - 90).toFixed(1)} ${yTarget.toFixed(1)}, ${xStop.toFixed(1)} ${yTarget.toFixed(1)}`;
+            el("path", {
+              d: dBlock,
+              fill: "none",
+              stroke: INK,
+              "stroke-width": 0.85,
+              "stroke-opacity": 0.18
+            }, gBlocked);
+
+            // 止步短刻线
+            el("line", {
+              x1: xStop.toFixed(1), y1: (yTarget - 2.2).toFixed(1),
+              x2: xStop.toFixed(1), y2: (yTarget + 2.2).toFixed(1),
+              stroke: INK, "stroke-width": 0.9, "stroke-opacity": 0.28
+            }, gBlocked);
+          }
+        }
+
+        function setFocus(activeIdx) {
+          passedLines.forEach((item, idx) => {
+            const on = activeIdx === null ? item.isHero : idx === activeIdx;
+            const dim = activeIdx !== null && idx !== activeIdx;
+            item.pathEl.setAttribute("stroke", on ? ACCENT : INK);
+            item.pathEl.setAttribute("stroke-width", on ? "1.6" : "0.95");
+            item.pathEl.setAttribute("stroke-opacity", on ? "1" : dim ? "0.18" : "0.52");
+            item.dotEl.setAttribute("fill", on ? ACCENT : INK);
+            item.dotEl.setAttribute("fill-opacity", on ? "1" : dim ? "0.24" : "0.62");
+            item.dotEl.setAttribute("r", on ? "2.8" : "1.8");
+            item.labelEl.setAttribute("fill", on ? ACCENT : INK);
+            item.labelEl.setAttribute("fill-opacity", on ? "1" : dim ? "0.28" : "0.62");
+          });
+        }
+
+        passedLines.forEach((item, idx) => {
+          item.hitEl.addEventListener("mouseenter", () => setFocus(idx));
+          item.hitEl.addEventListener("mouseleave", () => setFocus(null));
+        });
+      })();
+
+      /* ================================================================
+       * Fig. 1.2 · 桑基图（Sankey Flow）
+       * 120 单位总流量：A(68) + B(52) -> Hub(120) -> Out 1..4
+       * ================================================================ */
+      (function renderFig2() {
+        const svg = document.getElementById("cat1-fig2-svg");
+        if (!svg) return;
+
+        // 严格守恒流矩阵 (总计 120)
+        // A: 30 + 20 + 12 + 6 = 68
+        // B: 18 + 14 + 12 + 8 = 52
+        const groups = [
+          { id: "A", label: "A", sub: "68", total: 68 },
+          { id: "B", label: "B", sub: "52", total: 52 }
+        ];
+
+        const targets = [
+          { id: "out1", name: "Out 1", total: 48, fromA: 30, fromB: 18, hero: true },
+          { id: "out2", name: "Out 2", total: 34, fromA: 20, fromB: 14, hero: false },
+          { id: "out3", name: "Out 3", total: 24, fromA: 12, fromB: 12, hero: false },
+          { id: "out4", name: "Out 4", total: 14, fromA: 6, fromB: 8, hero: false }
+        ];
+
+        const SCALE = 1.42; // 120 * 1.42 = 170.4 px
+        const X_LEFT = 148;
+        const X_MID = 410;
+        const X_RIGHT = 668;
+        const BAR_W = 2;
+
+        // 顶部列注
+        addText("Source", {
+          x: X_LEFT, y: 20, "font-family": FONT_MONO, "font-size": 11.5,
+          fill: INK, "fill-opacity": 0.45, "text-anchor": "end"
+        }, svg);
+        addText("Hub · 120", {
+          x: X_MID, y: 20, "font-family": FONT_MONO, "font-size": 12,
+          fill: INK, "fill-opacity": 0.88, "text-anchor": "middle"
+        }, svg);
+        addText("Target", {
+          x: X_RIGHT, y: 20, "font-family": FONT_MONO, "font-size": 11.5,
+          fill: INK, "fill-opacity": 0.45, "text-anchor": "start"
+        }, svg);
+
+        // 垂直布局计算
+        const totalH = 120 * SCALE;
+        const leftGap = 28;
+        const leftTop = 58 + (226 - (totalH + leftGap)) / 2;
+
+        const midTop = 58 + (226 - totalH) / 2;
+
+        const rightGap = 15;
+        const rightTotalH = totalH + rightGap * 3;
+        const rightTop = 58 + (226 - rightTotalH) / 2;
+
+        // 左侧源节点坐标
+        let curY = leftTop;
+        groups.forEach((g) => {
+          g.y0 = curY;
+          g.h = g.total * SCALE;
+          g.y1 = curY + g.h;
+          g.cursor = g.y0;
+          curY = g.y1 + leftGap;
+        });
+
+        // 中间节点坐标
+        const midNode = { y0: midTop, h: totalH, y1: midTop + totalH };
+        let midCursor = midNode.y0;
+        let rightCursor = rightTop;
+
+        targets.forEach((t) => {
+          t.h = t.total * SCALE;
+          t.midY0 = midCursor;
+          t.midY1 = midCursor + t.h;
+          midCursor = t.midY1;
+
+          t.rightY0 = rightCursor;
+          t.rightY1 = rightCursor + t.h;
+          rightCursor = t.rightY1 + rightGap;
+        });
+
+        function ribbonPath(x1, y1a, y1b, x2, y2a, y2b) {
+          const cx1 = x1 + (x2 - x1) * 0.48;
+          const cx2 = x2 - (x2 - x1) * 0.48;
+          return `M ${x1} ${y1a.toFixed(1)} C ${cx1.toFixed(1)} ${y1a.toFixed(1)}, ${cx2.toFixed(1)} ${y2a.toFixed(1)}, ${x2} ${y2a.toFixed(1)} ` +
+                 `L ${x2} ${y2b.toFixed(1)} C ${cx2.toFixed(1)} ${y2b.toFixed(1)}, ${cx1.toFixed(1)} ${y1b.toFixed(1)}, ${x1} ${y1b.toFixed(1)} Z`;
+        }
+
+        const gRibbons = el("g", { id: "cat1-f2-ribbons" }, svg);
+        const gNodes = el("g", { id: "cat1-f2-nodes" }, svg);
+        const gHits = el("g", { id: "cat1-f2-hits" }, svg);
+
+        const targetVisuals = [];
+
+        targets.forEach((t, idx) => {
+          const hA = t.fromA * SCALE;
+          const hB = t.fromB * SCALE;
+
+          const aY0 = groups[0].cursor;
+          const aY1 = aY0 + hA;
+          groups[0].cursor = aY1;
+
+          const bY0 = groups[1].cursor;
+          const bY1 = bY0 + hB;
+          groups[1].cursor = bY1;
+
+          const midAY0 = t.midY0;
+          const midAY1 = midAY0 + hA;
+          const midBY0 = midAY1;
+          const midBY1 = t.midY1;
+
+          const dLeftA = ribbonPath(X_LEFT + BAR_W, aY0, aY1, X_MID, midAY0, midAY1);
+          const dLeftB = ribbonPath(X_LEFT + BAR_W, bY0, bY1, X_MID, midBY0, midBY1);
+          const dRight = ribbonPath(X_MID + BAR_W, t.midY0, t.midY1, X_RIGHT, t.rightY0, t.rightY1);
+
+          const baseLeftOpacityA = 0.17;
+          const baseLeftOpacityB = 0.25;
+          const baseRightOpacity = t.hero ? 0.30 : (0.14 + (3 - idx) * 0.04);
+
+          const pathLA = el("path", {
+            d: dLeftA,
+            fill: INK,
+            "fill-opacity": baseLeftOpacityA
+          }, gRibbons);
+
+          const pathLB = el("path", {
+            d: dLeftB,
+            fill: INK,
+            "fill-opacity": baseLeftOpacityB
+          }, gRibbons);
+
+          const pathR = el("path", {
+            d: dRight,
+            fill: t.hero ? ACCENT : INK,
+            "fill-opacity": baseRightOpacity
+          }, gRibbons);
+
+          const edgeR = el("path", {
+            d: `M ${X_MID + BAR_W} ${t.midY0.toFixed(1)} C ${(X_MID + (X_RIGHT - X_MID) * 0.48).toFixed(1)} ${t.midY0.toFixed(1)}, ${(X_RIGHT - (X_RIGHT - X_MID) * 0.48).toFixed(1)} ${t.rightY0.toFixed(1)}, ${X_RIGHT} ${t.rightY0.toFixed(1)}`,
+            fill: "none",
+            stroke: t.hero ? ACCENT : INK,
+            "stroke-width": 0.75,
+            "stroke-opacity": t.hero ? 0.65 : 0
+          }, gRibbons);
+
+          // 右侧节点 2px 细竖条
+          const barR = el("rect", {
+            x: X_RIGHT, y: t.rightY0.toFixed(1),
+            width: BAR_W, height: t.h.toFixed(1),
+            fill: t.hero ? ACCENT : INK,
+            "fill-opacity": t.hero ? 1 : 0.85
+          }, gNodes);
+
+          // 右侧标签紧贴竖条右侧
+          const midRightY = (t.rightY0 + t.rightY1) / 2;
+          const labelName = addText(t.name, {
+            x: X_RIGHT + 10,
+            y: (midRightY - 1.5).toFixed(1),
+            "font-family": FONT_MONO,
+            "font-size": 11.5,
+            fill: t.hero ? ACCENT : INK,
+            "fill-opacity": t.hero ? 1 : 0.88
+          }, gNodes);
+
+          const labelCount = addText(String(t.total), {
+            x: X_RIGHT + 10,
+            y: (midRightY + 12.5).toFixed(1),
+            "font-family": FONT_MONO,
+            "font-size": 10.5,
+            fill: t.hero ? ACCENT : INK,
+            "fill-opacity": t.hero ? 0.85 : 0.48
+          }, gNodes);
+
+          // 右侧交互热区
+          const hitRect = el("rect", {
+            x: X_MID + 20,
+            y: (t.rightY0 - 6).toFixed(1),
+            width: 820 - (X_MID + 20) - 8,
+            height: (t.h + 12).toFixed(1),
+            fill: "transparent",
+            style: "cursor:pointer;"
+          }, gHits);
+
+          targetVisuals.push({
+            t, pathLA, pathLB, pathR, edgeR, barR, labelName, labelCount, hitRect,
+            baseLeftOpacityA, baseLeftOpacityB, baseRightOpacity
+          });
+        });
+
+        // 左侧 2 个源节点 2px 细竖条与左贴标签
+        groups.forEach((g) => {
+          el("rect", {
+            x: X_LEFT, y: g.y0.toFixed(1),
+            width: BAR_W, height: g.h.toFixed(1),
+            fill: INK, "fill-opacity": 0.88
+          }, gNodes);
+
+          const midLY = (g.y0 + g.y1) / 2;
+          addText(g.label, {
+            x: X_LEFT - 10,
+            y: (midLY - 2).toFixed(1),
+            "font-family": FONT_MONO,
+            "font-size": 12,
+            fill: INK,
+            "fill-opacity": 0.88,
+            "text-anchor": "end"
+          }, gNodes);
+          addText(g.sub, {
+            x: X_LEFT - 10,
+            y: (midLY + 13).toFixed(1),
+            "font-family": FONT_MONO,
+            "font-size": 10.5,
+            fill: INK,
+            "fill-opacity": 0.48,
+            "text-anchor": "end"
+          }, gNodes);
+        });
+
+        // 中间 Hub 2px 细竖条
+        el("rect", {
+          x: X_MID, y: midNode.y0.toFixed(1),
+          width: BAR_W, height: midNode.h.toFixed(1),
+          fill: INK, "fill-opacity": 0.88
+        }, gNodes);
+
+        function highlightTarget(activeIdx) {
+          targetVisuals.forEach((v, idx) => {
+            if (activeIdx === null) {
+              v.pathLA.setAttribute("fill", INK);
+              v.pathLA.setAttribute("fill-opacity", v.baseLeftOpacityA);
+              v.pathLB.setAttribute("fill", INK);
+              v.pathLB.setAttribute("fill-opacity", v.baseLeftOpacityB);
+              v.pathR.setAttribute("fill", v.t.hero ? ACCENT : INK);
+              v.pathR.setAttribute("fill-opacity", v.baseRightOpacity);
+              v.edgeR.setAttribute("stroke", v.t.hero ? ACCENT : INK);
+              v.edgeR.setAttribute("stroke-opacity", v.t.hero ? "0.65" : "0");
+              v.barR.setAttribute("fill", v.t.hero ? ACCENT : INK);
+              v.barR.setAttribute("fill-opacity", v.t.hero ? "1" : "0.85");
+              v.labelName.setAttribute("fill", v.t.hero ? ACCENT : INK);
+              v.labelName.setAttribute("fill-opacity", v.t.hero ? "1" : "0.88");
+              v.labelCount.textContent = String(v.t.total);
+              v.labelCount.setAttribute("fill", v.t.hero ? ACCENT : INK);
+              v.labelCount.setAttribute("fill-opacity", v.t.hero ? "0.85" : "0.48");
+            } else if (idx === activeIdx) {
+              v.pathLA.setAttribute("fill", ACCENT);
+              v.pathLA.setAttribute("fill-opacity", "0.34");
+              v.pathLB.setAttribute("fill", ACCENT);
+              v.pathLB.setAttribute("fill-opacity", "0.46");
+              v.pathR.setAttribute("fill", ACCENT);
+              v.pathR.setAttribute("fill-opacity", "0.42");
+              v.edgeR.setAttribute("stroke", ACCENT);
+              v.edgeR.setAttribute("stroke-opacity", "0.85");
+              v.barR.setAttribute("fill", ACCENT);
+              v.barR.setAttribute("fill-opacity", "1");
+              v.labelName.setAttribute("fill", ACCENT);
+              v.labelName.setAttribute("fill-opacity", "1");
+              v.labelCount.textContent = `${v.t.total} (A:${v.t.fromA} · B:${v.t.fromB})`;
+              v.labelCount.setAttribute("fill", ACCENT);
+              v.labelCount.setAttribute("fill-opacity", "0.95");
+            } else {
+              v.pathLA.setAttribute("fill", INK);
+              v.pathLA.setAttribute("fill-opacity", "0.05");
+              v.pathLB.setAttribute("fill", INK);
+              v.pathLB.setAttribute("fill-opacity", "0.06");
+              v.pathR.setAttribute("fill", INK);
+              v.pathR.setAttribute("fill-opacity", "0.05");
+              v.edgeR.setAttribute("stroke-opacity", "0");
+              v.barR.setAttribute("fill", INK);
+              v.barR.setAttribute("fill-opacity", "0.22");
+              v.labelName.setAttribute("fill", INK);
+              v.labelName.setAttribute("fill-opacity", "0.32");
+              v.labelCount.textContent = String(v.t.total);
+              v.labelCount.setAttribute("fill", INK);
+              v.labelCount.setAttribute("fill-opacity", "0.24");
+            }
+          });
+        }
+
+        targetVisuals.forEach((v, idx) => {
+          v.hitRect.addEventListener("mouseenter", () => highlightTarget(idx));
+          v.hitRect.addEventListener("mouseleave", () => highlightTarget(null));
+        });
+      })();
+
+      /* ================================================================
+       * Fig. 1.3 · 冲积图（Alluvial Diagram）
+       * 16 单位样本：Stage I -> Stage II -> Stage III
+       * ================================================================ */
+      (function renderFig3() {
+        const svg = document.getElementById("cat1-fig3-svg");
+        if (!svg) return;
+
+        const SCALE = 9.0; // 16 * 9.0 = 144 px
+        const BAR_W = 2;
+        const X_COLS = [184, 428, 668];
+
+        // 顶部列标题
+        const colHeads = [
+          { x: X_COLS[0], text: "Stage I (n=16)", anchor: "end" },
+          { x: X_COLS[1], text: "Stage II", anchor: "middle" },
+          { x: X_COLS[2], text: "Stage III", anchor: "start" }
+        ];
+        colHeads.forEach((h) => {
+          addText(h.text, {
+            x: h.x, y: 20,
+            "font-family": FONT_MONO,
+            "font-size": 12,
+            fill: INK,
+            "fill-opacity": 0.88,
+            "text-anchor": h.anchor
+          }, svg);
+        });
+
+        // 三阶段状态定义（总量严格守恒 = 16）
+        const stages = [
+          [
+            { id: "s0-a", label: "S0-A", count: 13, accent: false },
+            { id: "s0-b", label: "S0-B", count: 3, accent: false }
+          ],
+          [
+            { id: "s1-x", label: "S1-X", count: 7, accent: true },
+            { id: "s1-y", label: "S1-Y", count: 7, accent: false },
+            { id: "s1-z", label: "S1-Z", count: 2, accent: false }
+          ],
+          [
+            { id: "s2-x", label: "S2-X", count: 11, accent: true },
+            { id: "s2-y", label: "S2-Y", count: 3, accent: false },
+            { id: "s2-z", label: "S2-Z", count: 2, accent: false }
+          ]
+        ];
+
+        // 计算每列节点坐标
+        const GAP = 26;
+        stages.forEach((col, cIdx) => {
+          const totalH = 16 * SCALE + (col.length - 1) * GAP;
+          let y = 52 + (222 - totalH) / 2;
+          col.forEach((n) => {
+            n.x = X_COLS[cIdx];
+            n.y0 = y;
+            n.h = n.count * SCALE;
+            n.y1 = y + n.h;
+            n.outCur = n.y0;
+            n.inCur = n.y0;
+            y = n.y1 + GAP;
+          });
+        });
+
+        function findNode(colIdx, id) {
+          return stages[colIdx].find((n) => n.id === id);
+        }
+
+        // 流向矩阵（16 单位完整迁移链条）
+        const flows1 = [
+          { from: "s0-a", to: "s1-x", val: 6, hero: true },
+          { from: "s0-b", to: "s1-x", val: 1, hero: false },
+          { from: "s0-a", to: "s1-y", val: 6, hero: false },
+          { from: "s0-b", to: "s1-y", val: 1, hero: false },
+          { from: "s0-a", to: "s1-z", val: 1, hero: false },
+          { from: "s0-b", to: "s1-z", val: 1, hero: false }
+        ];
+
+        const flows2 = [
+          { from: "s1-x", to: "s2-x", val: 7, hero: true },
+          { from: "s1-y", to: "s2-x", val: 4, hero: false },
+          { from: "s1-y", to: "s2-y", val: 3, hero: false },
+          { from: "s1-z", to: "s2-z", val: 2, hero: false }
+        ];
+
+        function alluvialPath(x1, y1a, y1b, x2, y2a, y2b) {
+          const cx1 = x1 + (x2 - x1) * 0.48;
+          const cx2 = x2 - (x2 - x1) * 0.48;
+          return `M ${x1} ${y1a.toFixed(1)} C ${cx1.toFixed(1)} ${y1a.toFixed(1)}, ${cx2.toFixed(1)} ${y2a.toFixed(1)}, ${x2} ${y2a.toFixed(1)} ` +
+                 `L ${x2} ${y2b.toFixed(1)} C ${cx2.toFixed(1)} ${y2b.toFixed(1)}, ${cx1.toFixed(1)} ${y1b.toFixed(1)}, ${x1} ${y1b.toFixed(1)} Z`;
+        }
+
+        const gBands = el("g", { id: "cat1-f3-bands" }, svg);
+        const gBars = el("g", { id: "cat1-f3-bars" }, svg);
+
+        function drawLinks(colFromIdx, colToIdx, list) {
+          list.forEach((f) => {
+            const src = findNode(colFromIdx, f.from);
+            const dst = findNode(colToIdx, f.to);
+            const h = f.val * SCALE;
+            const sy0 = src.outCur;
+            const sy1 = sy0 + h;
+            src.outCur = sy1;
+
+            const dy0 = dst.inCur;
+            const dy1 = dy0 + h;
+            dst.inCur = dy1;
+
+            const d = alluvialPath(src.x + BAR_W, sy0, sy1, dst.x, dy0, dy1);
+            el("path", {
+              d,
+              fill: f.hero ? ACCENT : INK,
+              "fill-opacity": f.hero ? 0.28 : (f.val >= 4 ? 0.17 : 0.10)
+            }, gBands);
+
+            if (f.hero) {
+              const cx1 = (src.x + BAR_W) + (dst.x - (src.x + BAR_W)) * 0.48;
+              const cx2 = dst.x - (dst.x - (src.x + BAR_W)) * 0.48;
+              el("path", {
+                d: `M ${src.x + BAR_W} ${sy0.toFixed(1)} C ${cx1.toFixed(1)} ${sy0.toFixed(1)}, ${cx2.toFixed(1)} ${dy0.toFixed(1)}, ${dst.x} ${dy0.toFixed(1)}`,
+                fill: "none",
+                stroke: ACCENT,
+                "stroke-width": 0.75,
+                "stroke-opacity": 0.65
+              }, gBands);
+            }
+          });
+        }
+
+        drawLinks(0, 1, flows1);
+        drawLinks(1, 2, flows2);
+
+        // 画 2px 细刻度竖条与贴边文字标注
+        stages.forEach((col, cIdx) => {
+          col.forEach((n) => {
+            el("rect", {
+              x: n.x, y: n.y0.toFixed(1),
+              width: BAR_W, height: n.h.toFixed(1),
+              fill: n.accent ? ACCENT : INK,
+              "fill-opacity": n.accent ? 1 : 0.85
+            }, gBars);
+
+            const midY = (n.y0 + n.y1) / 2;
+
+            if (cIdx === 0) {
+              addText(n.label, {
+                x: n.x - 10, y: (midY - 2).toFixed(1),
+                "font-family": FONT_MONO, "font-size": 11.5,
+                fill: INK, "fill-opacity": 0.88, "text-anchor": "end"
+              }, gBars);
+              addText(String(n.count), {
+                x: n.x - 10, y: (midY + 12.5).toFixed(1),
+                "font-family": FONT_MONO, "font-size": 10.5,
+                fill: INK, "fill-opacity": 0.48, "text-anchor": "end"
+              }, gBars);
+            } else if (cIdx === 1) {
+              addText(`${n.label} · ${n.count}`, {
+                x: n.x + 1, y: (n.y0 - 7).toFixed(1),
+                "font-family": FONT_MONO, "font-size": 10.5,
+                fill: n.accent ? ACCENT : INK,
+                "fill-opacity": n.accent ? 0.95 : 0.72,
+                "text-anchor": "middle",
+                style: "paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;"
+              }, gBars);
+            } else {
+              addText(n.label, {
+                x: n.x + 10, y: (midY - 2).toFixed(1),
+                "font-family": FONT_MONO, "font-size": 12,
+                fill: n.accent ? ACCENT : INK,
+                "fill-opacity": n.accent ? 1 : 0.88,
+                "text-anchor": "start"
+              }, gBars);
+              addText(String(n.count), {
+                x: n.x + 10, y: (midY + 13).toFixed(1),
+                "font-family": FONT_MONO, "font-size": 10.5,
+                fill: n.accent ? ACCENT : INK,
+                "fill-opacity": n.accent ? 0.85 : 0.48,
+                "text-anchor": "start"
+              }, gBars);
+            }
+          });
+        });
+      })();
+
+      /* ================================================================
+       * Fig. 1.4 · 分叉树（Branching Tree）
+       * 1 个 Root -> 4 个 Branch -> 12 个 Leaf
+       * ================================================================ */
+      (function renderFig4() {
+        const svg = document.getElementById("cat1-fig4-svg");
+        if (!svg) return;
+
+        const X_ROOT = 24;
+        const Y_ROOT = 148;
+        const X_BRANCH = 286;
+        const X_LEAF = 556;
+
+        const branches = [
+          {
+            name: "Branch 1",
+            y: 44,
+            leaves: [
+              { name: "Leaf 01", mark: false },
+              { name: "Leaf 02", mark: false },
+              { name: "Leaf 03 *", mark: true }
+            ]
+          },
+          {
+            name: "Branch 2",
+            y: 114,
+            leaves: [
+              { name: "Leaf 04", mark: false },
+              { name: "Leaf 05", mark: false },
+              { name: "Leaf 06 *", mark: true }
+            ]
+          },
+          {
+            name: "Branch 3",
+            y: 184,
+            leaves: [
+              { name: "Leaf 07", mark: false },
+              { name: "Leaf 08", mark: false },
+              { name: "Leaf 09", mark: false }
+            ]
+          },
+          {
+            name: "Branch 4",
+            y: 254,
+            leaves: [
+              { name: "Leaf 10", mark: false },
+              { name: "Leaf 11", mark: false },
+              { name: "Leaf 12 *", mark: true }
+            ]
+          }
+        ];
+
+        // 顶部抽象层级直标
+        addText("Level 0 · 1", {
+          x: X_ROOT, y: 18, "font-family": FONT_MONO, "font-size": 11.5,
+          fill: INK, "fill-opacity": 0.45
+        }, svg);
+        addText("Level 1 · 4", {
+          x: X_BRANCH, y: 18, "font-family": FONT_MONO, "font-size": 11.5,
+          fill: INK, "fill-opacity": 0.45, "text-anchor": "middle"
+        }, svg);
+        addText("Level 2 · 12", {
+          x: X_LEAF + 12, y: 18, "font-family": FONT_MONO, "font-size": 11.5,
+          fill: INK, "fill-opacity": 0.45
+        }, svg);
+
+        const gBranches = el("g", { id: "cat1-f4-branches" }, svg);
+        const gDots = el("g", { id: "cat1-f4-dots" }, svg);
+        const gHits = el("g", { id: "cat1-f4-hits" }, svg);
+
+        // 根节点标注
+        addText("Root", {
+          x: X_ROOT, y: Y_ROOT - 14,
+          "font-family": FONT_SERIF, "font-size": 13,
+          fill: INK, "fill-opacity": 0.9
+        }, gDots);
+        addText("1 : 4 : 12", {
+          x: X_ROOT, y: Y_ROOT + 22,
+          "font-family": FONT_MONO, "font-size": 10.5,
+          fill: INK, "fill-opacity": 0.48
+        }, gDots);
+
+        const leafItems = [];
+        const branchItems = [];
+
+        branches.forEach((branch, bIdx) => {
+          const cx1 = X_ROOT + (X_BRANCH - X_ROOT) * 0.52;
+          const cx2 = X_BRANCH - (X_BRANCH - X_ROOT) * 0.45;
+          const dStem = `M ${X_ROOT} ${Y_ROOT} C ${cx1.toFixed(1)} ${Y_ROOT}, ${cx2.toFixed(1)} ${branch.y}, ${X_BRANCH} ${branch.y}`;
+
+          const stemPath = el("path", {
+            d: dStem,
+            fill: "none",
+            stroke: INK,
+            "stroke-width": 1,
+            "stroke-opacity": 0.55
+          }, gBranches);
+
+          const branchDot = el("circle", {
+            cx: X_BRANCH, cy: branch.y, r: 2.4,
+            fill: INK, "fill-opacity": 0.88
+          }, gDots);
+
+          const branchLabel = addText(branch.name, {
+            x: X_BRANCH - 10,
+            y: branch.y - 8,
+            "font-family": FONT_MONO,
+            "font-size": 11.5,
+            fill: INK,
+            "fill-opacity": 0.88,
+            "text-anchor": "end"
+          }, gDots);
+
+          const myLeaves = [];
+
+          branch.leaves.forEach((leaf, lIdx) => {
+            const ly = branch.y + (lIdx - 1) * 20;
+            const lx1 = X_BRANCH + (X_LEAF - X_BRANCH) * 0.48;
+            const lx2 = X_LEAF - (X_LEAF - X_BRANCH) * 0.45;
+            const dTwig = `M ${X_BRANCH} ${branch.y} C ${lx1.toFixed(1)} ${branch.y}, ${lx2.toFixed(1)} ${ly}, ${X_LEAF} ${ly}`;
+
+            const twigPath = el("path", {
+              d: dTwig,
+              fill: "none",
+              stroke: leaf.mark ? ACCENT : INK,
+              "stroke-width": 1,
+              "stroke-opacity": leaf.mark ? 0.85 : 0.42
+            }, gBranches);
+
+            const leafDot = el("circle", {
+              cx: X_LEAF, cy: ly, r: leaf.mark ? 2.8 : 2,
+              fill: leaf.mark ? ACCENT : INK,
+              "fill-opacity": leaf.mark ? 1 : 0.72
+            }, gDots);
+
+            const leafText = addText(leaf.name, {
+              x: X_LEAF + 12,
+              y: ly + 3.5,
+              "font-family": FONT_MONO,
+              "font-size": 11.5,
+              fill: leaf.mark ? ACCENT : INK,
+              "fill-opacity": leaf.mark ? 1 : 0.82
+            }, gDots);
+
+            // 透明交互热区
+            const hit = el("rect", {
+              x: X_LEAF - 20, y: ly - 9,
+              width: 820 - (X_LEAF - 20) - 4, height: 18,
+              fill: "transparent", style: "cursor:pointer;"
+            }, gHits);
+
+            const obj = { branchIdx: bIdx, leaf, twigPath, leafDot, leafText, stemPath, branchDot, branchLabel };
+            myLeaves.push(obj);
+            leafItems.push({ obj, hit });
+          });
+
+          branchItems.push({ bIdx, stemPath, branchDot, branchLabel, myLeaves });
+        });
+
+        // 根部原点放在连线之上
+        el("circle", {
+          cx: X_ROOT, cy: Y_ROOT, r: 3.5,
+          fill: INK
+        }, gDots);
+
+        function focusLeaf(activeLeafObj) {
+          if (!activeLeafObj) {
+            branchItems.forEach((b) => {
+              b.stemPath.setAttribute("stroke", INK);
+              b.stemPath.setAttribute("stroke-opacity", "0.55");
+              b.stemPath.setAttribute("stroke-width", "1");
+              b.branchLabel.setAttribute("fill-opacity", "0.88");
+              b.myLeaves.forEach((l) => {
+                l.twigPath.setAttribute("stroke", l.leaf.mark ? ACCENT : INK);
+                l.twigPath.setAttribute("stroke-opacity", l.leaf.mark ? "0.85" : "0.42");
+                l.twigPath.setAttribute("stroke-width", "1");
+                l.leafText.setAttribute("fill-opacity", l.leaf.mark ? "1" : "0.82");
+                l.leafDot.setAttribute("fill-opacity", l.leaf.mark ? "1" : "0.72");
+              });
+            });
+            return;
+          }
+
+          branchItems.forEach((b) => {
+            const sameBranch = b.bIdx === activeLeafObj.branchIdx;
+            b.stemPath.setAttribute("stroke", sameBranch && activeLeafObj.leaf.mark ? ACCENT : INK);
+            b.stemPath.setAttribute("stroke-opacity", sameBranch ? "0.95" : "0.14");
+            b.stemPath.setAttribute("stroke-width", sameBranch ? "1.4" : "1");
+            b.branchLabel.setAttribute("fill-opacity", sameBranch ? "1" : "0.28");
+
+            b.myLeaves.forEach((l) => {
+              const on = l === activeLeafObj;
+              l.twigPath.setAttribute("stroke", on ? ACCENT : INK);
+              l.twigPath.setAttribute("stroke-opacity", on ? "1" : "0.12");
+              l.twigPath.setAttribute("stroke-width", on ? "1.4" : "1");
+              l.leafText.setAttribute("fill-opacity", on ? "1" : "0.25");
+              l.leafDot.setAttribute("fill-opacity", on ? "1" : "0.2");
+            });
+          });
+        }
+
+        leafItems.forEach(({ obj, hit }) => {
+          hit.addEventListener("mouseenter", () => focusLeaf(obj));
+          hit.addEventListener("mouseleave", () => focusLeaf(null));
+        });
+      })();
+    })();
+  </script>
+</section>

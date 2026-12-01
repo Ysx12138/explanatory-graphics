@@ -1,0 +1,1417 @@
+<section class="cat-section" id="cat-2">
+  <style>
+    /* Scoped fallback rules with zero specificity via :where() so host stylesheet always takes precedence */
+    :where(#cat-2) {
+      --cat2-ink: var(--ink, #0a0a0a);
+      --cat2-ink-2: var(--ink-2, rgba(10, 10, 10, 0.62));
+      --cat2-ink-3: var(--ink-3, rgba(10, 10, 10, 0.42));
+      --cat2-hair: var(--hair, rgba(10, 10, 10, 0.14));
+      --cat2-accent: var(--accent, #c2532a);
+      --cat2-serif-zh: var(--serif-zh, "Noto Serif SC", "Songti SC", serif);
+      --cat2-serif-en: var(--serif-en, "Cormorant Garamond", Georgia, serif);
+      --cat2-sans: var(--sans, "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
+      --cat2-mono: var(--mono, "JetBrains Mono", ui-monospace, monospace);
+    }
+
+    :where(#cat-2 .grid) {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+    :where(#cat-2 .hang) {
+      margin-left: -0.5em;
+    }
+
+    :where(#cat-2 .plate) {
+      margin-top: 64px;
+      padding-top: 28px;
+      border-top: 1px solid var(--cat2-hair);
+    }
+    :where(#cat-2 .plate:first-of-type) {
+      margin-top: 40px;
+    }
+
+    :where(#cat-2 .cat2-aside) {
+      grid-column: 1 / 5;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-right: 12px;
+    }
+    :where(#cat-2 .cat2-stage) {
+      grid-column: 5 / 13;
+      margin: 0;
+    }
+
+    :where(#cat-2 .cat2-wide-head) {
+      align-items: end;
+      margin-bottom: 28px;
+    }
+    :where(#cat-2 .cat2-wide-left) {
+      grid-column: 1 / 7;
+    }
+    :where(#cat-2 .cat2-wide-right) {
+      grid-column: 7 / 13;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    :where(#cat-2 .cat2-wide-lead) {
+      margin: 0;
+      max-width: 460px;
+      text-align: left;
+      align-self: flex-end;
+      font-size: 13.5px;
+      line-height: 1.75;
+      color: var(--cat2-ink-2);
+    }
+
+    :where(#cat-2 .cat2-num) {
+      font-family: var(--cat2-mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cat2-ink-3);
+      margin-bottom: 12px;
+    }
+    :where(#cat-2 .cat2-num i) {
+      font-family: var(--cat2-serif-en);
+      font-style: italic;
+      font-size: 14px;
+      color: var(--cat2-ink);
+      margin-right: 8px;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    :where(#cat-2 .cat2-title) {
+      margin: 0;
+      font-family: var(--cat2-serif-zh);
+      font-weight: 300;
+      font-size: 30px;
+      line-height: 1.24;
+      letter-spacing: -0.02em;
+      color: var(--cat2-ink);
+    }
+    :where(#cat-2 .cat2-wide-left .cat2-title) {
+      font-size: 38px;
+      line-height: 1.18;
+    }
+    :where(#cat-2 .cat2-desc) {
+      margin: 16px 0 0;
+      font-size: 13.5px;
+      line-height: 1.75;
+      color: var(--cat2-ink-2);
+    }
+
+    :where(#cat-2 .fig-tabs) {
+      display: inline-flex;
+      gap: 20px;
+      align-items: baseline;
+      border-bottom: 1px solid var(--cat2-hair);
+      padding-bottom: 6px;
+    }
+    :where(#cat-2 .fig-tabs button) {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-radius: 0;
+      padding: 0 0 6px;
+      margin-bottom: -7px;
+      font-family: var(--cat2-sans);
+      font-size: 12.5px;
+      color: var(--cat2-ink-3);
+      cursor: pointer;
+      border-bottom: 1.5px solid transparent;
+      transition: color 0.18s ease, border-color 0.18s ease;
+    }
+    :where(#cat-2 .fig-tabs button:hover) {
+      color: var(--cat2-ink);
+    }
+    :where(#cat-2 .fig-tabs button.on),
+    :where(#cat-2 .fig-tabs button.is-active),
+    :where(#cat-2 .fig-tabs button[aria-pressed="true"]) {
+      color: var(--cat2-ink);
+      border-bottom-color: var(--cat2-accent);
+    }
+
+    :where(#cat-2 .cat2-figure) {
+      margin: 0;
+    }
+    :where(#cat-2 .cat2-svg) {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    :where(#cat-2 .fig-cap) {
+      margin-top: 14px;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--cat2-ink-2);
+    }
+    :where(#cat-2 .fig-cap i) {
+      font-family: var(--cat2-serif-en);
+      font-style: italic;
+      font-size: 15px;
+      color: var(--cat2-ink);
+      margin-right: 8px;
+    }
+    :where(#cat-2 .fig-cap .demo) {
+      color: var(--cat2-ink-3);
+    }
+
+    @media (max-width: 960px) {
+      :where(#cat-2 .cat2-aside),
+      :where(#cat-2 .cat2-stage),
+      :where(#cat-2 .cat2-wide-left),
+      :where(#cat-2 .cat2-wide-right) {
+        grid-column: 1 / -1;
+      }
+      :where(#cat-2 .cat2-aside) {
+        margin-bottom: 24px;
+        padding-right: 0;
+      }
+      :where(#cat-2 .cat2-wide-right) {
+        align-items: flex-start;
+        margin-top: 16px;
+      }
+      :where(#cat-2 .cat2-wide-lead) {
+        align-self: flex-start;
+      }
+    }
+  </style>
+
+  <div class="cat-head grid">
+    <div class="cat-idx"><i>II.</i> 时间</div>
+    <h2 class="cat-title">何时发生，间隔多久，如何演进</h2>
+    <p class="cat-lead">将瞬时事件、并行阶段与连续序列放回等比水平时间标尺，把间隔距离、疏密聚集、周期波动与累计增量转译为可直读的几何尺度。</p>
+  </div>
+
+  <!-- ================= FIG 2.1 · 刻度时间轴（全宽） ================= -->
+  <article class="plate" id="cat2-plate-1">
+    <div class="grid cat2-wide-head">
+      <div class="cat2-wide-left">
+        <div class="cat2-num"><i>2.1</i>刻度时间轴 · Tick Timeline</div>
+        <h3 class="cat2-title">揭示事件间隔与滞后空窗</h3>
+      </div>
+      <div class="cat2-wide-right">
+        <div class="fig-tabs" id="cat2-tabs-1" role="group" aria-label="时间轴模式切换">
+          <button type="button" class="on" data-mode="modeA" aria-pressed="true">模式 A · 滞后空窗</button>
+          <button type="button" data-mode="modeB" aria-pressed="false">模式 B · 闭环验证</button>
+        </div>
+        <p class="cat2-wide-lead" id="cat2-lede-1">
+          适合在等比水平标尺上定位离散节点的绝对时刻与间隔距离，暴露阶段完结后的滞后空窗。精细刻度线编码时间尺度，斜线阴影带标出无效等待区间。
+        </p>
+      </div>
+    </div>
+
+    <figure class="cat2-figure">
+      <svg class="cat2-svg" id="cat2-svg-1" viewBox="0 0 1232 220" aria-label="0 到 400 单位刻度时间轴"></svg>
+      <figcaption class="fig-cap" id="cat2-cap-1">
+        <i>Fig. 2.1</i> 等比刻度线编码 0–400 t 连续时间跨度，实线与斜线阴影带区分有效进程与无效等待区间。<span class="demo">（示意数据）</span>
+      </figcaption>
+    </figure>
+  </article>
+
+  <!-- ================= FIG 2.2 · 泳道图 Swimlane ================= -->
+  <article class="plate grid" id="cat2-plate-2">
+    <div class="cat2-aside">
+      <div>
+        <div class="cat2-num"><i>2.2</i>泳道图 · Swimlane</div>
+        <h3 class="cat2-title">拆解并行轨道上的时序错位</h3>
+        <p class="cat2-desc">
+          适合将同一时间窗口内的多条并行通道拆开对齐，揭示通道间的等待依赖、阶段交接与单侧长尾停滞。双实线编码活跃执行段，空心端点虚线编码同步等待，斜纹填充带突出滞留区间。
+        </p>
+      </div>
+    </div>
+
+    <figure class="cat2-stage cat2-figure">
+      <svg class="cat2-svg" id="cat2-svg-2" viewBox="0 0 820 270" aria-label="Track A、Track B 与 Track C 三泳道并行时间图"></svg>
+      <figcaption class="fig-cap">
+        <i>Fig. 2.2</i> 三条并行泳道共享 0–400 t 垂直对齐标尺，以双实线、空心虚线与斜纹带分别编码活跃执行、同步等待与滞留区间。<span class="demo">（示意数据）</span>
+      </figcaption>
+    </figure>
+  </article>
+
+  <!-- ================= FIG 2.3 · 条形码图 Barcode Strip ================= -->
+  <article class="plate grid" id="cat2-plate-3">
+    <div class="cat2-aside">
+      <div>
+        <div class="cat2-num"><i>2.3</i>条形码图 · Barcode Strip</div>
+        <h3 class="cat2-title">捕捉长序列中的异常聚集</h3>
+        <p class="cat2-desc">
+          适合展示等距长序列中稀疏事件的分布频率、相位转折与局部成簇现象。竖线高度与灰度编码常规样本读数，加长陶土橙长针标出需要重点关注的突出事件。
+        </p>
+      </div>
+    </div>
+
+    <figure class="cat2-stage cat2-figure">
+      <svg class="cat2-svg" id="cat2-svg-3" viewBox="0 0 820 220" aria-label="样本 1 到 60 的序列分布条形码图"></svg>
+      <figcaption class="fig-cap">
+        <i>Fig. 2.3</i> 60 个等距样本排成一维序列条形码，以线高与灰度编码常规值域，并以加长陶土橙竖线标记局部聚集的突出事件。<span class="demo">（示意数据）</span>
+      </figcaption>
+    </figure>
+  </article>
+
+  <!-- ================= FIG 2.4 · 衰减曲线 Decay Curve ================= -->
+  <article class="plate grid" id="cat2-plate-4">
+    <div class="cat2-aside">
+      <div>
+        <div class="cat2-num"><i>2.4</i>衰减曲线 · Decay Curve</div>
+        <h3 class="cat2-title">对比自然衰减与周期干预</h3>
+        <p class="cat2-desc">
+          适合对比随时间推移的单调衰退轨迹与周期性重置后的稳态表现。淡灰虚线刻画基线自然衰减，实线叠加陶土橙垂直脉冲线表达周期干预触发的瞬时抬升。
+        </p>
+      </div>
+    </div>
+
+    <figure class="cat2-stage cat2-figure">
+      <svg class="cat2-svg" id="cat2-svg-4" viewBox="0 0 820 270" aria-label="0 到 60 序列自然衰减与周期重置曲线对比"></svg>
+      <figcaption class="fig-cap">
+        <i>Fig. 2.4</i> 淡灰虚线与黑色锯齿实线在同一横轴上直接对照，陶土橙垂直脉冲线标出周期性重置触发的瞬时回弹。<span class="demo">（示意数据）</span>
+      </figcaption>
+    </figure>
+  </article>
+
+  <!-- ================= FIG 2.5 · 地层图 Strata ================= -->
+  <article class="plate grid" id="cat2-plate-5">
+    <div class="cat2-aside">
+      <div>
+        <div class="cat2-num"><i>2.5</i>地层图 · Strata</div>
+        <h3 class="cat2-title">表达多维度的累计演进</h3>
+        <p class="cat2-desc">
+          适合追踪多个组成维度随时间节点叠加演进的累计厚度与结构占比。由浅至深的灰度面积层记录各子层的持续贡献，顶部陶土橙轮廓线勾勒最新阶段的总量边界。
+        </p>
+      </div>
+    </div>
+
+    <figure class="cat2-stage cat2-figure">
+      <svg class="cat2-svg" id="cat2-svg-5" viewBox="0 0 820 260" aria-label="Layer 01 到 Layer 04 随里程碑 T1 到 T4 演进的堆叠地层图"></svg>
+      <figcaption class="fig-cap">
+        <i>Fig. 2.5</i> 四层平滑堆叠面积沿里程碑 T1–T4 累计抬升，灰度阶梯区分各层占比，顶部陶土橙轮廓标记最新总量边界。<span class="demo">（示意数据）</span>
+      </figcaption>
+    </figure>
+  </article>
+
+  <script>
+    (function () {
+      const NS = "http://www.w3.org/2000/svg";
+      const INK = "#0a0a0a";
+      const INK_88 = "rgba(10,10,10,0.88)";
+      const INK_62 = "rgba(10,10,10,0.62)";
+      const INK_42 = "rgba(10,10,10,0.42)";
+      const INK_14 = "rgba(10,10,10,0.14)";
+      const ACCENT = "#c2532a";
+
+      const FONT_MONO = '"JetBrains Mono", ui-monospace, monospace';
+      const FONT_SANS = '"Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      const FONT_SERIF = '"Noto Serif SC", "Songti SC", serif';
+
+      function svgEl(tag, attrs, parent) {
+        const node = document.createElementNS(NS, tag);
+        if (attrs) {
+          for (const key in attrs) {
+            node.setAttribute(key, String(attrs[key]));
+          }
+        }
+        if (parent) parent.appendChild(node);
+        return node;
+      }
+
+      function clearEl(node) {
+        while (node && node.firstChild) node.removeChild(node.firstChild);
+      }
+
+      /* =====================================================================
+         FIG 2.1 · 刻度时间轴 (viewBox="0 0 1232 220")
+      ===================================================================== */
+      (function initFig21() {
+        const svg = document.getElementById("cat2-svg-1");
+        const tabs = document.getElementById("cat2-tabs-1");
+        const lede = document.getElementById("cat2-lede-1");
+        const cap = document.getElementById("cat2-cap-1");
+        if (!svg) return;
+
+        const X0 = 32;
+        const SPAN = 950; // 32 .. 982 => 400 t
+        const X = (t) => X0 + (t / 400) * SPAN;
+        const BASE = 136;
+
+        const MODES = {
+          modeA: {
+            solidEnd: 204,
+            zone: [114, 400],
+            zoneLabel: "114–400 t · 无效等待区间（286 t 滞后）",
+            endTitle: "滞后终点",
+            endSub: "t3 = 400 t · 未闭环",
+            endAccent: true,
+            events: [
+              { t: 0, title: "t0 · Start", sub: "0 t · 起点触发", row: 0, align: "start" },
+              { t: 114, title: "t1 · Event A", sub: "114 t · 阶段节点", row: 0, align: "start" },
+              { t: 204, title: "t2 · Check", sub: "204 t · 状态分支", row: 1, align: "start", accent: true }
+            ],
+            lede: "适合在等比水平标尺上定位离散节点的绝对时刻与间隔距离，暴露阶段完结后的滞后空窗。精细刻度线编码时间尺度，斜线阴影带标出无效等待区间。",
+            cap: '<i>Fig. 2.1</i> 等比刻度线编码 0–400 t 连续时间跨度，实线与斜线阴影带区分有效进程与无效等待区间。<span class="demo">（示意数据）</span>'
+          },
+          modeB: {
+            solidEnd: 236,
+            zone: [114, 236],
+            zoneLabel: "114–236 t · 核验窗口（122 t 收敛）",
+            endTitle: "闭环终点",
+            endSub: "t3 = 236 t · 确认完成",
+            endAccent: false,
+            events: [
+              { t: 0, title: "t0 · Start", sub: "0 t · 起点触发", row: 0, align: "start" },
+              { t: 114, title: "t1 · Event A", sub: "114 t · 阶段节点", row: 0, align: "start" },
+              { t: 204, title: "t2 · Check", sub: "204 t · 区间校验", row: 1, align: "end" },
+              { t: 236, title: "t3 · End", sub: "236 t · 闭环完成", row: 0, align: "start", accent: true }
+            ],
+            lede: "切换至闭环对比态后，同一条标尺可直观展示收敛效果：校验节点介入后，斜线阴影带由长尾等待收窄为可控核验窗口，终点前移至确认时刻。",
+            cap: '<i>Fig. 2.1</i> 等比刻度线编码 0–400 t 连续时间跨度，斜线阴影带收束为 114–236 t 核验窗口并标定闭环终点。<span class="demo">（示意数据）</span>'
+          }
+        };
+
+        function draw(mode) {
+          const cfg = MODES[mode] || MODES.modeA;
+          clearEl(svg);
+
+          const defs = svgEl("defs", {}, svg);
+          const pat = svgEl("pattern", {
+            id: "cat2-hatch-fault",
+            width: 6,
+            height: 6,
+            patternUnits: "userSpaceOnUse",
+            patternTransform: "rotate(45)"
+          }, defs);
+          svgEl("line", {
+            x1: 0, y1: 0, x2: 0, y2: 6,
+            stroke: ACCENT,
+            "stroke-width": 1.05,
+            "stroke-opacity": 0.55
+          }, pat);
+
+          // Shaded window band (114-400 or 114-236)
+          const zx1 = X(cfg.zone[0]);
+          const zx2 = X(cfg.zone[1]);
+          svgEl("rect", {
+            x: zx1,
+            y: BASE - 9,
+            width: zx2 - zx1,
+            height: 18,
+            fill: "url(#cat2-hatch-fault)"
+          }, svg);
+          svgEl("line", {
+            x1: zx1, y1: BASE - 9, x2: zx2, y2: BASE - 9,
+            stroke: ACCENT, "stroke-width": 0.75, "stroke-opacity": 0.65
+          }, svg);
+          svgEl("line", {
+            x1: zx1, y1: BASE + 9, x2: zx2, y2: BASE + 9,
+            stroke: ACCENT, "stroke-width": 0.75, "stroke-opacity": 0.65
+          }, svg);
+
+          const zoneTxt = svgEl("text", {
+            x: zx1,
+            y: BASE + 58,
+            fill: ACCENT,
+            "font-family": FONT_SANS,
+            "font-size": 12
+          }, svg);
+          zoneTxt.textContent = cfg.zoneLabel;
+
+          // Axis baseline
+          svgEl("line", {
+            x1: X(0), y1: BASE, x2: X(cfg.solidEnd), y2: BASE,
+            stroke: INK, "stroke-width": 1.35
+          }, svg);
+          svgEl("line", {
+            x1: X(cfg.solidEnd), y1: BASE, x2: X(400), y2: BASE,
+            stroke: INK_42, "stroke-width": 1,
+            "stroke-dasharray": mode === "modeA" ? "3 4" : "none"
+          }, svg);
+
+          // Precision ticks: every 10, mid 50, major 100
+          for (let t = 0; t <= 400; t += 10) {
+            const isMajor = t % 100 === 0;
+            const isMid = t % 50 === 0;
+            const x = X(t);
+            svgEl("line", {
+              x1: x,
+              y1: BASE,
+              x2: x,
+              y2: BASE + (isMajor ? 12 : isMid ? 7 : 4),
+              stroke: INK,
+              "stroke-opacity": isMajor ? 0.85 : isMid ? 0.42 : 0.2,
+              "stroke-width": isMajor ? 1 : 0.75
+            }, svg);
+
+            if (isMajor) {
+              const lbl = svgEl("text", {
+                x: x,
+                y: BASE + 28,
+                fill: INK_62,
+                "font-family": FONT_MONO,
+                "font-size": 11,
+                "text-anchor": t === 0 ? "start" : t === 400 ? "end" : "middle"
+              }, svg);
+              lbl.textContent = t === 400 ? "400 t" : String(t);
+            }
+          }
+
+          // Events
+          cfg.events.forEach((ev) => {
+            const x = X(ev.t);
+            const yTop = ev.row === 0 ? 22 : 70;
+            const col = ev.accent ? ACCENT : INK;
+            const subCol = ev.accent ? ACCENT : INK_62;
+            const tx = ev.align === "end" ? x - 8 : x + 8;
+
+            svgEl("line", {
+              x1: x, y1: BASE, x2: x, y2: yTop + 4,
+              stroke: col,
+              "stroke-width": ev.accent ? 1.1 : 0.85,
+              "stroke-opacity": ev.accent ? 0.95 : 0.45
+            }, svg);
+            svgEl("circle", {
+              cx: x, cy: BASE, r: ev.accent ? 3.5 : 2.6,
+              fill: col
+            }, svg);
+
+            const tTitle = svgEl("text", {
+              x: tx, y: yTop + 11,
+              fill: col,
+              "font-family": FONT_SANS,
+              "font-size": 12.5,
+              "font-weight": 500,
+              "text-anchor": ev.align
+            }, svg);
+            tTitle.textContent = ev.title;
+
+            const tSub = svgEl("text", {
+              x: tx, y: yTop + 28,
+              fill: subCol,
+              "font-family": FONT_MONO,
+              "font-size": 10.5,
+              "text-anchor": ev.align
+            }, svg);
+            tSub.textContent = ev.sub;
+          });
+
+          // Right end-state readout (within 1004..1224)
+          svgEl("line", {
+            x1: X(400) + 12, y1: BASE, x2: X(400) + 34, y2: BASE,
+            stroke: cfg.endAccent ? ACCENT : INK_42,
+            "stroke-width": 0.9,
+            "stroke-dasharray": cfg.endAccent ? "2 3" : "none"
+          }, svg);
+
+          const endMain = svgEl("text", {
+            x: X(400) + 42,
+            y: BASE + 5,
+            fill: cfg.endAccent ? ACCENT : INK,
+            "font-family": FONT_SERIF,
+            "font-size": 19,
+            "font-weight": 400
+          }, svg);
+          endMain.textContent = cfg.endTitle;
+
+          const endNote = svgEl("text", {
+            x: X(400) + 42,
+            y: BASE + 24,
+            fill: INK_62,
+            "font-family": FONT_SANS,
+            "font-size": 11.5
+          }, svg);
+          endNote.textContent = cfg.endSub;
+
+          if (lede) lede.innerHTML = cfg.lede;
+          if (cap) cap.innerHTML = cfg.cap;
+        }
+
+        if (tabs) {
+          const btns = Array.from(tabs.querySelectorAll("button"));
+          btns.forEach((btn) => {
+            btn.addEventListener("click", () => {
+              btns.forEach((b) => {
+                const active = b === btn;
+                b.classList.toggle("on", active);
+                b.setAttribute("aria-pressed", active ? "true" : "false");
+              });
+              draw(btn.dataset.mode);
+            });
+          });
+        }
+        draw("modeA");
+      })();
+
+      /* =====================================================================
+         FIG 2.2 · 泳道图 Swimlane (viewBox="0 0 820 270")
+      ===================================================================== */
+      (function initFig22() {
+        const svg = document.getElementById("cat2-svg-2");
+        if (!svg) return;
+
+        const X0 = 148;
+        const X1 = 788;
+        const SPAN = X1 - X0; // 640px for 400 t
+        const X = (t) => X0 + (t / 400) * SPAN;
+
+        const lanes = [
+          {
+            name: "Track A",
+            sub: "Channel 01",
+            y: 66
+          },
+          {
+            name: "Track B",
+            sub: "Channel 02",
+            y: 138
+          },
+          {
+            name: "Track C",
+            sub: "Channel 03",
+            y: 210
+          }
+        ];
+
+        const defs = svgEl("defs", {}, svg);
+        const pat = svgEl("pattern", {
+          id: "cat2-hatch-swim",
+          width: 6,
+          height: 6,
+          patternUnits: "userSpaceOnUse",
+          patternTransform: "rotate(45)"
+        }, defs);
+        svgEl("line", {
+          x1: 0, y1: 0, x2: 0, y2: 6,
+          stroke: ACCENT,
+          "stroke-width": 1,
+          "stroke-opacity": 0.58
+        }, pat);
+
+        // Vertical time guides (0, 100, 200, 300, 400 t)
+        for (let t = 0; t <= 400; t += 100) {
+          const x = X(t);
+          svgEl("line", {
+            x1: x, y1: 30, x2: x, y2: 242,
+            stroke: INK_14,
+            "stroke-width": 0.75,
+            "stroke-dasharray": t === 0 || t === 400 ? "none" : "2 3"
+          }, svg);
+          const tl = svgEl("text", {
+            x: x,
+            y: 258,
+            fill: INK_62,
+            "font-family": FONT_MONO,
+            "font-size": 10.5,
+            "text-anchor": t === 0 ? "start" : t === 400 ? "end" : "middle"
+          }, svg);
+          tl.textContent = t === 400 ? "400 t" : String(t);
+        }
+
+        // Key alignment guides: 114 t & 204 t
+        [114, 204].forEach((t) => {
+          svgEl("line", {
+            x1: X(t), y1: 30, x2: X(t), y2: 236,
+            stroke: t === 114 ? ACCENT : INK_42,
+            "stroke-width": 0.75,
+            "stroke-opacity": t === 114 ? 0.5 : 0.65,
+            "stroke-dasharray": "3 3"
+          }, svg);
+        });
+
+        // Lane baselines & left labels
+        lanes.forEach((ln) => {
+          svgEl("line", {
+            x1: X0, y1: ln.y, x2: X1, y2: ln.y,
+            stroke: INK_14, "stroke-width": 0.75
+          }, svg);
+
+          const tName = svgEl("text", {
+            x: 4, y: ln.y - 2,
+            fill: INK_88,
+            "font-family": FONT_SANS,
+            "font-size": 12.5,
+            "font-weight": 500
+          }, svg);
+          tName.textContent = ln.name;
+
+          const tSub = svgEl("text", {
+            x: 4, y: ln.y + 14,
+            fill: INK_42,
+            "font-family": FONT_MONO,
+            "font-size": 10.5
+          }, svg);
+          tSub.textContent = ln.sub;
+        });
+
+        // Helper for fine double-line segment (execution span)
+        function drawDoubleSpan(y, tA, tB, opacity) {
+          const xA = X(tA), xB = X(tB);
+          svgEl("line", {
+            x1: xA, y1: y - 2, x2: xB, y2: y - 2,
+            stroke: INK, "stroke-width": 1, "stroke-opacity": opacity
+          }, svg);
+          svgEl("line", {
+            x1: xA, y1: y + 2, x2: xB, y2: y + 2,
+            stroke: INK, "stroke-width": 1, "stroke-opacity": opacity
+          }, svg);
+          svgEl("circle", { cx: xA, cy: y, r: 2.3, fill: INK, "fill-opacity": opacity }, svg);
+          svgEl("circle", { cx: xB, cy: y, r: 2.3, fill: INK, "fill-opacity": opacity }, svg);
+        }
+
+        // Helper for hollow-endpoint wait span
+        function drawWaitSpan(y, tA, tB) {
+          const xA = X(tA), xB = X(tB);
+          svgEl("line", {
+            x1: xA, y1: y, x2: xB, y2: y,
+            stroke: INK_42, "stroke-width": 1, "stroke-dasharray": "3 3"
+          }, svg);
+          svgEl("circle", {
+            cx: xA, cy: y, r: 2.6, fill: "#ffffff", stroke: INK_62, "stroke-width": 1
+          }, svg);
+          svgEl("circle", {
+            cx: xB, cy: y, r: 2.6, fill: "#ffffff", stroke: INK_62, "stroke-width": 1
+          }, svg);
+        }
+
+        // --- Lane 1: Track A (y = 66) ---
+        const y1 = lanes[0].y;
+        svgEl("line", { x1: X(0), y1: y1, x2: X(18), y2: y1, stroke: INK_62, "stroke-width": 1.25 }, svg);
+        svgEl("circle", { cx: X(0), cy: y1, r: 2.3, fill: INK_62 }, svg);
+        drawDoubleSpan(y1, 18, 114, 0.88);
+        // Idle release 114..400
+        svgEl("line", {
+          x1: X(114), y1: y1, x2: X(400), y2: y1,
+          stroke: INK_14, "stroke-width": 0.9, "stroke-dasharray": "2 4"
+        }, svg);
+
+        const l1a = svgEl("text", {
+          x: X(18), y: y1 - 12, fill: INK_62, "font-family": FONT_SANS, "font-size": 11
+        }, svg);
+        l1a.textContent = "活跃执行 (96 t)";
+        const l1b = svgEl("text", {
+          x: X(114) + 6, y: y1 - 12, fill: INK_88, "font-family": FONT_MONO, "font-size": 10.5
+        }, svg);
+        l1b.textContent = "114 t · 阶段结束（释放）";
+
+        // --- Lane 2: Track B (y = 138) ---
+        const y2 = lanes[1].y;
+        drawWaitSpan(y2, 0, 114);
+        const l2w = svgEl("text", {
+          x: X(57), y: y2 - 11, fill: INK_42, "font-family": FONT_SANS, "font-size": 10.5, "text-anchor": "middle"
+        }, svg);
+        l2w.textContent = "同步等待";
+
+        drawDoubleSpan(y2, 114, 178, 0.85);
+        svgEl("line", { x1: X(178), y1: y2, x2: X(204), y2: y2, stroke: INK_88, "stroke-width": 1.2 }, svg);
+        svgEl("circle", {
+          cx: X(204), cy: y2, r: 2.8, fill: "#ffffff", stroke: INK, "stroke-width": 1.25
+        }, svg);
+
+        const l2a = svgEl("text", {
+          x: X(114) + 2, y: y2 - 12, fill: INK_62, "font-family": FONT_SANS, "font-size": 11
+        }, svg);
+        l2a.textContent = "阶段推进";
+        const l2b = svgEl("text", {
+          x: X(204) + 7, y: y2 - 12, fill: INK_88, "font-family": FONT_MONO, "font-size": 10.5
+        }, svg);
+        l2b.textContent = "204 t · 节点中止";
+
+        // --- Lane 3: Track C (y = 210) ---
+        const y3 = lanes[2].y;
+        drawWaitSpan(y3, 0, 114);
+        const l3w = svgEl("text", {
+          x: X(57), y: y3 - 11, fill: INK_42, "font-family": FONT_SANS, "font-size": 10.5, "text-anchor": "middle"
+        }, svg);
+        l3w.textContent = "前置等待";
+
+        // 114..400 t terracotta hatched stall
+        const sx1 = X(114), sx2 = X(400);
+        svgEl("rect", {
+          x: sx1, y: y3 - 5, width: sx2 - sx1, height: 10,
+          fill: "url(#cat2-hatch-swim)"
+        }, svg);
+        svgEl("line", { x1: sx1, y1: y3 - 5, x2: sx2, y2: y3 - 5, stroke: ACCENT, "stroke-width": 0.75, "stroke-opacity": 0.7 }, svg);
+        svgEl("line", { x1: sx1, y1: y3 + 5, x2: sx2, y2: y3 + 5, stroke: ACCENT, "stroke-width": 0.75, "stroke-opacity": 0.7 }, svg);
+        svgEl("circle", { cx: sx1, cy: y3, r: 2.8, fill: "#ffffff", stroke: ACCENT, "stroke-width": 1.25 }, svg);
+        svgEl("circle", { cx: sx2, cy: y3, r: 2.8, fill: "#ffffff", stroke: ACCENT, "stroke-width": 1.25 }, svg);
+
+        const l3b = svgEl("text", {
+          x: X(257), y: y3 - 12, fill: ACCENT, "font-family": FONT_SANS, "font-size": 11.5, "font-weight": 500, "text-anchor": "middle"
+        }, svg);
+        l3b.textContent = "114–400 t · 滞留空窗（286 t 无输出）";
+
+        // Subtle interactive crosshair on hover
+        const cursorLine = svgEl("line", {
+          x1: X(114), y1: 24, x2: X(114), y2: 242,
+          stroke: INK_42, "stroke-width": 0.75, opacity: 0, "pointer-events": "none"
+        }, svg);
+        const statusReadout = svgEl("text", {
+          x: X1, y: 18,
+          fill: INK_62,
+          "font-family": FONT_MONO,
+          "font-size": 10.5,
+          "text-anchor": "end"
+        }, svg);
+        statusReadout.textContent = "悬停标尺查看任意时刻各轨道状态";
+
+        const hitRect = svgEl("rect", {
+          x: X0, y: 26, width: SPAN, height: 216,
+          fill: "transparent", style: "cursor:crosshair"
+        }, svg);
+
+        hitRect.addEventListener("mousemove", (e) => {
+          const pt = svg.createSVGPoint();
+          pt.x = e.clientX;
+          pt.y = e.clientY;
+          const svgPt = pt.matrixTransform(svg.getScreenCTM().inverse());
+          const t = Math.max(0, Math.min(400, Math.round(((svgPt.x - X0) / SPAN) * 400)));
+          const cx = X(t);
+          cursorLine.setAttribute("x1", cx);
+          cursorLine.setAttribute("x2", cx);
+          cursorLine.setAttribute("opacity", "1");
+
+          const s1 = t < 18 ? "起始" : t <= 114 ? "活跃" : "空闲";
+          const s2 = t < 114 ? "等待" : t <= 178 ? "推进" : t <= 204 ? "收尾" : "中止";
+          const s3 = t < 114 ? "等待" : "滞留";
+          statusReadout.textContent = `${t} t  |  Track A: ${s1}  ·  Track B: ${s2}  ·  Track C: ${s3}`;
+          statusReadout.setAttribute("fill", t >= 114 ? ACCENT : INK_88);
+        });
+        hitRect.addEventListener("mouseleave", () => {
+          cursorLine.setAttribute("opacity", "0");
+          statusReadout.textContent = "悬停标尺查看任意时刻各轨道状态";
+          statusReadout.setAttribute("fill", INK_62);
+        });
+      })();
+
+      /* =====================================================================
+         FIG 2.3 · 条形码图 Barcode Strip (viewBox="0 0 820 220")
+      ===================================================================== */
+      (function initFig23() {
+        const svg = document.getElementById("cat2-svg-3");
+        if (!svg) return;
+
+        const X0 = 44;
+        const X1 = 796;
+        const N = 60;
+        const STEP = (X1 - X0) / (N - 1);
+        const Y_BASE = 176;
+        const NORM_MAX_H = 74;  // normal full-score height -> y = 102
+        const HIGHLIGHT_H = 122; // elongated spike height -> y = 54
+
+        // 8 highlighted events: 0 in 1-20, 1 in 21-34, 7 clustered in 35-60
+        const HIGHLIGHT_EVENTS = {
+          26: { val: 58, note: "孤立离散脉冲：中段区间首次出现大幅偏移" },
+          37: { val: 49, note: "后段聚集起始：脉冲读数跌破常规下限" },
+          41: { val: 41, note: "高密聚集区采样点：序列波动幅度进一步扩大" },
+          44: { val: 45, note: "连续触发样本：局部区间形成短周期成簇分布" },
+          49: { val: 38, note: "低谷脉冲样本：连续偏移导致读数持续下探" },
+          52: { val: 36, note: "密集区采样点：异常事件间隔缩短至 3 个单位" },
+          56: { val: 33, note: "尾段偏移脉冲：序列末尾保持高频触发状态" },
+          59: { val: 31, note: "末端极值样本：全序列区间内最低常规读数" }
+        };
+
+        // Deterministic values for all 60 samples
+        const samples = [];
+        for (let i = 1; i <= N; i++) {
+          if (HIGHLIGHT_EVENTS[i]) {
+            samples.push({
+              idx: i,
+              val: HIGHLIGHT_EVENTS[i].val,
+              highlighted: true,
+              note: HIGHLIGHT_EVENTS[i].note
+            });
+          } else {
+            let val;
+            if (i <= 20) {
+              val = 94 + ((i * 7) % 5); // 94..98% steady
+            } else if (i <= 34) {
+              val = 84 - Math.floor((i - 20) * 0.6) + ((i * 3) % 4); // 76..86%
+            } else {
+              val = 72 - Math.floor((i - 34) * 0.65) + ((i * 5) % 6); // 56..75%
+            }
+            const note =
+              i <= 20
+                ? "前段平稳区间：样本读数稳定保持在高位带"
+                : i <= 34
+                  ? "中段过渡区间：样本呈现渐进式温和波动"
+                  : "后段高密区间：常规样本整体下移并伴随脉冲聚集";
+            samples.push({ idx: i, val, highlighted: false, note });
+          }
+        }
+
+        // Top live-readout line
+        const readout = svgEl("text", {
+          x: X0,
+          y: 22,
+          fill: ACCENT,
+          "font-family": FONT_MONO,
+          "font-size": 11
+        }, svg);
+
+        const readoutSub = svgEl("text", {
+          x: X0,
+          y: 38,
+          fill: INK_62,
+          "font-family": FONT_SANS,
+          "font-size": 11.5
+        }, svg);
+
+        // Baseline & phase markers
+        svgEl("line", {
+          x1: X0 - 6, y1: Y_BASE, x2: X1 + 6, y2: Y_BASE,
+          stroke: INK_42, "stroke-width": 0.9
+        }, svg);
+
+        const x20 = X0 + 19 * STEP;
+        const x35 = X0 + 34 * STEP;
+        svgEl("line", {
+          x1: x20 + STEP * 0.5, y1: 68, x2: x20 + STEP * 0.5, y2: Y_BASE,
+          stroke: INK_14, "stroke-width": 0.75, "stroke-dasharray": "2 3"
+        }, svg);
+        svgEl("line", {
+          x1: x35 - STEP * 0.5, y1: 68, x2: x35 - STEP * 0.5, y2: Y_BASE,
+          stroke: INK_14, "stroke-width": 0.75, "stroke-dasharray": "2 3"
+        }, svg);
+
+        const p1Txt = svgEl("text", {
+          x: X0, y: 84, fill: INK_62, "font-family": FONT_SANS, "font-size": 10.5
+        }, svg);
+        p1Txt.textContent = "1–20 · 平稳离散区间";
+
+        const p3Txt = svgEl("text", {
+          x: X1, y: 46, fill: ACCENT, "font-family": FONT_SANS, "font-size": 10.5, "text-anchor": "end"
+        }, svg);
+        p3Txt.textContent = "35–60 · 7/8 突出事件局部成簇";
+
+        // X-axis labels
+        [1, 10, 20, 30, 35, 40, 50, 60].forEach((t) => {
+          const x = X0 + (t - 1) * STEP;
+          svgEl("line", {
+            x1: x, y1: Y_BASE, x2: x, y2: Y_BASE + 5,
+            stroke: INK_62, "stroke-width": 0.85
+          }, svg);
+          const lbl = svgEl("text", {
+            x: x, y: Y_BASE + 19,
+            fill: t === 35 ? ACCENT : INK_62,
+            "font-family": FONT_MONO,
+            "font-size": 10.5,
+            "text-anchor": t === 1 ? "start" : t === 60 ? "end" : "middle"
+          }, svg);
+          lbl.textContent = String(t);
+        });
+
+        const barsGroup = svgEl("g", {}, svg);
+        const hitsGroup = svgEl("g", {}, svg);
+        const barRefs = [];
+
+        samples.forEach((d, idx) => {
+          const x = X0 + idx * STEP;
+          const h = d.highlighted ? HIGHLIGHT_H : Math.max(24, (d.val / 100) * NORM_MAX_H);
+          const yTop = Y_BASE - h;
+          const opacity = d.highlighted ? 0.95 : 0.22 + (d.val / 100) * 0.65;
+
+          const line = svgEl("line", {
+            x1: x, y1: Y_BASE, x2: x, y2: yTop,
+            stroke: d.highlighted ? ACCENT : INK,
+            "stroke-width": d.highlighted ? 2.4 : 2.1,
+            "stroke-opacity": opacity
+          }, barsGroup);
+
+          let dot = null;
+          if (d.highlighted) {
+            dot = svgEl("circle", {
+              cx: x, cy: yTop, r: 2.2,
+              fill: ACCENT
+            }, barsGroup);
+          }
+
+          const hit = svgEl("rect", {
+            x: x - STEP / 2,
+            y: 44,
+            width: STEP,
+            height: Y_BASE - 44 + 12,
+            fill: "transparent",
+            style: "cursor:pointer"
+          }, hitsGroup);
+
+          barRefs.push({ d, line, dot, x, yTop });
+
+          hit.addEventListener("mouseenter", () => setFocus(idx));
+          hit.addEventListener("mouseleave", () => setFocus(40)); // default highlight Sample #41
+        });
+
+        const activeRing = svgEl("circle", {
+          cx: 0, cy: 0, r: 4,
+          fill: "none", stroke: INK, "stroke-width": 1, opacity: 0, "pointer-events": "none"
+        }, svg);
+
+        function setFocus(idx) {
+          const item = barRefs[idx];
+          if (!item) return;
+          barRefs.forEach((b, k) => {
+            const isSel = k === idx;
+            const baseOp = b.d.highlighted ? 0.95 : 0.22 + (b.d.val / 100) * 0.65;
+            b.line.setAttribute("stroke-opacity", isSel ? 1 : baseOp * 0.72);
+            b.line.setAttribute("stroke-width", isSel ? 3.2 : b.d.highlighted ? 2.4 : 2.1);
+          });
+          activeRing.setAttribute("cx", item.x);
+          activeRing.setAttribute("cy", item.yTop);
+          activeRing.setAttribute("stroke", item.d.highlighted ? ACCENT : INK);
+          activeRing.setAttribute("opacity", "1");
+
+          const tag = item.d.highlighted ? "Highlighted Event" : "Baseline Sample";
+          readout.setAttribute("fill", item.d.highlighted ? ACCENT : INK);
+          readout.textContent = `Sample #${String(item.d.idx).padStart(2, "0")} · Value ${item.d.val}% · ${tag}`;
+          readoutSub.textContent = item.d.note;
+        }
+
+        setFocus(40); // Default to Sample #41 (index 40)
+      })();
+
+      /* =====================================================================
+         FIG 2.4 · 衰减曲线 Decay Curve (viewBox="0 0 820 270")
+      ===================================================================== */
+      (function initFig24() {
+        const svg = document.getElementById("cat2-svg-4");
+        if (!svg) return;
+
+        const X0 = 54;
+        const X1 = 670;
+        const Y_TOP = 34;   // 100%
+        const Y_BOT = 226;  // 0%
+        const X = (t) => X0 + (t / 60) * (X1 - X0);
+        const Y = (pct) => Y_BOT - (pct / 100) * (Y_BOT - Y_TOP);
+
+        // Horizontal reference lines (100%, 92%, 50%, 28%, 0%)
+        [
+          { pct: 100, label: "100%", dash: "none", col: INK_14, txtCol: INK_42 },
+          { pct: 92, label: "92%", dash: "2 3", col: "rgba(194,83,42,0.28)", txtCol: ACCENT },
+          { pct: 50, label: "50%", dash: "2 3", col: INK_14, txtCol: INK_42 },
+          { pct: 28, label: "28%", dash: "2 3", col: INK_14, txtCol: INK_62 },
+          { pct: 0, label: "0%", dash: "none", col: INK_42, txtCol: INK_42 }
+        ].forEach((ref) => {
+          const y = Y(ref.pct);
+          svgEl("line", {
+            x1: X0, y1: y, x2: X1, y2: y,
+            stroke: ref.col, "stroke-width": 0.75, "stroke-dasharray": ref.dash
+          }, svg);
+          const t = svgEl("text", {
+            x: X0 - 8, y: y + 3.5,
+            fill: ref.txtCol,
+            "font-family": FONT_MONO,
+            "font-size": 10.5,
+            "text-anchor": "end"
+          }, svg);
+          t.textContent = ref.label;
+        });
+
+        // X ticks: 0, 15, 30, 45, 60
+        [0, 15, 30, 45, 60].forEach((t) => {
+          const x = X(t);
+          svgEl("line", {
+            x1: x, y1: Y_BOT, x2: x, y2: Y_BOT + 5,
+            stroke: INK_62, "stroke-width": 0.85
+          }, svg);
+          const lbl = svgEl("text", {
+            x: x, y: Y_BOT + 20,
+            fill: t > 0 && t % 15 === 0 ? ACCENT : INK_62,
+            "font-family": FONT_MONO,
+            "font-size": 10.5,
+            "text-anchor": t === 0 ? "start" : "middle"
+          }, svg);
+          lbl.textContent = t === 60 ? "60 t" : String(t);
+        });
+
+        // Baseline Decay: 98 -> 28% smoothly
+        function baselineAt(t) {
+          if (t <= 15) return 98 - t * 0.86;
+          if (t <= 35) return 85.1 - (t - 15) * 1.65;
+          return Math.max(28, 52.1 - (t - 35) * 0.964);
+        }
+
+        // Periodic Reset every 15 units
+        const resetPoints = [];
+        for (let t = 0; t <= 60; t++) {
+          let val;
+          if (t === 0) {
+            val = 98;
+          } else {
+            const cycle = Math.floor((t - 1) / 15);
+            const pos = ((t - 1) % 15) + 1;
+            const peak = 96 - cycle * 0.9;
+            if (pos === 15) {
+              const dip = peak - 9.5;
+              resetPoints.push({ t, val: dip, isPre: true });
+              val = peak;
+              resetPoints.push({ t, val, isReset: true, dip });
+              continue;
+            } else {
+              val = peak - (pos / 15) * 9.5;
+            }
+          }
+          resetPoints.push({ t, val });
+        }
+
+        // Draw Baseline Decay dashed curve
+        let dBase = "";
+        for (let t = 0; t <= 60; t++) {
+          dBase += (t === 0 ? "M" : "L") + X(t).toFixed(1) + " " + Y(baselineAt(t)).toFixed(1) + " ";
+        }
+        svgEl("path", {
+          d: dBase,
+          fill: "none",
+          stroke: INK_42,
+          "stroke-width": 1.35,
+          "stroke-dasharray": "4 4"
+        }, svg);
+
+        // Draw terracotta vertical reset pulses at 15, 30, 45, 60
+        resetPoints.forEach((pt) => {
+          if (!pt.isReset) return;
+          const x = X(pt.t);
+          const yPeak = Y(pt.val);
+          const yDip = Y(pt.dip);
+          svgEl("line", {
+            x1: x, y1: Y_BOT, x2: x, y2: yDip,
+            stroke: ACCENT, "stroke-width": 0.75, "stroke-opacity": 0.25, "stroke-dasharray": "2 3"
+          }, svg);
+          svgEl("line", {
+            x1: x, y1: yDip, x2: x, y2: yPeak,
+            stroke: ACCENT, "stroke-width": 1.5
+          }, svg);
+          svgEl("circle", {
+            cx: x, cy: yPeak, r: 2.8,
+            fill: ACCENT
+          }, svg);
+        });
+
+        // Draw Periodic Reset solid curve
+        let dReset = "";
+        resetPoints.forEach((pt, idx) => {
+          dReset += (idx === 0 ? "M" : "L") + X(pt.t).toFixed(1) + " " + Y(pt.val).toFixed(1) + " ";
+        });
+        svgEl("path", {
+          d: dReset,
+          fill: "none",
+          stroke: INK,
+          "stroke-width": 1.65
+        }, svg);
+
+        // End dots & direct inline labels
+        const yEndBase = Y(28);
+        const yEndReset = Y(93.3);
+        svgEl("circle", { cx: X(60), cy: yEndBase, r: 2.6, fill: INK_42 }, svg);
+
+        const lblReset1 = svgEl("text", {
+          x: X(60) + 10, y: yEndReset - 2,
+          fill: INK, "font-family": FONT_SANS, "font-size": 11.5, "font-weight": 500
+        }, svg);
+        lblReset1.textContent = "Periodic Reset";
+        const lblReset2 = svgEl("text", {
+          x: X(60) + 10, y: yEndReset + 13,
+          fill: ACCENT, "font-family": FONT_MONO, "font-size": 10.5
+        }, svg);
+        lblReset2.textContent = "t=60 · 93%（≥ 92%）";
+
+        const lblBase1 = svgEl("text", {
+          x: X(60) + 10, y: yEndBase - 2,
+          fill: INK_62, "font-family": FONT_SANS, "font-size": 11.5
+        }, svg);
+        lblBase1.textContent = "Baseline Decay";
+        const lblBase2 = svgEl("text", {
+          x: X(60) + 10, y: yEndBase + 13,
+          fill: INK_42, "font-family": FONT_MONO, "font-size": 10.5
+        }, svg);
+        lblBase2.textContent = "t=60 · 28%";
+
+        // Annotation next to first pulse at t=15
+        const tPulse = svgEl("text", {
+          x: X(15) + 5, y: Y(89),
+          fill: ACCENT, "font-family": FONT_MONO, "font-size": 10.5
+        }, svg);
+        tPulse.textContent = "Reset Pulse";
+
+        // Gap brace at t=56 showing +65 pp difference
+        const xGap = X(56);
+        svgEl("line", {
+          x1: xGap, y1: Y(90), x2: xGap, y2: Y(32),
+          stroke: INK_14, "stroke-width": 0.9
+        }, svg);
+        const tGap = svgEl("text", {
+          x: xGap - 6, y: Y(61),
+          fill: INK_62, "font-family": FONT_MONO, "font-size": 10.5, "text-anchor": "end"
+        }, svg);
+        tGap.textContent = "+65 pp";
+
+        // Hover scrubbing line
+        const hoverLine = svgEl("line", {
+          x1: X0, y1: Y_TOP, x2: X0, y2: Y_BOT,
+          stroke: INK_42, "stroke-width": 0.75, opacity: 0, "pointer-events": "none"
+        }, svg);
+        const hoverRead = svgEl("text", {
+          x: X0, y: 18,
+          fill: INK_62, "font-family": FONT_MONO, "font-size": 10.5
+        }, svg);
+        hoverRead.textContent = "沿曲线移动查看任意时刻两曲线差值";
+
+        const hit = svgEl("rect", {
+          x: X0, y: Y_TOP - 8, width: X1 - X0, height: Y_BOT - Y_TOP + 16,
+          fill: "transparent", style: "cursor:crosshair"
+        }, svg);
+
+        hit.addEventListener("mousemove", (e) => {
+          const pt = svg.createSVGPoint();
+          pt.x = e.clientX;
+          pt.y = e.clientY;
+          const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+          const t = Math.max(0, Math.min(60, Math.round(((p.x - X0) / (X1 - X0)) * 60)));
+          const cx = X(t);
+          hoverLine.setAttribute("x1", cx);
+          hoverLine.setAttribute("x2", cx);
+          hoverLine.setAttribute("opacity", "1");
+
+          const bVal = baselineAt(t);
+          const found = resetPoints.filter((k) => k.t === t);
+          const aVal = found.length ? found[found.length - 1].val : 98;
+          const diff = (aVal - bVal).toFixed(0);
+          hoverRead.setAttribute("fill", t > 0 && t % 15 === 0 ? ACCENT : INK_88);
+          hoverRead.textContent = `t=${String(t).padStart(2, "0")}  ·  Periodic Reset ${aVal.toFixed(0)}%  vs  Baseline Decay ${bVal.toFixed(0)}%  (Δ +${diff} pp)`;
+        });
+        hit.addEventListener("mouseleave", () => {
+          hoverLine.setAttribute("opacity", "0");
+          hoverRead.setAttribute("fill", INK_62);
+          hoverRead.textContent = "沿曲线移动查看任意时刻两曲线差值";
+        });
+      })();
+
+      /* =====================================================================
+         FIG 2.5 · 地层图 Strata (viewBox="0 0 820 260")
+      ===================================================================== */
+      (function initFig25() {
+        const svg = document.getElementById("cat2-svg-5");
+        if (!svg) return;
+
+        // 4 abstract milestones T1..T4 along x = 224 .. 788
+        const MILESTONES = ["T1", "T2", "T3", "T4"];
+        const X0 = 224;
+        const X1 = 788;
+        const DX = (X1 - X0) / (MILESTONES.length - 1);
+        const Y_BASE = 222;
+        const Y_TOP = 32;
+        const SCALE = (Y_BASE - Y_TOP) / 100;
+
+        // Stacked layer heights at T1..T4 (cumulative rises from 18 -> 40 -> 76 -> 96)
+        const LAYERS = [
+          {
+            id: "L01",
+            name: "Layer 01",
+            sub: "Base Tier · T1–T4",
+            vals: [18, 22, 16, 12],
+            fill: "rgba(10,10,10,0.06)",
+            stroke: "rgba(10,10,10,0.34)",
+            summary: "Layer 01 · 自 T1 起持续承载基础占比（T1: 18% → T4: 12%）"
+          },
+          {
+            id: "L02",
+            name: "Layer 02",
+            sub: "Secondary Tier · T2–T4",
+            vals: [0, 18, 24, 20],
+            fill: "rgba(10,10,10,0.12)",
+            stroke: "rgba(10,10,10,0.48)",
+            summary: "Layer 02 · 自 T2 起叠加中层增量（T2: 18% → T4: 20%）"
+          },
+          {
+            id: "L03",
+            name: "Layer 03",
+            sub: "Expansion Tier · T3–T4",
+            vals: [0, 0, 26, 32],
+            fill: "rgba(10,10,10,0.18)",
+            stroke: "rgba(10,10,10,0.68)",
+            summary: "Layer 03 · 自 T3 起形成主力增量层（T3: 26% → T4: 32%）"
+          },
+          {
+            id: "L04",
+            name: "Layer 04",
+            sub: "Top Boundary · T4",
+            vals: [0, 0, 10, 32],
+            fill: "rgba(194,83,42,0.09)",
+            stroke: ACCENT,
+            isTop: true,
+            summary: "Layer 04 · 于 T3–T4 抬升顶层边界（T4 累计总量达 96%）"
+          }
+        ];
+
+        // Compute cumulative bottom & top arrays
+        const cumBottom = Array(MILESTONES.length).fill(0);
+        const layerGeometry = LAYERS.map((layer) => {
+          const bot = cumBottom.slice();
+          const top = bot.map((b, i) => b + layer.vals[i]);
+          for (let i = 0; i < MILESTONES.length; i++) cumBottom[i] = top[i];
+          return { ...layer, bot, top };
+        });
+
+        // Smooth horizontal cubic bezier path builder between points
+        function smoothCurve(pts, reverse) {
+          const arr = reverse ? pts.slice().reverse() : pts;
+          let d = "";
+          for (let i = 0; i < arr.length; i++) {
+            const p = arr[i];
+            if (i === 0) {
+              d += `${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+            } else {
+              const prev = arr[i - 1];
+              const mx = (prev.x + p.x) / 2;
+              d += ` C ${mx.toFixed(1)} ${prev.y.toFixed(1)}, ${mx.toFixed(1)} ${p.y.toFixed(1)}, ${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
+            }
+          }
+          return d;
+        }
+
+        // X axis baseline & vertical milestone guides
+        svgEl("line", {
+          x1: X0, y1: Y_BASE, x2: X1, y2: Y_BASE,
+          stroke: INK_42, "stroke-width": 0.9
+        }, svg);
+
+        MILESTONES.forEach((ms, i) => {
+          const x = X0 + i * DX;
+          svgEl("line", {
+            x1: x, y1: Y_TOP, x2: x, y2: Y_BASE + 5,
+            stroke: INK_14, "stroke-width": 0.75, "stroke-dasharray": i === 0 || i === MILESTONES.length - 1 ? "none" : "2 3"
+          }, svg);
+          const lbl = svgEl("text", {
+            x: x, y: Y_BASE + 20,
+            fill: i === MILESTONES.length - 1 ? ACCENT : INK_62,
+            "font-family": FONT_MONO,
+            "font-size": 10.5,
+            "text-anchor": i === 0 ? "start" : i === MILESTONES.length - 1 ? "end" : "middle"
+          }, svg);
+          lbl.textContent = ms;
+        });
+
+        // Top readout bar
+        const infoTxt = svgEl("text", {
+          x: X0, y: 18,
+          fill: INK_62,
+          "font-family": FONT_SANS,
+          "font-size": 11
+        }, svg);
+        infoTxt.textContent = "悬停任一地层查看各阶段累计占比与演进轨迹";
+
+        const strataGroup = svgEl("g", {}, svg);
+        const labelGroup = svgEl("g", {}, svg);
+        const layerElements = [];
+
+        // Draw layers bottom to top
+        layerGeometry.forEach((lg, idx) => {
+          const topPts = lg.top.map((v, i) => ({ x: X0 + i * DX, y: Y_BASE - v * SCALE }));
+          const botPts = lg.bot.map((v, i) => ({ x: X0 + i * DX, y: Y_BASE - v * SCALE }));
+
+          const areaD = "M " + smoothCurve(topPts, false) + " L " + smoothCurve(botPts, true) + " Z";
+          const topD = "M " + smoothCurve(topPts, false);
+
+          const area = svgEl("path", {
+            d: areaD,
+            fill: lg.fill,
+            stroke: "none",
+            style: "cursor:pointer;transition:opacity 0.2s"
+          }, strataGroup);
+
+          const edge = svgEl("path", {
+            d: topD,
+            fill: "none",
+            stroke: lg.stroke,
+            "stroke-width": lg.isTop ? 1.85 : 0.95,
+            "pointer-events": "none"
+          }, strataGroup);
+
+          // Left-column structured labels aligned cleanly to vertical slots (reverse order: Layer 04 at top)
+          const slotY = 58 + (3 - idx) * 48;
+          const tTitle = svgEl("text", {
+            x: 4, y: slotY,
+            fill: lg.isTop ? ACCENT : INK_88,
+            "font-family": FONT_SANS,
+            "font-size": 11.5,
+            "font-weight": 500,
+            style: "cursor:pointer"
+          }, labelGroup);
+          tTitle.textContent = lg.name;
+
+          const tSub = svgEl("text", {
+            x: 4, y: slotY + 15,
+            fill: INK_42,
+            "font-family": FONT_MONO,
+            "font-size": 10
+          }, labelGroup);
+          tSub.textContent = lg.sub;
+
+          // Fine leader line connecting left label slot to the layer's mid-thickness at milestone idx
+          const anchorIdx = idx;
+          const targetX = X0 + anchorIdx * DX;
+          const targetY = Y_BASE - ((lg.bot[anchorIdx] + lg.top[anchorIdx]) / 2) * SCALE;
+
+          const leader = svgEl("polyline", {
+            points: `186,${slotY - 3} 206,${slotY - 3} ${targetX.toFixed(1)},${targetY.toFixed(1)}`,
+            fill: "none",
+            stroke: lg.isTop ? ACCENT : INK_42,
+            "stroke-width": 0.75,
+            "stroke-opacity": lg.isTop ? 0.75 : 0.45,
+            "pointer-events": "none"
+          }, labelGroup);
+
+          svgEl("circle", {
+            cx: targetX, cy: targetY, r: 2.2,
+            fill: lg.isTop ? ACCENT : INK_62,
+            "pointer-events": "none"
+          }, labelGroup);
+
+          layerElements.push({ lg, area, edge, tTitle, leader });
+        });
+
+        // Endpoint marker on top boundary at T4
+        const topFinalY = Y_BASE - layerGeometry[3].top[MILESTONES.length - 1] * SCALE;
+        svgEl("circle", {
+          cx: X1, cy: topFinalY, r: 3.2,
+          fill: ACCENT
+        }, strataGroup);
+        const curLbl = svgEl("text", {
+          x: X1 - 6, y: topFinalY - 8,
+          fill: ACCENT,
+          "font-family": FONT_MONO,
+          "font-size": 10.5,
+          "text-anchor": "end"
+        }, strataGroup);
+        curLbl.textContent = "T4 · 累计总量 96%";
+
+        // Hover focus on any layer or left label
+        function focusLayer(activeIdx) {
+          layerElements.forEach((item, k) => {
+            const on = activeIdx === null || activeIdx === k;
+            item.area.setAttribute("opacity", on ? "1" : "0.35");
+            item.edge.setAttribute("stroke-opacity", on ? "1" : "0.25");
+            item.leader.setAttribute("stroke-opacity", on ? (item.lg.isTop ? "0.9" : "0.7") : "0.18");
+          });
+          if (activeIdx === null) {
+            infoTxt.setAttribute("fill", INK_62);
+            infoTxt.textContent = "悬停任一地层查看各阶段累计占比与演进轨迹";
+          } else {
+            const active = layerElements[activeIdx].lg;
+            infoTxt.setAttribute("fill", active.isTop ? ACCENT : INK_88);
+            infoTxt.textContent = active.summary;
+          }
+        }
+
+        layerElements.forEach((item, idx) => {
+          [item.area, item.tTitle].forEach((el) => {
+            el.addEventListener("mouseenter", () => focusLayer(idx));
+            el.addEventListener("mouseleave", () => focusLayer(null));
+          });
+        });
+      })();
+    })();
+  </script>
+</section>

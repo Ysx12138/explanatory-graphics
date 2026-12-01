@@ -1,0 +1,1054 @@
+<section class="cat-section" id="cat-5">
+  <style>
+    :where(#cat-5 .plate) {
+      margin-top: 64px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hair, rgba(10, 10, 10, 0.14));
+      align-items: start;
+    }
+    :where(#cat-5 .cat5-meta) {
+      grid-column: 1 / 5;
+      align-self: start;
+    }
+    :where(#cat-5 .cat5-num) {
+      font-family: var(--mono, "JetBrains Mono", ui-monospace, monospace);
+      font-size: 11.5px;
+      letter-spacing: 0.04em;
+      color: var(--ink-3, rgba(10, 10, 10, 0.42));
+      margin-bottom: 14px;
+    }
+    :where(#cat-5 .cat5-title) {
+      margin: 0 0 16px;
+      font-family: var(--serif-zh, "Noto Serif SC", "Songti SC", serif);
+      font-weight: 300;
+      font-size: 28px;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+      color: var(--ink, #0a0a0a);
+    }
+    :where(#cat-5 .cat5-desc) {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.75;
+      color: var(--ink-2, rgba(10, 10, 10, 0.62));
+    }
+    :where(#cat-5 .cat5-fig) {
+      grid-column: 5 / 13;
+      margin: 0;
+    }
+    :where(#cat-5 .cat5-fig svg) {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+    :where(#cat-5 .fig-cap) {
+      margin-top: 16px;
+      font-size: 13px;
+      line-height: 1.7;
+      color: var(--ink-2, rgba(10, 10, 10, 0.62));
+    }
+    :where(#cat-5 .fig-cap i) {
+      font-family: var(--serif-en, "Cormorant Garamond", Georgia, serif);
+      font-size: 15.5px;
+      color: var(--ink, #0a0a0a);
+      margin-right: 8px;
+    }
+    @media (max-width: 960px) {
+      :where(#cat-5 .cat5-meta),
+      :where(#cat-5 .cat5-fig) {
+        grid-column: 1 / -1;
+      }
+      :where(#cat-5 .cat5-fig) {
+        margin-top: 24px;
+      }
+    }
+  </style>
+
+  <div class="cat-head grid">
+    <div class="cat-idx"><i>V.</i> 规模与比例</div>
+    <h2 class="cat-title">体量、计数与二维切分</h2>
+    <p class="cat-lead">舍弃角度失真的饼图，改用真实面积套叠、逐个可数的几何单位阵列与双向比例切分，直接呈现绝对规模与构成关系。</p>
+  </div>
+
+  <!-- ================= FIG. 5.1 · NESTED SQUARES ================= -->
+  <article class="plate grid" id="cat5-plate-1">
+    <div class="plate-meta cat5-meta">
+      <div class="cat5-num">5.1 · Nested Squares</div>
+      <h3 class="cat5-title">嵌套方块</h3>
+      <p class="cat5-desc">
+        适合表达单一固定总量内的各部分占比，尤其适用于主次体量相差数倍甚至数十倍的结构对比。读图时以外框为 100% 基准面积，内部各矩形与角落小方块的像素面积均严格等比于其所占份额，视觉面积大小即真实权重大小。
+      </p>
+    </div>
+    <figure class="plate-fig cat5-fig" id="cat5-fig1">
+      <svg id="cat5-fig1-svg" viewBox="0 0 820 290" aria-label="嵌套方块面积等比结构图"></svg>
+      <figcaption class="fig-cap">
+        <i>Fig. 5.1</i>嵌套方块（Nested Squares）面积比例示意。外框对应 Total = 100% (128 units)，内部左斜纹、中墨块、右上角陶土橙锁框与剩余空白区域面积均严格等比于各自占比，悬停区块可核对精确数值。（示意数据）
+      </figcaption>
+    </figure>
+  </article>
+
+  <!-- ================= FIG. 5.2 · ISOTYPE ================= -->
+  <article class="plate grid" id="cat5-plate-2">
+    <div class="plate-meta cat5-meta">
+      <div class="cat5-num">5.2 · Isotype</div>
+      <h3 class="cat5-title">象形单位图</h3>
+      <p class="cat5-desc">
+        适合展现数十以内的离散实体数量、分组构成及关键子集标记，让读者无需换算百分比即可直接清点。读图时遵循<span class="hang">「</span>一符号一实体」原则，按分组框逐个计数，并用唯一强调色突出需要关注的少数核心单元。
+      </p>
+    </div>
+    <figure class="plate-fig cat5-fig" id="cat5-fig2">
+      <svg id="cat5-fig2-svg" viewBox="0 0 820 270" aria-label="象形单位图分组计数阵列"></svg>
+      <figcaption class="fig-cap">
+        <i>Fig. 5.2</i>象形单位图（Isotype）计数阵列。上半部展示 Group Set（2 Groups · 12 Units: 7 + 5，其中 2 个陶土橙单元标为 Seed Units），下半部展示 Module Set（4 Clusters · 16 Nodes: 4 + 5 + 4 + 3），悬停任一符号可查看抽象序号。（示意数据）
+      </figcaption>
+    </figure>
+  </article>
+
+  <!-- ================= FIG. 5.3 · MOSAIC ================= -->
+  <article class="plate grid" id="cat5-plate-3">
+    <div class="plate-meta cat5-meta">
+      <div class="cat5-num">5.3 · Mosaic</div>
+      <h3 class="cat5-title">马赛克图</h3>
+      <p class="cat5-desc">
+        适合同时呈现两个离散维度的交叉分布与条件比例，能在一张图内暴露不同分类下的结构断层或零值缺口。读图时先看横向列宽获取主分类占比，再看纵向列高比较条件比例，单个矩形的面积即该组合在总体中的联合占比。
+      </p>
+    </div>
+    <figure class="plate-fig cat5-fig" id="cat5-fig3">
+      <svg id="cat5-fig3-svg" viewBox="0 0 820 280" aria-label="双向比例切分马赛克图"></svg>
+      <figcaption class="fig-cap">
+        <i>Fig. 5.3</i>二维交叉比例马赛克图（Mosaic Plot）。X 轴按 Category X1 (48%) / X2 (34%) / X3 (18%) 切分列宽，Y 轴按 State Y1 / Y2 / Y3 切分列高，标出 X3 下 Y1 = 0% 的双向切分冲突特征；悬停区块可读取列占比与全局占比。（示意数据）
+      </figcaption>
+    </figure>
+  </article>
+
+  <script>
+    (function () {
+      var NS = "http://www.w3.org/2000/svg";
+      var INK = "#0a0a0a";
+      var ACCENT = "#c2532a";
+      var SANS = '"Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      var MONO = '"JetBrains Mono", ui-monospace, monospace';
+
+      function el(tag, attrs, parent) {
+        var n = document.createElementNS(NS, tag);
+        if (attrs) {
+          for (var k in attrs) {
+            if (Object.prototype.hasOwnProperty.call(attrs, k)) {
+              n.setAttribute(k, String(attrs[k]));
+            }
+          }
+        }
+        if (parent) parent.appendChild(n);
+        return n;
+      }
+
+      function txt(content, attrs, parent) {
+        var t = el("text", attrs, parent);
+        t.textContent = content;
+        return t;
+      }
+
+      /* =====================================================================
+       * Fig. 5.1 · Nested Squares (Proportional Area Composition)
+       * ===================================================================== */
+      (function renderFig1() {
+        var svg = document.getElementById("cat5-fig1-svg");
+        if (!svg) return;
+
+        var defs = el("defs", {}, svg);
+        var patA = el("pattern", {
+          id: "cat5-pat-parta",
+          width: 7,
+          height: 7,
+          patternUnits: "userSpaceOnUse",
+          patternTransform: "rotate(45)"
+        }, defs);
+        el("line", {
+          x1: 0, y1: 0, x2: 0, y2: 7,
+          stroke: INK, "stroke-width": 0.9, "stroke-opacity": 0.22
+        }, patA);
+
+        var patC = el("pattern", {
+          id: "cat5-pat-corec",
+          width: 5,
+          height: 5,
+          patternUnits: "userSpaceOnUse",
+          patternTransform: "rotate(-45)"
+        }, defs);
+        el("line", {
+          x1: 0, y1: 0, x2: 0, y2: 5,
+          stroke: ACCENT, "stroke-width": 0.8, "stroke-opacity": 0.24
+        }, patC);
+
+        // Outer Total frame: 464 x 232 => area = 107,648 px^2 (1 unit of 128 = 841 px^2)
+        var X0 = 12, Y0 = 32, W = 464, H = 232;
+        var shareA = 0.420;
+        var shareB = 0.144;
+        var shareC = 0.025;
+        var shareLeft = shareA + shareB; // 0.564
+        var wLeft = +(W * shareLeft).toFixed(2); // 261.70
+        var hA = +(H * (shareA / shareLeft)).toFixed(2); // 172.77
+        var hB = +(H - hA).toFixed(2); // 59.23
+        var sideC = +Math.sqrt(W * H * shareC).toFixed(2); // 51.88 (2.5% exact area)
+
+        // Top scale heading & 50% benchmark ticks
+        txt("Total = 100% (128 units) · 等比面积基框", {
+          x: X0, y: 18,
+          fill: "rgba(10,10,10,0.68)",
+          "font-family": MONO,
+          "font-size": 11.5
+        }, svg);
+
+        var xMid = X0 + W * 0.5;
+        el("line", { x1: xMid, y1: Y0 - 6, x2: xMid, y2: Y0, stroke: INK, "stroke-opacity": 0.45, "stroke-width": 0.9 }, svg);
+        el("line", { x1: xMid, y1: Y0 + H, x2: xMid, y2: Y0 + H + 6, stroke: INK, "stroke-opacity": 0.45, "stroke-width": 0.9 }, svg);
+        el("line", {
+          x1: xMid, y1: Y0, x2: xMid, y2: Y0 + H,
+          stroke: INK, "stroke-opacity": 0.16, "stroke-width": 0.85, "stroke-dasharray": "3 3"
+        }, svg);
+        txt("50% · 64 units", {
+          x: xMid, y: Y0 + H + 20,
+          fill: "rgba(10,10,10,0.48)",
+          "font-family": MONO,
+          "font-size": 10.5,
+          "text-anchor": "middle"
+        }, svg);
+        txt("0", {
+          x: X0, y: Y0 + H + 20,
+          fill: "rgba(10,10,10,0.42)",
+          "font-family": MONO,
+          "font-size": 10.5
+        }, svg);
+        txt("128 units", {
+          x: X0 + W, y: Y0 + H + 20,
+          fill: "rgba(10,10,10,0.42)",
+          "font-family": MONO,
+          "font-size": 10.5,
+          "text-anchor": "end"
+        }, svg);
+
+        // Background outer box (Unallocated 41.1%)
+        var freeRect = el("rect", {
+          x: X0, y: Y0, width: W, height: H,
+          fill: "#ffffff",
+          stroke: INK,
+          "stroke-width": 1.15,
+          style: "cursor: crosshair"
+        }, svg);
+
+        // Part A · 42.0% (hatched)
+        var partARect = el("rect", {
+          x: X0, y: Y0, width: wLeft, height: hA,
+          fill: "url(#cat5-pat-parta)",
+          stroke: INK,
+          "stroke-width": 0.9,
+          "stroke-opacity": 0.85,
+          style: "cursor: crosshair"
+        }, svg);
+
+        // Part B · 14.4% (mid-ink)
+        var partBRect = el("rect", {
+          x: X0, y: Y0 + hA, width: wLeft, height: hB,
+          fill: "rgba(10,10,10,0.12)",
+          stroke: INK,
+          "stroke-width": 0.9,
+          "stroke-opacity": 0.85,
+          style: "cursor: crosshair"
+        }, svg);
+
+        // Core C · 2.5% (top-right terracotta lock box)
+        var coreX = +(X0 + W - sideC).toFixed(2);
+        var coreCRect = el("rect", {
+          x: coreX, y: Y0, width: sideC, height: sideC,
+          fill: "url(#cat5-pat-corec)",
+          stroke: ACCENT,
+          "stroke-width": 1.6,
+          style: "cursor: crosshair"
+        }, svg);
+
+        // Direct in-box labels
+        txt("Part A · 42.0%", {
+          x: X0 + 12, y: Y0 + 24,
+          fill: INK,
+          "font-family": MONO,
+          "font-size": 13,
+          "font-weight": 500,
+          "pointer-events": "none"
+        }, svg);
+        txt("53.8 / 128 units · 主占区斜纹", {
+          x: X0 + 12, y: Y0 + 44,
+          fill: "rgba(10,10,10,0.68)",
+          "font-family": SANS,
+          "font-size": 11,
+          "pointer-events": "none"
+        }, svg);
+
+        txt("Part B · 14.4%", {
+          x: X0 + 12, y: Y0 + hA + 23,
+          fill: INK,
+          "font-family": MONO,
+          "font-size": 12,
+          "pointer-events": "none"
+        }, svg);
+        txt("18.4 / 128 units · 次占区实底", {
+          x: X0 + 12, y: Y0 + hA + 41,
+          fill: "rgba(10,10,10,0.62)",
+          "font-family": SANS,
+          "font-size": 10.5,
+          "pointer-events": "none"
+        }, svg);
+
+        txt("Core C", {
+          x: coreX + sideC * 0.5, y: Y0 + 22,
+          fill: ACCENT,
+          "font-family": MONO,
+          "font-size": 10.5,
+          "font-weight": 500,
+          "text-anchor": "middle",
+          "pointer-events": "none"
+        }, svg);
+        txt("2.5%", {
+          x: coreX + sideC * 0.5, y: Y0 + 38,
+          fill: ACCENT,
+          "font-family": MONO,
+          "font-size": 10.5,
+          "text-anchor": "middle",
+          "pointer-events": "none"
+        }, svg);
+
+        txt("Unallocated · 41.1%", {
+          x: X0 + wLeft + 14, y: Y0 + H - 29,
+          fill: "rgba(10,10,10,0.52)",
+          "font-family": MONO,
+          "font-size": 11.5,
+          "pointer-events": "none"
+        }, svg);
+        txt("52.6 / 128 units · 其余空白余量", {
+          x: X0 + wLeft + 14, y: Y0 + H - 12,
+          fill: "rgba(10,10,10,0.45)",
+          "font-family": SANS,
+          "font-size": 10.5,
+          "pointer-events": "none"
+        }, svg);
+
+        // Right-column geometric reading notes with crisp leader lines
+        var CX = 506;
+        el("line", {
+          x1: X0 + W, y1: Y0 + sideC * 0.5,
+          x2: CX - 8, y2: Y0 + sideC * 0.5,
+          stroke: ACCENT, "stroke-width": 0.9
+        }, svg);
+        el("circle", { cx: X0 + W, cy: Y0 + sideC * 0.5, r: 2.2, fill: ACCENT }, svg);
+
+        txt("Core C · 2.5% (3.2 units)", {
+          x: CX, y: Y0 + 22,
+          fill: ACCENT,
+          "font-family": MONO,
+          "font-size": 11.5,
+          "font-weight": 500
+        }, svg);
+        txt("正方锁框面积 = 总框架的 1 / 40", {
+          x: CX, y: Y0 + 40,
+          fill: ACCENT,
+          "font-family": SANS,
+          "font-size": 11
+        }, svg);
+        txt("仅为 Part A 面积的 1 / 16.8", {
+          x: CX, y: Y0 + 57,
+          fill: "rgba(10,10,10,0.62)",
+          "font-family": SANS,
+          "font-size": 11
+        }, svg);
+
+        var midFreeY = 148;
+        el("line", {
+          x1: X0 + wLeft + 132, y1: midFreeY,
+          x2: CX - 8, y2: midFreeY,
+          stroke: INK, "stroke-opacity": 0.35, "stroke-width": 0.85
+        }, svg);
+        el("circle", { cx: X0 + wLeft + 132, cy: midFreeY, r: 2, fill: INK, "fill-opacity": 0.45 }, svg);
+
+        txt("结构读法：双向切分叠加边角套叠", {
+          x: CX, y: midFreeY + 4,
+          fill: INK,
+          "font-family": SANS,
+          "font-size": 11.5
+        }, svg);
+        txt("Part A + Part B 合计占去左侧 56.4%，", {
+          x: CX, y: midFreeY + 23,
+          fill: "rgba(10,10,10,0.62)",
+          "font-family": SANS,
+          "font-size": 11
+        }, svg);
+        txt("Unallocated 41.1% 与 Core C 共用右侧面积", {
+          x: CX, y: midFreeY + 40,
+          fill: "rgba(10,10,10,0.62)",
+          "font-family": SANS,
+          "font-size": 11
+        }, svg);
+
+        // Quiet interactive readout at bottom right
+        el("line", {
+          x1: CX, y1: Y0 + H - 28, x2: 808, y2: Y0 + H - 28,
+          stroke: INK, "stroke-opacity": 0.14, "stroke-width": 0.85
+        }, svg);
+        var DEFAULT_READOUT = "悬停左侧任意区块，核对精确占比与单位数";
+        var readout = txt(DEFAULT_READOUT, {
+          x: CX, y: Y0 + H - 9,
+          fill: "rgba(10,10,10,0.48)",
+          "font-family": MONO,
+          "font-size": 10.5
+        }, svg);
+
+        var zones = [
+          {
+            node: partARect,
+            text: "Part A · 42.0% (53.8 / 128 units)",
+            color: INK,
+            on: { "stroke-width": 1.6, "stroke-opacity": 1 },
+            off: { "stroke-width": 0.9, "stroke-opacity": 0.85 }
+          },
+          {
+            node: partBRect,
+            text: "Part B · 14.4% (18.4 / 128 units)",
+            color: INK,
+            on: { "stroke-width": 1.6, "stroke-opacity": 1 },
+            off: { "stroke-width": 0.9, "stroke-opacity": 0.85 }
+          },
+          {
+            node: coreCRect,
+            text: "Core C · 2.5% (3.2 / 128 units · 锁框)",
+            color: ACCENT,
+            on: { "stroke-width": 2.2 },
+            off: { "stroke-width": 1.6 }
+          },
+          {
+            node: freeRect,
+            text: "Unallocated · 41.1% (52.6 / 128 units)",
+            color: "rgba(10,10,10,0.68)",
+            on: { "stroke-width": 1.8 },
+            off: { "stroke-width": 1.15 }
+          }
+        ];
+
+        zones.forEach(function (z) {
+          z.node.addEventListener("mouseenter", function () {
+            for (var k in z.on) z.node.setAttribute(k, z.on[k]);
+            readout.textContent = z.text;
+            readout.setAttribute("fill", z.color);
+          });
+          z.node.addEventListener("mouseleave", function () {
+            for (var k in z.off) z.node.setAttribute(k, z.off[k]);
+            readout.textContent = DEFAULT_READOUT;
+            readout.setAttribute("fill", "rgba(10,10,10,0.48)");
+          });
+        });
+      })();
+
+      /* =====================================================================
+       * Fig. 5.2 · Isotype (Geometric Unit Counting Array)
+       * ===================================================================== */
+      (function renderFig2() {
+        var svg = document.getElementById("cat5-fig2-svg");
+        if (!svg) return;
+
+        // Crisp geometric unit glyph (16x34 px, centered on cx, topY)
+        function drawUnitGlyph(parent, cx, topY, color, opacity, roleText, onHover) {
+          var g = el("g", { style: "cursor: pointer" }, parent);
+          el("rect", {
+            x: cx - 12, y: topY - 4, width: 24, height: 42,
+            fill: "transparent"
+          }, g);
+          el("circle", {
+            cx: cx, cy: topY + 4.5, r: 4,
+            fill: color, "fill-opacity": opacity
+          }, g);
+          el("rect", {
+            x: cx - 6.5, y: topY + 10.5, width: 13, height: 12.5,
+            fill: color, "fill-opacity": opacity
+          }, g);
+          el("rect", {
+            x: cx - 5.5, y: topY + 23.5, width: 4.5, height: 10.5,
+            fill: color, "fill-opacity": opacity
+          }, g);
+          el("rect", {
+            x: cx + 1, y: topY + 23.5, width: 4.5, height: 10.5,
+            fill: color, "fill-opacity": opacity
+          }, g);
+
+          g.addEventListener("mouseenter", function () {
+            onHover(roleText, color === ACCENT);
+          });
+          g.addEventListener("mouseleave", function () {
+            onHover(null, false);
+          });
+          return g;
+        }
+
+        // Crisp geometric node glyph (20x18 px, sharp 0px architecture)
+        function drawNodeGlyph(parent, x, y, color, opacity, labelText, onHover) {
+          var g = el("g", { style: "cursor: pointer" }, parent);
+          el("rect", {
+            x: x - 4, y: y - 4, width: 28, height: 28,
+            fill: "transparent"
+          }, g);
+          el("rect", {
+            x: x, y: y, width: 20, height: 18,
+            fill: "#ffffff",
+            stroke: color,
+            "stroke-width": color === ACCENT ? 1.4 : 1.0,
+            "stroke-opacity": opacity
+          }, g);
+          el("rect", {
+            x: x + 3, y: y + 4, width: 5, height: 10,
+            fill: color, "fill-opacity": color === ACCENT ? 0.9 : 0.8
+          }, g);
+          el("line", {
+            x1: x + 10, y1: y + 9, x2: x + 17, y2: y + 9,
+            stroke: color, "stroke-width": 1.1, "stroke-opacity": opacity
+          }, g);
+          el("rect", {
+            x: x + 13, y: y + 6, width: 3.5, height: 6,
+            fill: color, "fill-opacity": color === ACCENT ? 0.95 : 0.45
+          }, g);
+
+          g.addEventListener("mouseenter", function () {
+            onHover(labelText, color === ACCENT);
+          });
+          g.addEventListener("mouseleave", function () {
+            onHover(null, false);
+          });
+          return g;
+        }
+
+        var DEFAULT_READOUT = "单位读数：1 人形符号 = 1 Unit (Group Set 共 12) ｜ 1 方块节点 = 1 Node (Module Set 共 16)";
+        var readout = txt(DEFAULT_READOUT, {
+          x: 12, y: 264,
+          fill: "rgba(10,10,10,0.48)",
+          "font-family": MONO,
+          "font-size": 10.5
+        }, svg);
+
+        function handleHover(msg, isAccent) {
+          if (msg) {
+            readout.textContent = msg;
+            readout.setAttribute("fill", isAccent ? ACCENT : INK);
+          } else {
+            readout.textContent = DEFAULT_READOUT;
+            readout.setAttribute("fill", "rgba(10,10,10,0.48)");
+          }
+        }
+
+        // ---- Upper Half: Group Set (2 Groups · 12 Units: 7 + 5) ----
+        txt("Group Set (2 Groups · 12 Units: 7 + 5)", {
+          x: 12, y: 15,
+          fill: "rgba(10,10,10,0.68)",
+          "font-family": MONO,
+          "font-size": 11.5
+        }, svg);
+
+        var groups = [
+          {
+            x: 12, w: 428,
+            title: "Group A",
+            count: "7 Units",
+            units: [
+              { seed: true,  label: "Group A · Unit #01 (Seed Unit)" },
+              { seed: true,  label: "Group A · Unit #02 (Seed Unit)" },
+              { seed: false, label: "Group A · Unit #03" },
+              { seed: false, label: "Group A · Unit #04" },
+              { seed: false, label: "Group A · Unit #05" },
+              { seed: false, label: "Group A · Unit #06" },
+              { seed: false, label: "Group A · Unit #07" }
+            ]
+          },
+          {
+            x: 456, w: 352,
+            title: "Group B",
+            count: "5 Units",
+            units: [
+              { seed: false, label: "Group B · Unit #01" },
+              { seed: false, label: "Group B · Unit #02" },
+              { seed: false, label: "Group B · Unit #03" },
+              { seed: false, label: "Group B · Unit #04" },
+              { seed: false, label: "Group B · Unit #05" }
+            ]
+          }
+        ];
+
+        groups.forEach(function (grp, gi) {
+          el("rect", {
+            x: grp.x, y: 24, width: grp.w, height: 92,
+            fill: "none",
+            stroke: INK,
+            "stroke-width": 0.85,
+            "stroke-opacity": 0.32
+          }, svg);
+
+          txt(grp.title, {
+            x: grp.x + 14, y: 41,
+            fill: INK,
+            "font-family": MONO,
+            "font-size": 11.5
+          }, svg);
+
+          txt(grp.count, {
+            x: grp.x + grp.w - 14, y: 41,
+            fill: "rgba(10,10,10,0.55)",
+            "font-family": MONO,
+            "font-size": 10.5,
+            "text-anchor": "end"
+          }, svg);
+
+          var step = gi === 0 ? 57 : 66;
+          var startX = grp.x + 42;
+          grp.units.forEach(function (u, idx) {
+            drawUnitGlyph(
+              svg,
+              startX + idx * step,
+              54,
+              u.seed ? ACCENT : INK,
+              u.seed ? 0.95 : 0.82,
+              u.label,
+              handleHover
+            );
+          });
+
+          if (gi === 0) {
+            el("line", {
+              x1: startX - 9, y1: 93, x2: startX + step + 9, y2: 93,
+              stroke: ACCENT, "stroke-width": 1.1
+            }, svg);
+            txt("Seed Units (2)", {
+              x: startX - 9, y: 108,
+              fill: ACCENT,
+              "font-family": MONO,
+              "font-size": 10.5
+            }, svg);
+          }
+        });
+
+        // Divider rule
+        el("line", {
+          x1: 12, y1: 129, x2: 808, y2: 129,
+          stroke: INK, "stroke-opacity": 0.14, "stroke-width": 1
+        }, svg);
+
+        // ---- Lower Half: Module Set (4 Clusters · 16 Nodes: 4 + 5 + 4 + 3) ----
+        txt("Module Set (4 Clusters · 16 Nodes: 4 + 5 + 4 + 3)", {
+          x: 12, y: 147,
+          fill: "rgba(10,10,10,0.68)",
+          "font-family": MONO,
+          "font-size": 11.5
+        }, svg);
+
+        var clusters = [
+          {
+            code: "Cluster 01",
+            name: "Subset I",
+            nodes: [
+              { accent: false, label: "Cluster 01 · Node #01" },
+              { accent: false, label: "Cluster 01 · Node #02" },
+              { accent: false, label: "Cluster 01 · Node #03" },
+              { accent: false, label: "Cluster 01 · Node #04" }
+            ]
+          },
+          {
+            code: "Cluster 02",
+            name: "Subset II",
+            nodes: [
+              { accent: false, label: "Cluster 02 · Node #01" },
+              { accent: false, label: "Cluster 02 · Node #02" },
+              { accent: false, label: "Cluster 02 · Node #03" },
+              { accent: false, label: "Cluster 02 · Node #04" },
+              { accent: false, label: "Cluster 02 · Node #05" }
+            ]
+          },
+          {
+            code: "Cluster 03",
+            name: "Subset III",
+            nodes: [
+              { accent: false, label: "Cluster 03 · Node #01" },
+              { accent: false, label: "Cluster 03 · Node #02" },
+              { accent: false, label: "Cluster 03 · Node #03" },
+              { accent: false, label: "Cluster 03 · Node #04" }
+            ]
+          },
+          {
+            code: "Cluster 04",
+            name: "Subset IV",
+            nodes: [
+              { accent: false, label: "Cluster 04 · Node #01" },
+              { accent: false, label: "Cluster 04 · Node #02" },
+              { accent: true,  label: "Cluster 04 · Node #03 (Anchor Node)" }
+            ]
+          }
+        ];
+
+        var TW = 188, TGAP = 14.66;
+        clusters.forEach(function (cl, ci) {
+          var tx = +(12 + ci * (TW + TGAP)).toFixed(2);
+          el("rect", {
+            x: tx, y: 156, width: TW, height: 90,
+            fill: "none",
+            stroke: INK,
+            "stroke-width": 0.85,
+            "stroke-opacity": 0.32
+          }, svg);
+
+          txt(cl.code, {
+            x: tx + 12, y: 173,
+            fill: "rgba(10,10,10,0.48)",
+            "font-family": MONO,
+            "font-size": 10.5
+          }, svg);
+
+          txt(cl.nodes.length + " Nodes", {
+            x: tx + TW - 12, y: 173,
+            fill: "rgba(10,10,10,0.55)",
+            "font-family": MONO,
+            "font-size": 10.5,
+            "text-anchor": "end"
+          }, svg);
+
+          txt(cl.name, {
+            x: tx + 12, y: 192,
+            fill: INK,
+            "font-family": MONO,
+            "font-size": 11.5
+          }, svg);
+
+          var n = cl.nodes.length;
+          var unitW = 20;
+          var uGap = n >= 5 ? 11 : 16;
+          var busStartX = tx + 14;
+          var busEndX = busStartX + (n - 1) * (unitW + uGap) + unitW;
+          el("line", {
+            x1: busStartX, y1: 218, x2: busEndX, y2: 218,
+            stroke: INK, "stroke-opacity": 0.2, "stroke-width": 0.85
+          }, svg);
+
+          cl.nodes.forEach(function (nd, ni) {
+            var ux = busStartX + ni * (unitW + uGap);
+            drawNodeGlyph(
+              svg,
+              ux,
+              209,
+              nd.accent ? ACCENT : INK,
+              nd.accent ? 0.95 : 0.78,
+              nd.label,
+              handleHover
+            );
+          });
+
+          if (ci === 3) {
+            txt("↑ Anchor Node", {
+              x: busStartX + (n - 1) * (unitW + uGap) + 10, y: 239,
+              fill: ACCENT,
+              "font-family": MONO,
+              "font-size": 10.5,
+              "text-anchor": "middle"
+            }, svg);
+          }
+        });
+      })();
+
+      /* =====================================================================
+       * Fig. 5.3 · Mosaic (2D Cross-Tabulated Proportional Split)
+       * ===================================================================== */
+      (function renderFig3() {
+        var svg = document.getElementById("cat5-fig3-svg");
+        if (!svg) return;
+
+        var defs = el("defs", {}, svg);
+
+        // Pattern 1: Fine horizontal grey lines for State Y2
+        var patY2 = el("pattern", {
+          id: "cat5-pat-y2",
+          width: 6,
+          height: 5,
+          patternUnits: "userSpaceOnUse"
+        }, defs);
+        el("line", {
+          x1: 0, y1: 2.5, x2: 6, y2: 2.5,
+          stroke: INK, "stroke-width": 0.75, "stroke-opacity": 0.24
+        }, patY2);
+
+        // Pattern 2: Terracotta diagonal hatch for State Y3
+        var patY3 = el("pattern", {
+          id: "cat5-pat-y3",
+          width: 6,
+          height: 6,
+          patternUnits: "userSpaceOnUse",
+          patternTransform: "rotate(45)"
+        }, defs);
+        el("line", {
+          x1: 0, y1: 0, x2: 0, y2: 6,
+          stroke: ACCENT, "stroke-width": 1.0, "stroke-opacity": 0.55
+        }, patY3);
+
+        var cols = [
+          {
+            name: "Category X1",
+            shortCode: "X1",
+            share: 0.48,
+            rows: [
+              { state: "State Y1", shortCode: "Y1", pct: 0.65, kind: "y1" },
+              { state: "State Y2", shortCode: "Y2", pct: 0.25, kind: "y2" },
+              { state: "State Y3", shortCode: "Y3", pct: 0.10, kind: "y3" }
+            ]
+          },
+          {
+            name: "Category X2",
+            shortCode: "X2",
+            share: 0.34,
+            rows: [
+              { state: "State Y1", shortCode: "Y1", pct: 0.35, kind: "y1" },
+              { state: "State Y2", shortCode: "Y2", pct: 0.45, kind: "y2" },
+              { state: "State Y3", shortCode: "Y3", pct: 0.20, kind: "y3" }
+            ]
+          },
+          {
+            name: "Category X3",
+            shortCode: "X3",
+            share: 0.18,
+            rows: [
+              { state: "State Y1", shortCode: "Y1", pct: 0.00, kind: "y1" },
+              { state: "State Y2", shortCode: "Y2", pct: 0.10, kind: "y2" },
+              { state: "State Y3", shortCode: "Y3", pct: 0.90, kind: "y3" }
+            ]
+          }
+        ];
+
+        var X0 = 12, Y0 = 50, H = 180;
+        var GUTTER = 3;
+        var W_USABLE = 610 - GUTTER * 2; // 604 px total data width
+
+        var DEFAULT_MSG = "全局分布 (100%)：State Y1 43.1% ｜ State Y2 29.1% ｜ State Y3 27.8%";
+        var readout = txt(DEFAULT_MSG, {
+          x: X0, y: 268,
+          fill: "rgba(10,10,10,0.52)",
+          "font-family": MONO,
+          "font-size": 10.5
+        }, svg);
+
+        var cellGroups = [];
+        var curX = X0;
+
+        cols.forEach(function (col) {
+          var colW = +(W_USABLE * col.share).toFixed(2);
+          var cxMid = curX + colW * 0.5;
+
+          // Column top headers
+          txt(col.name, {
+            x: cxMid, y: 15,
+            fill: INK,
+            "font-family": MONO,
+            "font-size": 11.5,
+            "text-anchor": "middle"
+          }, svg);
+          txt(Math.round(col.share * 100) + "%", {
+            x: cxMid, y: 29,
+            fill: "rgba(10,10,10,0.55)",
+            "font-family": MONO,
+            "font-size": 10.5,
+            "text-anchor": "middle"
+          }, svg);
+
+          // Top bracket hairline over column
+          el("line", {
+            x1: curX, y1: Y0 - 5, x2: curX + colW, y2: Y0 - 5,
+            stroke: INK, "stroke-opacity": 0.22, "stroke-width": 0.85
+          }, svg);
+
+          var curY = Y0;
+          col.rows.forEach(function (row) {
+            var cellH = +(H * row.pct).toFixed(2);
+            var jointPct = (col.share * row.pct * 100).toFixed(1);
+            var colPct = Math.round(row.pct * 100);
+
+            if (row.pct === 0) {
+              // Zero-height mark highlighting X3 x Y1 = 0% conflict
+              el("line", {
+                x1: curX, y1: curY, x2: curX + colW, y2: curY,
+                stroke: INK, "stroke-width": 1.5
+              }, svg);
+              txt("Y1 = 0% (空缺)", {
+                x: cxMid, y: curY - 9,
+                fill: "rgba(10,10,10,0.52)",
+                "font-family": MONO,
+                "font-size": 10.5,
+                "text-anchor": "middle",
+                "pointer-events": "none"
+              }, svg);
+              return;
+            }
+
+            var cg = el("g", { style: "cursor: crosshair; transition: opacity 0.18s" }, svg);
+            var fillVal = "#ffffff";
+            var strokeVal = INK;
+            var strokeOp = 0.65;
+
+            if (row.kind === "y1") {
+              fillVal = "rgba(10,10,10,0.88)";
+              strokeVal = INK;
+              strokeOp = 0.95;
+            } else if (row.kind === "y2") {
+              fillVal = "url(#cat5-pat-y2)";
+              strokeVal = INK;
+              strokeOp = 0.45;
+            } else {
+              fillVal = "url(#cat5-pat-y3)";
+              strokeVal = ACCENT;
+              strokeOp = 0.85;
+            }
+
+            if (row.kind !== "y1") {
+              el("rect", {
+                x: curX, y: curY, width: colW, height: cellH,
+                fill: row.kind === "y3" ? "rgba(194,83,42,0.04)" : "#ffffff"
+              }, cg);
+            }
+
+            el("rect", {
+              x: curX, y: curY, width: colW, height: cellH,
+              fill: fillVal,
+              stroke: strokeVal,
+              "stroke-width": row.kind === "y3" ? 1.05 : 0.9,
+              "stroke-opacity": strokeOp
+            }, cg);
+
+            var textFill = row.kind === "y1" ? "#ffffff" : (row.kind === "y3" ? ACCENT : INK);
+            if (cellH >= 36) {
+              txt(row.shortCode + " · " + colPct + "%", {
+                x: curX + 10, y: curY + 18,
+                fill: textFill,
+                "font-family": MONO,
+                "font-size": 12,
+                "font-weight": 500,
+                "pointer-events": "none"
+              }, cg);
+              txt("全局占比 " + jointPct + "%", {
+                x: curX + 10, y: curY + 33,
+                fill: row.kind === "y1" ? "rgba(255,255,255,0.68)" : (row.kind === "y3" ? "rgba(194,83,42,0.85)" : "rgba(10,10,10,0.55)"),
+                "font-family": MONO,
+                "font-size": 10.5,
+                "pointer-events": "none"
+              }, cg);
+            } else if (cellH >= 16) {
+              var inlineText = colW >= 140 ? (row.shortCode + " · " + colPct + "% | 全局 " + jointPct + "%") : (row.shortCode + " · " + colPct + "%");
+              txt(inlineText, {
+                x: curX + 9, y: curY + cellH * 0.5 + 3.5,
+                fill: textFill,
+                "font-family": MONO,
+                "font-size": 10.5,
+                "pointer-events": "none"
+              }, cg);
+            }
+
+            var hoverMsg = col.shortCode + " × " + row.shortCode + " — 列占比 " + colPct + "% | 全局占比 " + jointPct + "%";
+            cg.addEventListener("mouseenter", function () {
+              cellGroups.forEach(function (other) {
+                other.setAttribute("opacity", other === cg ? "1" : "0.32");
+              });
+              readout.textContent = hoverMsg;
+              readout.setAttribute("fill", row.kind === "y3" ? ACCENT : INK);
+            });
+            cg.addEventListener("mouseleave", function () {
+              cellGroups.forEach(function (other) {
+                other.setAttribute("opacity", "1");
+              });
+              readout.textContent = DEFAULT_MSG;
+              readout.setAttribute("fill", "rgba(10,10,10,0.52)");
+            });
+
+            cellGroups.push(cg);
+            curY += cellH;
+          });
+
+          curX += colW + GUTTER;
+        });
+
+        // Bottom cumulative width scale under mosaic
+        var axisY = Y0 + H + 10;
+        var axisEndX = X0 + W_USABLE + GUTTER * 2;
+        el("line", {
+          x1: X0, y1: axisY, x2: axisEndX, y2: axisY,
+          stroke: INK, "stroke-opacity": 0.25, "stroke-width": 0.85
+        }, svg);
+        var cumMarks = [
+          { x: X0, label: "0%", anchor: "start" },
+          { x: X0 + W_USABLE * 0.48 + GUTTER * 0.5, label: "48%", anchor: "middle" },
+          { x: X0 + W_USABLE * 0.82 + GUTTER * 1.5, label: "82%", anchor: "middle" },
+          { x: axisEndX, label: "100%", anchor: "end" }
+        ];
+        cumMarks.forEach(function (m) {
+          el("line", {
+            x1: m.x, y1: axisY - 3, x2: m.x, y2: axisY + 3,
+            stroke: INK, "stroke-opacity": 0.45, "stroke-width": 0.85
+          }, svg);
+          txt(m.label, {
+            x: m.x, y: axisY + 14,
+            fill: "rgba(10,10,10,0.45)",
+            "font-family": MONO,
+            "font-size": 10.5,
+            "text-anchor": m.anchor
+          }, svg);
+        });
+
+        // Right-side direct vertical state summary beside a hairline divider
+        var RX = 650;
+        el("line", {
+          x1: 638, y1: Y0, x2: 638, y2: Y0 + H,
+          stroke: INK, "stroke-opacity": 0.14, "stroke-width": 0.85
+        }, svg);
+
+        var states = [
+          {
+            y: 66,
+            title: "State Y1",
+            sub: "全局占比 43.1% · 实心深墨",
+            kind: "y1"
+          },
+          {
+            y: 132,
+            title: "State Y2",
+            sub: "全局占比 29.1% · 细灰横纹",
+            kind: "y2"
+          },
+          {
+            y: 198,
+            title: "State Y3",
+            sub: "全局占比 27.8% · 陶土橙斜纹",
+            kind: "y3"
+          }
+        ];
+
+        states.forEach(function (st) {
+          if (st.kind === "y1") {
+            el("rect", { x: RX, y: st.y - 9, width: 10, height: 10, fill: "rgba(10,10,10,0.88)" }, svg);
+          } else if (st.kind === "y2") {
+            el("rect", { x: RX, y: st.y - 9, width: 10, height: 10, fill: "url(#cat5-pat-y2)", stroke: INK, "stroke-width": 0.8, "stroke-opacity": 0.5 }, svg);
+          } else {
+            el("rect", { x: RX, y: st.y - 9, width: 10, height: 10, fill: "url(#cat5-pat-y3)", stroke: ACCENT, "stroke-width": 1.0 }, svg);
+          }
+
+          txt(st.title, {
+            x: RX + 16, y: st.y,
+            fill: st.kind === "y3" ? ACCENT : INK,
+            "font-family": MONO,
+            "font-size": 11.5,
+            "font-weight": st.kind === "y3" ? 500 : 400
+          }, svg);
+          txt(st.sub, {
+            x: RX + 16, y: st.y + 16,
+            fill: st.kind === "y3" ? "rgba(194,83,42,0.85)" : "rgba(10,10,10,0.55)",
+            "font-family": MONO,
+            "font-size": 10.5
+          }, svg);
+        });
+      })();
+    })();
+  </script>
+</section>

@@ -1,0 +1,1231 @@
+<section class="cat-section" id="cat-4">
+  <style>
+    /* Scoped layout & print-ink fallbacks for cat-4 */
+    #cat-4 .plate {
+      border-top: 1px solid var(--ink, #0a0a0a);
+      padding-top: 32px;
+      margin-top: 72px;
+      align-items: start;
+    }
+    #cat-4 .plate-meta {
+      grid-column: 1 / 5;
+      padding-right: 12px;
+    }
+    #cat-4 .plate-fig {
+      grid-column: 5 / 13;
+      margin: 0;
+    }
+    #cat-4 .plate-num {
+      font-family: var(--mono, ui-monospace, monospace);
+      font-size: 11.5px;
+      letter-spacing: 0.06em;
+      color: var(--ink-3, rgba(10, 10, 10, 0.42));
+      margin-bottom: 12px;
+    }
+    #cat-4 .plate-title {
+      margin: 0 0 14px;
+      font-family: var(--serif-zh, "Noto Serif SC", serif);
+      font-weight: 300;
+      font-size: 28px;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      color: var(--ink, #0a0a0a);
+    }
+    #cat-4 .plate-title em {
+      font-family: var(--serif-en, "Cormorant Garamond", serif);
+      font-style: italic;
+      font-weight: 300;
+      font-size: 22px;
+      color: var(--ink-2, rgba(10, 10, 10, 0.62));
+      display: block;
+      margin-top: 4px;
+    }
+    #cat-4 .plate-desc {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.75;
+      color: var(--ink-2, rgba(10, 10, 10, 0.62));
+    }
+    #cat-4 .plate-readout {
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid var(--hair, rgba(10, 10, 10, 0.14));
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--ink-2, rgba(10, 10, 10, 0.62));
+      min-height: 44px;
+    }
+    #cat-4 .plate-readout strong {
+      display: block;
+      font-weight: 500;
+      color: var(--ink, #0a0a0a);
+      margin-bottom: 2px;
+    }
+    #cat-4 .plate-fig svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      user-select: none;
+    }
+    #cat-4 .fig-cap {
+      margin-top: 14px;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--ink-2, rgba(10, 10, 10, 0.62));
+    }
+    #cat-4 .fig-cap i {
+      font-family: var(--serif-en, "Cormorant Garamond", serif);
+      font-style: italic;
+      font-size: 15px;
+      color: var(--ink, #0a0a0a);
+      margin-right: 8px;
+    }
+    #cat-4 .hang {
+      display: inline-block;
+      margin-left: -0.5em;
+    }
+
+    /* SVG interactive micro-transitions */
+    #cat-4 .cat4-layer {
+      cursor: pointer;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    }
+    #cat-4 .cat4-layer.is-dim {
+      opacity: 0.36;
+    }
+    #cat-4 .cat4-layer.is-active {
+      transform: translateY(-6px);
+    }
+    #cat-4 .cat4-layer-note {
+      opacity: 0;
+      transition: opacity 180ms ease;
+    }
+    #cat-4 .cat4-layer-note.is-visible {
+      opacity: 1;
+    }
+    #cat-4 .cat4-orbit-group,
+    #cat-4 .cat4-matrix-cell,
+    #cat-4 .cat4-matrix-row-label,
+    #cat-4 .cat4-matrix-col-label,
+    #cat-4 .cat4-stratum {
+      cursor: pointer;
+      transition: opacity 160ms ease;
+    }
+
+    @media (max-width: 900px) {
+      #cat-4 .plate-meta,
+      #cat-4 .plate-fig {
+        grid-column: 1 / -1;
+      }
+      #cat-4 .plate-fig {
+        margin-top: 24px;
+      }
+    }
+  </style>
+
+  <div class="cat-head grid">
+    <div class="cat-idx"><i>IV.</i> 结构</div>
+    <h2 class="cat-title">由什么组成，谁依赖谁</h2>
+    <p class="cat-lead">不用空心圆角矩形配箭头，改用透视分层、极坐标轨道、交叉矩阵与纵深剖面直接编码系统的物理层次、耦合半径与依赖关系。</p>
+  </div>
+
+  <!-- Fig. 4.1 · Exploded Layers -->
+  <article class="plate grid" id="cat4-plate-1">
+    <div class="plate-meta">
+      <div class="plate-num">04.1 · EXPLODED LAYERS</div>
+      <h3 class="plate-title">爆炸分层图<em>Exploded Layers</em></h3>
+      <p class="plate-desc">适合表达具有明确上下层级、跨层垂直对位与共享底座约束的叠层结构。以等轴测平行平面区分抽象层级，垂直虚线贯穿各层对应挂载点，陶土橙实心菱形标示底层不可变的核心耦合锚点。</p>
+      <div class="plate-readout" id="cat4-readout-1">
+        <strong>交互检视 · 悬停右侧平面</strong>
+        <span>点击或悬停三层平面，查看各层结构编码与锚点对位。</span>
+      </div>
+    </div>
+    <figure class="plate-fig">
+      <svg id="cat4-svg-1" viewBox="0 0 820 310" role="img" aria-label="Fig. 4.1 爆炸分层图"></svg>
+      <figcaption class="fig-cap"><i>Fig. 4.1</i> 三层等轴测叠层模板：垂直对位虚线连接跨层锚点 Pin α / β / γ，陶土橙实心菱形标示底层主干耦合位点（示意数据）。</figcaption>
+    </figure>
+  </article>
+
+  <!-- Fig. 4.2 · Concentric Orbits -->
+  <article class="plate grid" id="cat4-plate-2">
+    <div class="plate-meta">
+      <div class="plate-num">04.2 · CONCENTRIC ORBITS</div>
+      <h3 class="plate-title">同心环 / 轨道图<em>Concentric Orbits</em></h3>
+      <p class="plate-desc">适合表达按变更成本或稳定性分级的向心依赖结构，区分高耦合核心与可替换外围单元。以极坐标半径编码依赖深度，虚线外环代表低耦合替换边界，陶土橙径向射线标示贯穿全环的跨层通路。</p>
+      <div class="plate-readout" id="cat4-readout-2">
+        <strong>极坐标半径 · R0 → R3</strong>
+        <span>悬停任意轨道环或射线，检视对应环层半径与跨层路径。</span>
+      </div>
+    </div>
+    <figure class="plate-fig">
+      <svg id="cat4-svg-2" viewBox="0 0 820 300" role="img" aria-label="Fig. 4.2 同心环轨道图"></svg>
+      <figcaption class="fig-cap"><i>Fig. 4.2</i> 极坐标耦合半径模板：由 R0 Core 至 R3 Edge (Swappable) 递减变更代价，Node A–H 分布于对应轨道，陶土橙射线标示跨层贯通路径（示意数据）。</figcaption>
+    </figure>
+  </article>
+
+  <!-- Fig. 4.3 · Adjacency Matrix -->
+  <article class="plate grid" id="cat4-plate-3">
+    <div class="plate-meta">
+      <div class="plate-num">04.3 · ADJACENCY MATRIX</div>
+      <h3 class="plate-title">邻接矩阵<em>Adjacency Matrix</em></h3>
+      <p class="plate-desc">适合多对多离散依赖关系的高密度对照，在紧凑版面内同时比较横向覆盖广度与纵向构成差异。去除竖向边框仅保留水平引导线，以实心圆、空心圆与陶土橙圆点区分强依赖、可选与核心特征，右侧附定量比例线。</p>
+      <div class="plate-readout" id="cat4-readout-3">
+        <strong>交叉对齐 · Module 01–06 × Target A–D</strong>
+        <span>悬停矩阵交叉圆点或行列标题，激活十字引导线并检视依赖类型。</span>
+      </div>
+    </div>
+    <figure class="plate-fig">
+      <svg id="cat4-svg-3" viewBox="0 0 820 270" role="img" aria-label="Fig. 4.3 邻接矩阵"></svg>
+      <figcaption class="fig-cap"><i>Fig. 4.3</i> 二维离散依赖矩阵模板：行向 Module 01–06 与列向 Target A–D 交叉对齐，以单一陶土橙圆点标出各列的核心特征依赖（示意数据）。</figcaption>
+    </figure>
+  </article>
+
+  <!-- Fig. 4.4 · Cross-section -->
+  <article class="plate grid" id="cat4-plate-4">
+    <div class="plate-meta">
+      <div class="plate-num">04.4 · CROSS-SECTION</div>
+      <h3 class="plate-title">剖面图<em>Depth Cross-Section</em></h3>
+      <p class="plate-desc">适合表达线性序列、资源占比或物理纵深上的非均匀层状分布，直观对比主体厚层与关键窄层边界。左侧垂直标尺按 0–1650 线性映射各层厚度，斜纹与虚线肌理区分内部构造，陶土橙锐层标示高权重关键切面。</p>
+      <div class="plate-readout" id="cat4-readout-4">
+        <strong>总纵深标尺 · Σ = 1,650</strong>
+        <span>悬停任一地层或右侧引线标注，查看区间坐标与占比明细。</span>
+      </div>
+    </div>
+    <figure class="plate-fig">
+      <svg id="cat4-svg-4" viewBox="0 0 820 280" role="img" aria-label="Fig. 4.4 剖面图"></svg>
+      <figcaption class="fig-cap"><i>Fig. 4.4</i> 线性深度剖面模板：Layer 01–05 的垂直厚度严格按 0–1650 标尺与百分比占比绘制，陶土橙细锐层标示关键边界切面（示意数据）。</figcaption>
+    </figure>
+  </article>
+
+  <script>
+    (function () {
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const INK = "#0a0a0a";
+      const INK_88 = "rgba(10,10,10,0.88)";
+      const INK_62 = "rgba(10,10,10,0.62)";
+      const INK_42 = "rgba(10,10,10,0.42)";
+      const INK_14 = "rgba(10,10,10,0.14)";
+      const INK_07 = "rgba(10,10,10,0.07)";
+      const ACCENT = "#c2532a";
+      const FONT_SANS = 'Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      const FONT_MONO = '"JetBrains Mono", ui-monospace, monospace';
+
+      function el(tag, attrs, parent) {
+        const node = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+          for (const k in attrs) {
+            if (attrs[k] !== undefined && attrs[k] !== null) {
+              node.setAttribute(k, String(attrs[k]));
+            }
+          }
+        }
+        if (parent) parent.appendChild(node);
+        return node;
+      }
+
+      function textEl(str, attrs, parent) {
+        const t = el("text", attrs, parent);
+        t.textContent = str;
+        return t;
+      }
+
+      function setReadout(id, title, body) {
+        const box = document.getElementById(id);
+        if (!box) return;
+        box.textContent = "";
+        const st = document.createElement("strong");
+        st.textContent = title;
+        const sp = document.createElement("span");
+        sp.textContent = body;
+        box.appendChild(st);
+        box.appendChild(sp);
+      }
+
+      /* ================================================================
+       * FIG 4.1 · Exploded Layers (Isometric) — viewBox 0 0 820 310
+       * ================================================================ */
+      (function renderExploded() {
+        const svg = document.getElementById("cat4-svg-1");
+        if (!svg) return;
+
+        const defs = el("defs", {}, svg);
+        const pat = el("pattern", {
+          id: "cat4-iso-dots",
+          width: "12",
+          height: "12",
+          patternUnits: "userSpaceOnUse"
+        }, defs);
+        el("circle", { cx: "2", cy: "2", r: "0.75", fill: "rgba(10,10,10,0.22)" }, pat);
+
+        // Isometric projection: center at x=255, span ~76..434
+        const CX = 255;
+        const COS = 0.88;
+        const SIN = 0.31;
+        function iso(u, v, zBase) {
+          return [
+            +(CX + (u - v) * COS).toFixed(2),
+            +(zBase + (u + v) * SIN).toFixed(2)
+          ];
+        }
+        function polyPts(u0, u1, v0, v1, z) {
+          return [
+            iso(u0, v0, z),
+            iso(u1, v0, z),
+            iso(u1, v1, z),
+            iso(u0, v1, z)
+          ].map(p => p.join(",")).join(" ");
+        }
+
+        const U = 128;
+        const V = 68;
+        const layers = [
+          {
+            id: "core",
+            z: 240,
+            title: "L1 · Core Kernel (Shared Spine)",
+            sub: "基础基准平面 · 3 枚实心菱形固定锚点",
+            duty: "位于叠层最底端，以点阵底纹与加厚前缘编码高稳定性底座，Pin α / β / γ 为向上穿透的固定耦合位点。",
+            metrics: "Z = L1 · 3 处刚性耦合锚点",
+            fill: "rgba(10,10,10,0.035)",
+            stroke: INK,
+            strokeW: "1.15"
+          },
+          {
+            id: "tools",
+            z: 162,
+            title: "L2 · Adapter Layer (Mod 1 / Mod 2 / Mod 3)",
+            sub: "中间槽位平面 · 等分虚线划分独立单元",
+            duty: "位于叠层中部，以横向虚线切割出 3 个并列槽位，空心圆环标示与垂直对位虚线的可插拔承接点。",
+            metrics: "Z = L2 · 3 个独立槽位",
+            fill: "#ffffff",
+            stroke: INK_88,
+            strokeW: "0.95"
+          },
+          {
+            id: "manifest",
+            z: 84,
+            title: "L3 · Config Layer (Spec A / Spec B)",
+            sub: "顶层分区平面 · 轻量化二分边界",
+            duty: "位于叠层最顶端，通过虚线中轴划分为两个平行域，实心小圆点对齐下层通道而无需触碰底层主干。",
+            metrics: "Z = L3 · 2 个并行域",
+            fill: "rgba(255,255,255,0.94)",
+            stroke: INK_62,
+            strokeW: "0.85"
+          }
+        ];
+
+        // Vertical alignment pins across all 3 layers
+        const anchors = [
+          { u: -76, v: 18, label: "Pin α", dx: 0, dy: 12, anchor: "middle" },
+          { u: 6, v: -18, label: "Pin β", dx: 9, dy: 3, anchor: "start" },
+          { u: 78, v: 20, label: "Pin γ", dx: 0, dy: 12, anchor: "middle" }
+        ];
+
+        // Background vertical axis guide on far left
+        el("line", {
+          x1: 38, y1: 50, x2: 38, y2: 266,
+          stroke: INK_14, "stroke-width": "0.85"
+        }, svg);
+        textEl("Z ↑ 叠层维度", {
+          x: 38, y: 38, "text-anchor": "start",
+          "font-family": FONT_MONO, "font-size": "10", fill: INK_42
+        }, svg);
+
+        const layerGroups = {};
+        const noteGroups = {};
+
+        // Vertical dashed guidelines spanning top-to-bottom anchors
+        const vGuidesG = el("g", { id: "cat4-vguides" }, svg);
+        anchors.forEach(a => {
+          const pTop = iso(a.u, a.v, layers[2].z);
+          const pBot = iso(a.u, a.v, layers[0].z);
+          el("line", {
+            x1: pTop[0], y1: pTop[1],
+            x2: pBot[0], y2: pBot[1],
+            stroke: INK_42,
+            "stroke-width": "0.85",
+            "stroke-dasharray": "2.5 3"
+          }, vGuidesG);
+        });
+
+        layers.forEach((L, idx) => {
+          const g = el("g", {
+            id: "cat4-layer-" + L.id,
+            "class": "cat4-layer",
+            tabindex: "0",
+            role: "button",
+            "aria-label": L.title
+          }, svg);
+          layerGroups[L.id] = g;
+
+          // Left-side Z tick
+          el("line", {
+            x1: 34, y1: L.z, x2: 43, y2: L.z,
+            stroke: INK_62, "stroke-width": "0.9"
+          }, g);
+          textEl("L" + (idx + 1), {
+            x: 28, y: L.z + 3.5, "text-anchor": "end",
+            "font-family": FONT_MONO, "font-size": "10.5", fill: INK_62
+          }, g);
+
+          // Main parallelogram plane
+          el("polygon", {
+            points: polyPts(-U, U, -V, V, L.z),
+            fill: L.fill,
+            stroke: L.stroke,
+            "stroke-width": L.strokeW
+          }, g);
+
+          if (L.id === "core") {
+            el("polygon", {
+              points: polyPts(-U, U, -V, V, L.z),
+              fill: "url(#cat4-iso-dots)",
+              stroke: "none"
+            }, g);
+            for (let k = -2; k <= 2; k++) {
+              const p1 = iso(k * 42, -V, L.z);
+              const p2 = iso(k * 42, V, L.z);
+              el("line", {
+                x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1],
+                stroke: INK_14, "stroke-width": "0.75"
+              }, g);
+            }
+            const fl = iso(-U, V, L.z);
+            const fr = iso(U, V, L.z);
+            const br = iso(U, -V, L.z);
+            el("polyline", {
+              points: `${fl[0]},${fl[1]} ${fl[0]},${fl[1] + 4} ${fr[0]},${fr[1] + 4} ${br[0]},${br[1] + 4} ${br[0]},${br[1]}`,
+              fill: "none", stroke: INK, "stroke-width": "0.85"
+            }, g);
+            anchors.forEach(a => {
+              const p = iso(a.u, a.v, L.z);
+              const d = 5.2;
+              el("polygon", {
+                points: `${p[0]},${p[1] - d * 0.72} ${p[0] + d},${p[1]} ${p[0]},${p[1] + d * 0.72} ${p[0] - d},${p[1]}`,
+                fill: ACCENT,
+                stroke: "#ffffff",
+                "stroke-width": "0.7"
+              }, g);
+              textEl(a.label, {
+                x: +(p[0] + a.dx).toFixed(1),
+                y: +(p[1] + a.dy).toFixed(1),
+                "text-anchor": a.anchor,
+                "font-family": FONT_MONO,
+                "font-size": "9.8",
+                fill: ACCENT
+              }, g);
+            });
+          } else if (L.id === "tools") {
+            [-42, 42].forEach(uSplit => {
+              const p1 = iso(uSplit, -V, L.z);
+              const p2 = iso(uSplit, V, L.z);
+              el("line", {
+                x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1],
+                stroke: INK_42, "stroke-width": "0.8", "stroke-dasharray": "3 3"
+              }, g);
+            });
+            const slotNames = [
+              { u: -84, v: 40, name: "Mod 1" },
+              { u: 0, v: 40, name: "Mod 2" },
+              { u: 84, v: 40, name: "Mod 3" }
+            ];
+            slotNames.forEach(s => {
+              const p = iso(s.u, s.v, L.z);
+              textEl(s.name, {
+                x: p[0], y: p[1], "text-anchor": "middle",
+                "font-family": FONT_MONO, "font-size": "10", fill: INK_88
+              }, g);
+            });
+            anchors.forEach(a => {
+              const p = iso(a.u, a.v, L.z);
+              el("circle", {
+                cx: p[0], cy: p[1], r: "3.2",
+                fill: "#ffffff", stroke: INK, "stroke-width": "1.1"
+              }, g);
+            });
+          } else if (L.id === "manifest") {
+            const p1 = iso(0, -V, L.z);
+            const p2 = iso(0, V, L.z);
+            el("line", {
+              x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1],
+              stroke: INK_42, "stroke-width": "0.85", "stroke-dasharray": "2 2"
+            }, g);
+            const pA = iso(-62, 18, L.z);
+            const pB = iso(62, -18, L.z);
+            textEl("Spec A", {
+              x: pA[0], y: pA[1] + 2, "text-anchor": "middle",
+              "font-family": FONT_MONO, "font-size": "10.5", fill: INK
+            }, g);
+            textEl("Spec B", {
+              x: pB[0], y: pB[1] + 2, "text-anchor": "middle",
+              "font-family": FONT_MONO, "font-size": "10.5", fill: INK
+            }, g);
+            anchors.forEach(a => {
+              const p = iso(a.u, a.v, L.z);
+              el("circle", {
+                cx: p[0], cy: p[1], r: "2.3",
+                fill: INK
+              }, g);
+            });
+          }
+
+          // Leader line from right vertex (u=U, v=0) to right-hand editorial label column
+          const rVert = iso(U, 0, L.z);
+          const labelX = 472;
+          const labelY = L.z;
+          el("polyline", {
+            points: `${rVert[0]},${rVert[1]} ${labelX - 14},${labelY} ${labelX - 4},${labelY}`,
+            fill: "none",
+            stroke: L.id === "core" ? INK : INK_42,
+            "stroke-width": "0.85"
+          }, g);
+          el("circle", {
+            cx: rVert[0], cy: rVert[1], r: "2.2",
+            fill: L.id === "core" ? ACCENT : INK
+          }, g);
+
+          textEl(L.title, {
+            x: labelX, y: labelY - 4,
+            "font-family": FONT_SANS, "font-size": "11.5", "font-weight": "500", fill: INK
+          }, g);
+          textEl(L.sub, {
+            x: labelX, y: labelY + 11,
+            "font-family": FONT_SANS, "font-size": "10.5", fill: INK_62
+          }, g);
+
+          const ng = el("g", {
+            id: "cat4-layer-note-" + L.id,
+            "class": "cat4-layer-note"
+          }, g);
+          noteGroups[L.id] = ng;
+          textEl(L.metrics, {
+            x: labelX, y: labelY + 26,
+            "font-family": FONT_MONO, "font-size": "10.2", fill: ACCENT
+          }, ng);
+        });
+
+        // Legend note at bottom left
+        const dLeg = { x: 74, y: 294 };
+        el("polygon", {
+          points: `${dLeg.x},${dLeg.y - 4} ${dLeg.x + 5.2},${dLeg.y} ${dLeg.x},${dLeg.y + 4} ${dLeg.x - 5.2},${dLeg.y}`,
+          fill: ACCENT
+        }, svg);
+        textEl("Pin α / β / γ · 跨层垂直对位锚点", {
+          x: 85, y: 297.5,
+          "font-family": FONT_SANS, "font-size": "10.5", fill: INK_62
+        }, svg);
+
+        let lockedId = null;
+        function activateLayer(activeId) {
+          layers.forEach(L => {
+            const g = layerGroups[L.id];
+            const ng = noteGroups[L.id];
+            if (!activeId) {
+              g.classList.remove("is-active", "is-dim");
+              ng.classList.remove("is-visible");
+            } else if (L.id === activeId) {
+              g.classList.add("is-active");
+              g.classList.remove("is-dim");
+              ng.classList.add("is-visible");
+            } else {
+              g.classList.remove("is-active");
+              g.classList.add("is-dim");
+              ng.classList.remove("is-visible");
+            }
+          });
+          if (!activeId) {
+            setReadout("cat4-readout-1", "交互检视 · 悬停右侧平面", "点击或悬停三层平面，查看各层结构编码与锚点对位。");
+          } else {
+            const found = layers.find(x => x.id === activeId);
+            if (found) setReadout("cat4-readout-1", found.title + "（" + found.metrics + "）", found.duty);
+          }
+        }
+
+        layers.forEach(L => {
+          const g = layerGroups[L.id];
+          g.addEventListener("mouseenter", () => { if (!lockedId) activateLayer(L.id); });
+          g.addEventListener("mouseleave", () => { if (!lockedId) activateLayer(null); });
+          g.addEventListener("focus", () => activateLayer(L.id));
+          g.addEventListener("blur", () => { if (!lockedId) activateLayer(null); });
+          g.addEventListener("click", () => {
+            lockedId = lockedId === L.id ? null : L.id;
+            activateLayer(lockedId);
+          });
+        });
+      })();
+
+      /* ================================================================
+       * FIG 4.2 · Concentric Orbits — viewBox 0 0 820 300
+       * ================================================================ */
+      (function renderOrbits() {
+        const svg = document.getElementById("cat4-svg-2");
+        if (!svg) return;
+
+        const CX = 240;
+        const CY = 136;
+        const rings = [
+          {
+            id: "core", r: 12, stroke: INK, sw: "0.9", dash: null,
+            ringLabel: "R0 Core",
+            cost: "最内环 · 最高稳定性基准（变更辐射全部外环）",
+            desc: "处于极坐标圆心，半径最小，表示全局被依赖度最高、不可轻易修改的核心基准层。"
+          },
+          {
+            id: "inner", r: 48, stroke: INK, sw: "1.05", dash: null,
+            ringLabel: "R1 Interface",
+            cost: "内环 · 稳定接口约束层（隔离核心与外围）",
+            desc: "环绕核心的契约层，向上承接外环调用、向下收敛对 R0 Core 的直接依赖。"
+          },
+          {
+            id: "mid", r: 86, stroke: INK_62, sw: "0.9", dash: null,
+            ringLabel: "R2 Modules",
+            cost: "中环 · 功能模块层（按角度独立挂载）",
+            desc: "分布在中半径轨道上的功能单元，节点之间相互解耦，可按需增减。"
+          },
+          {
+            id: "outer", r: 124, stroke: INK_42, sw: "0.95", dash: "3.5 3.5",
+            ringLabel: "R3 Edge (Swappable)",
+            cost: "虚线外环 · 可替换末端（低耦合变更区）",
+            desc: "以虚线环形与空心节点编码可热替换边界，外环节点的增删不会波及内环结构。"
+          }
+        ];
+
+        // Radial guide axis and bottom radius scale (x=240..450)
+        const scaleG = el("g", {}, svg);
+        el("line", {
+          x1: CX, y1: 12, x2: CX, y2: CY,
+          stroke: INK_14, "stroke-width": "0.75"
+        }, scaleG);
+        el("line", {
+          x1: CX, y1: 282, x2: CX + 210, y2: 282,
+          stroke: INK_42, "stroke-width": "0.8"
+        }, scaleG);
+        textEl("圆心：核心基准", {
+          x: CX, y: 296, "text-anchor": "start",
+          "font-family": FONT_SANS, "font-size": "10.5", fill: INK_62
+        }, scaleG);
+        textEl("外环：可替换末端 →", {
+          x: CX + 210, y: 296, "text-anchor": "end",
+          "font-family": FONT_SANS, "font-size": "10.5", fill: INK_62
+        }, scaleG);
+
+        // Draw rings + right-side horizontal callouts
+        const ringEls = {};
+        rings.forEach((rg, idx) => {
+          const g = el("g", {
+            id: "cat4-orbit-" + rg.id,
+            "class": "cat4-orbit-group",
+            tabindex: "0"
+          }, svg);
+          ringEls[rg.id] = g;
+
+          el("circle", {
+            cx: CX, cy: CY, r: rg.r,
+            fill: "none",
+            stroke: rg.stroke,
+            "stroke-width": rg.sw,
+            "stroke-dasharray": rg.dash
+          }, g);
+
+          if (rg.id === "core") {
+            el("circle", { cx: CX, cy: CY, r: "6.5", fill: INK }, g);
+          }
+
+          const callY = [152, 102, 58, 22][idx];
+          const attachAngle = [-0.08, -0.78, -1.04, -1.25][idx];
+          const ax = +(CX + rg.r * Math.cos(attachAngle)).toFixed(1);
+          const ay = +(CY + rg.r * Math.sin(attachAngle)).toFixed(1);
+          const elbowX = 410;
+
+          el("polyline", {
+            points: `${ax},${ay} ${elbowX},${callY} 430,${callY}`,
+            fill: "none",
+            stroke: idx === 0 ? INK : INK_42,
+            "stroke-width": "0.8"
+          }, g);
+          el("circle", { cx: ax, cy: ay, r: "2.1", fill: INK }, g);
+
+          textEl(rg.ringLabel, {
+            x: 438, y: callY - 2,
+            "font-family": FONT_SANS, "font-size": "11.5", "font-weight": "500", fill: INK
+          }, g);
+          textEl(rg.cost, {
+            x: 438, y: callY + 12,
+            "font-family": FONT_SANS, "font-size": "10.5", fill: INK_62
+          }, g);
+        });
+
+        // 8 nodes (Node A..H) distributed cleanly without colliding with leaders or scale
+        const nodes = [
+          // R1 inner
+          { ring: "inner", deg: 145, label: "Node A", anchor: "end", dx: -9, dy: 4 },
+          { ring: "inner", deg: 335, label: "Node B", anchor: "start", dx: 9, dy: 3 },
+          // R2 mid
+          { ring: "mid", deg: 202, label: "Node C", anchor: "end", dx: -9, dy: 3 },
+          { ring: "mid", deg: 252, label: "Node D", anchor: "end", dx: -8, dy: 2 },
+          { ring: "mid", deg: 95, label: "Node E", anchor: "end", dx: -8, dy: 4 },
+          // R3 outer
+          { ring: "outer", deg: 222, label: "Node F", anchor: "end", dx: -9, dy: 3 },
+          { ring: "outer", deg: 165, label: "Node G", anchor: "end", dx: -9, dy: 4 },
+          { ring: "outer", deg: 122, label: "Node H", anchor: "end", dx: -9, dy: 5 }
+        ];
+
+        // Cross-Layer Ray (Terracotta accent) along deg=38 from Core -> R1 -> R2 -> R3
+        const probeRad = 38 * Math.PI / 180;
+        const pStart = [CX + 6.5 * Math.cos(probeRad), CY + 6.5 * Math.sin(probeRad)];
+        const pEnd = [CX + 124 * Math.cos(probeRad), CY + 124 * Math.sin(probeRad)];
+
+        const probeG = el("g", { id: "cat4-orbit-probe", "class": "cat4-orbit-group", tabindex: "0" }, svg);
+        el("line", {
+          x1: pStart[0].toFixed(1), y1: pStart[1].toFixed(1),
+          x2: pEnd[0].toFixed(1), y2: pEnd[1].toFixed(1),
+          stroke: ACCENT, "stroke-width": "1.35"
+        }, probeG);
+
+        [48, 86, 124].forEach(r => {
+          el("circle", {
+            cx: (CX + r * Math.cos(probeRad)).toFixed(1),
+            cy: (CY + r * Math.sin(probeRad)).toFixed(1),
+            r: "3.4",
+            fill: ACCENT,
+            stroke: "#ffffff",
+            "stroke-width": "0.8"
+          }, probeG);
+        });
+
+        el("polyline", {
+          points: `${pEnd[0].toFixed(1)},${pEnd[1].toFixed(1)} 410,234 430,234`,
+          fill: "none", stroke: ACCENT, "stroke-width": "0.95"
+        }, probeG);
+        textEl("Cross-Layer Ray（陶土橙径向射线）", {
+          x: 438, y: 232,
+          "font-family": FONT_SANS, "font-size": "11.5", "font-weight": "500", fill: ACCENT
+        }, probeG);
+        textEl("沿径向贯穿 R0–R3 的跨层通路，表达非侵入式纵向贯通", {
+          x: 438, y: 247,
+          "font-family": FONT_SANS, "font-size": "10.5", fill: INK_62
+        }, probeG);
+
+        // Draw orbit nodes
+        nodes.forEach(n => {
+          const rg = rings.find(x => x.id === n.ring);
+          const rad = n.deg * Math.PI / 180;
+          const nx = +(CX + rg.r * Math.cos(rad)).toFixed(1);
+          const ny = +(CY + rg.r * Math.sin(rad)).toFixed(1);
+          const parentG = ringEls[n.ring];
+
+          el("line", {
+            x1: CX, y1: CY, x2: nx, y2: ny,
+            stroke: INK_07, "stroke-width": "0.7"
+          }, parentG);
+
+          el("circle", {
+            cx: nx, cy: ny, r: n.ring === "outer" ? "3.6" : "3.8",
+            fill: n.ring === "outer" ? "#ffffff" : INK,
+            stroke: INK,
+            "stroke-width": n.ring === "outer" ? "1.1" : "0.8"
+          }, parentG);
+
+          textEl(n.label, {
+            x: nx + n.dx,
+            y: ny + n.dy,
+            "text-anchor": n.anchor,
+            "font-family": FONT_MONO,
+            "font-size": "10.5",
+            fill: n.ring === "outer" ? INK_88 : INK
+          }, parentG);
+        });
+
+        function focusRing(id) {
+          rings.forEach(rg => {
+            ringEls[rg.id].style.opacity = !id || rg.id === id ? "1" : "0.28";
+          });
+          probeG.style.opacity = !id || id === "probe" ? "1" : "0.28";
+          if (!id) {
+            setReadout("cat4-readout-2", "极坐标半径 · R0 → R3", "悬停任意轨道环或射线，检视对应环层半径与跨层路径。");
+          } else if (id === "probe") {
+            setReadout("cat4-readout-2", "Cross-Layer Ray · 跨层径向射线", "径向贯穿 R0 Core 至 R3 Edge 的单一强调路径，标示跨越多层环带的统一贯通关系。");
+          } else {
+            const rg = rings.find(x => x.id === id);
+            if (rg) setReadout("cat4-readout-2", rg.ringLabel + " · " + rg.cost, rg.desc);
+          }
+        }
+
+        rings.forEach(rg => {
+          ringEls[rg.id].addEventListener("mouseenter", () => focusRing(rg.id));
+          ringEls[rg.id].addEventListener("mouseleave", () => focusRing(null));
+          ringEls[rg.id].addEventListener("focus", () => focusRing(rg.id));
+          ringEls[rg.id].addEventListener("blur", () => focusRing(null));
+        });
+        probeG.addEventListener("mouseenter", () => focusRing("probe"));
+        probeG.addEventListener("mouseleave", () => focusRing(null));
+        probeG.addEventListener("focus", () => focusRing("probe"));
+        probeG.addEventListener("blur", () => focusRing(null));
+      })();
+
+      /* ================================================================
+       * FIG 4.3 · Adjacency Matrix — viewBox 0 0 820 270
+       * ================================================================ */
+      (function renderMatrix() {
+        const svg = document.getElementById("cat4-svg-3");
+        if (!svg) return;
+
+        const rows = [
+          "Module 01",
+          "Module 02",
+          "Module 03",
+          "Module 04",
+          "Module 05",
+          "Module 06"
+        ];
+        const cols = [
+          "Target A",
+          "Target B",
+          "Target C",
+          "Target D"
+        ];
+
+        // type: 'core' (强依赖 solid black), 'opt' (可选 hollow), 'diff' (核心特征 terracotta), 'none'
+        const matrix = [
+          ["core", "core", "core", "opt"],
+          ["diff", "core", "none", "none"],
+          ["opt",  "diff", "core", "none"],
+          ["core", "opt",  "core", "opt"],
+          ["none", "none", "diff", "core"],
+          ["none", "none", "opt",  "diff"]
+        ];
+
+        const typeMeta = {
+          core: "● 强依赖：目标对象必选依赖该模块，构成基础结构。",
+          opt:  "○ 可选：目标对象按需引入该模块，属于局部扩展。",
+          diff: "● 核心特征：该目标对象区别于其余列的最核心特征依赖。",
+          none: "· 无关联：该行模块与当前列对象之间无依赖连线。"
+        };
+
+        const xRowLabel = 12;
+        const colX = [258, 392, 526, 660];
+        const xCount = 772;
+        const yHeader = 38;
+        const yStart = 76;
+        const rowH = 31;
+
+        // Top inline legend (plain text + tiny symbols, zero box/pill)
+        const legG = el("g", {}, svg);
+        el("circle", { cx: 258, cy: 11, r: "4.6", fill: INK }, legG);
+        textEl("强依赖", { x: 268, y: 14.5, "font-family": FONT_SANS, "font-size": "10.5", fill: INK_62 }, legG);
+
+        el("circle", { cx: 340, cy: 11, r: "4.4", fill: "#ffffff", stroke: INK, "stroke-width": "1.1" }, legG);
+        textEl("可选", { x: 350, y: 14.5, "font-family": FONT_SANS, "font-size": "10.5", fill: INK_62 }, legG);
+
+        el("circle", { cx: 410, cy: 11, r: "4.8", fill: ACCENT }, legG);
+        textEl("核心特征", { x: 420, y: 14.5, "font-family": FONT_SANS, "font-size": "10.5", fill: ACCENT }, legG);
+
+        // Crosshair guide lines (hidden until hover)
+        const guideRowLine = el("line", {
+          x1: xRowLabel, y1: 0, x2: 806, y2: 0,
+          stroke: INK_42, "stroke-width": "0.9", opacity: "0"
+        }, svg);
+        const guideColLine = el("line", {
+          x1: 0, y1: yHeader + 10, x2: 0, y2: yStart + (rows.length - 1) * rowH + 14,
+          stroke: INK_42, "stroke-width": "0.9", "stroke-dasharray": "2 2", opacity: "0"
+        }, svg);
+
+        // Column headers
+        const colHeaderEls = [];
+        cols.forEach((cName, cIdx) => {
+          const t = textEl(cName, {
+            x: colX[cIdx], y: yHeader,
+            "text-anchor": "middle",
+            "font-family": FONT_MONO, "font-size": "11.5", "font-weight": "500", fill: INK,
+            "class": "cat4-matrix-col-label"
+          }, svg);
+          colHeaderEls.push(t);
+        });
+        textEl("覆盖度", {
+          x: xCount, y: yHeader, "text-anchor": "end",
+          "font-family": FONT_SANS, "font-size": "10.5", fill: INK_42
+        }, svg);
+
+        // Thin rule under header
+        el("line", {
+          x1: xRowLabel, y1: yHeader + 12, x2: 806, y2: yHeader + 12,
+          stroke: INK_42, "stroke-width": "0.8"
+        }, svg);
+
+        const rowLabelEls = [];
+        const cellEls = [];
+
+        rows.forEach((rName, rIdx) => {
+          const ry = yStart + rIdx * rowH;
+
+          // Subtle horizontal guide line only (zero vertical borders, zero box)
+          el("line", {
+            x1: xRowLabel, y1: ry + 13, x2: 806, y2: ry + 13,
+            stroke: INK_14, "stroke-width": "0.7"
+          }, svg);
+
+          const rl = textEl(rName, {
+            x: xRowLabel, y: ry + 4,
+            "font-family": FONT_MONO, "font-size": "11.5", fill: INK,
+            "class": "cat4-matrix-row-label"
+          }, svg);
+          rowLabelEls.push(rl);
+
+          const activeCount = matrix[rIdx].filter(v => v !== "none").length;
+          textEl(activeCount + " / 4", {
+            x: xCount, y: ry + 4, "text-anchor": "end",
+            "font-family": FONT_MONO, "font-size": "10.5", fill: INK_42
+          }, svg);
+
+          // Quantitative proportion bar right next to count
+          el("line", {
+            x1: xCount + 8, y1: ry + 0.5, x2: xCount + 34, y2: ry + 0.5,
+            stroke: INK_14, "stroke-width": "1.5"
+          }, svg);
+          el("line", {
+            x1: xCount + 8, y1: ry + 0.5, x2: xCount + 8 + (activeCount / 4) * 26, y2: ry + 0.5,
+            stroke: INK_62, "stroke-width": "1.5"
+          }, svg);
+
+          cols.forEach((cName, cIdx) => {
+            const cx = colX[cIdx];
+            const kind = matrix[rIdx][cIdx];
+            const cg = el("g", {
+              "class": "cat4-matrix-cell",
+              tabindex: kind === "none" ? "-1" : "0"
+            }, svg);
+
+            el("rect", {
+              x: cx - 22, y: ry - 12, width: 44, height: 24,
+              fill: "transparent"
+            }, cg);
+
+            if (kind === "core") {
+              el("circle", { cx: cx, cy: ry, r: "5.2", fill: INK }, cg);
+            } else if (kind === "opt") {
+              el("circle", {
+                cx: cx, cy: ry, r: "4.8",
+                fill: "#ffffff", stroke: INK, "stroke-width": "1.15"
+              }, cg);
+            } else if (kind === "diff") {
+              el("circle", { cx: cx, cy: ry, r: "5.8", fill: ACCENT }, cg);
+              el("circle", {
+                cx: cx, cy: ry, r: "9",
+                fill: "none", stroke: ACCENT, "stroke-width": "0.7", opacity: "0.45"
+              }, cg);
+            } else {
+              el("circle", { cx: cx, cy: ry, r: "1.2", fill: INK_14 }, cg);
+            }
+
+            cellEls.push({ rIdx, cIdx, kind, cg, cx, ry });
+          });
+        });
+
+        function highlight(targetR, targetC) {
+          if (targetR === null && targetC === null) {
+            guideRowLine.setAttribute("opacity", "0");
+            guideColLine.setAttribute("opacity", "0");
+            rowLabelEls.forEach(n => { n.setAttribute("fill", INK); n.style.opacity = "1"; });
+            colHeaderEls.forEach(n => { n.setAttribute("fill", INK); n.style.opacity = "1"; });
+            cellEls.forEach(c => { c.cg.style.opacity = "1"; });
+            setReadout("cat4-readout-3", "交叉对齐 · Module 01–06 × Target A–D", "悬停矩阵交叉圆点或行列标题，激活十字引导线并检视依赖类型。");
+            return;
+          }
+          if (targetR !== null) {
+            const ry = yStart + targetR * rowH;
+            guideRowLine.setAttribute("y1", ry);
+            guideRowLine.setAttribute("y2", ry);
+            guideRowLine.setAttribute("opacity", "1");
+          } else {
+            guideRowLine.setAttribute("opacity", "0");
+          }
+          if (targetC !== null) {
+            const cx = colX[targetC];
+            guideColLine.setAttribute("x1", cx);
+            guideColLine.setAttribute("x2", cx);
+            guideColLine.setAttribute("opacity", "1");
+          } else {
+            guideColLine.setAttribute("opacity", "0");
+          }
+
+          rowLabelEls.forEach((n, idx) => {
+            n.style.opacity = targetR === null || idx === targetR ? "1" : "0.32";
+          });
+          colHeaderEls.forEach((n, idx) => {
+            n.style.opacity = targetC === null || idx === targetC ? "1" : "0.32";
+          });
+          cellEls.forEach(c => {
+            const matchR = targetR === null || c.rIdx === targetR;
+            const matchC = targetC === null || c.cIdx === targetC;
+            c.cg.style.opacity = matchR && matchC ? "1" : "0.25";
+          });
+
+          if (targetR !== null && targetC !== null) {
+            const kind = matrix[targetR][targetC];
+            const label = cols[targetC] + " × " + rows[targetR];
+            setReadout("cat4-readout-3", label, typeMeta[kind]);
+          } else if (targetR !== null) {
+            const cnt = matrix[targetR].filter(x => x !== "none").length;
+            setReadout("cat4-readout-3", rows[targetR] + "（覆盖 " + cnt + " / 4）", "横向检视该模块在 Target A–D 中的共享与差异分布。");
+          } else if (targetC !== null) {
+            const diffs = matrix.map((row, idx) => row[targetC] === "diff" ? rows[idx] : null).filter(Boolean);
+            setReadout("cat4-readout-3", cols[targetC] + " · 核心特征：" + (diffs[0] || "无"), "纵向检视该列对象所依赖的强依赖、可选与核心特征组合。");
+          }
+        }
+
+        cellEls.forEach(c => {
+          c.cg.addEventListener("mouseenter", () => highlight(c.rIdx, c.cIdx));
+          c.cg.addEventListener("mouseleave", () => highlight(null, null));
+          c.cg.addEventListener("focus", () => highlight(c.rIdx, c.cIdx));
+          c.cg.addEventListener("blur", () => highlight(null, null));
+        });
+        rowLabelEls.forEach((rl, rIdx) => {
+          rl.addEventListener("mouseenter", () => highlight(rIdx, null));
+          rl.addEventListener("mouseleave", () => highlight(null, null));
+        });
+        colHeaderEls.forEach((cl, cIdx) => {
+          cl.addEventListener("mouseenter", () => highlight(null, cIdx));
+          cl.addEventListener("mouseleave", () => highlight(null, null));
+        });
+      })();
+
+      /* ================================================================
+       * FIG 4.4 · Cross-section — viewBox 0 0 820 280
+       * ================================================================ */
+      (function renderCrossSection() {
+        const svg = document.getElementById("cat4-svg-4");
+        if (!svg) return;
+
+        const defs = el("defs", {}, svg);
+        // 45-deg architectural hatch pattern for Layer 03
+        const hatch = el("pattern", {
+          id: "cat4-sec-hatch",
+          width: "7",
+          height: "7",
+          patternTransform: "rotate(45 0 0)",
+          patternUnits: "userSpaceOnUse"
+        }, defs);
+        el("line", {
+          x1: "0", y1: "0", x2: "0", y2: "7",
+          stroke: "rgba(10,10,10,0.20)", "stroke-width": "0.85"
+        }, hatch);
+
+        // Horizontal fine strata bedding pattern for Layer 05
+        const bed = el("pattern", {
+          id: "cat4-sec-bed",
+          width: "16",
+          height: "6",
+          patternUnits: "userSpaceOnUse"
+        }, defs);
+        el("line", {
+          x1: "0", y1: "3", x2: "16", y2: "3",
+          stroke: "rgba(10,10,10,0.12)", "stroke-width": "0.65",
+          "stroke-dasharray": "6 3"
+        }, bed);
+
+        const TOTAL_DEPTH = 1650;
+        const Y_TOP = 26;
+        const Y_BOT = 256;
+        const H = Y_BOT - Y_TOP;
+        const X_COL_L = 126;
+        const X_COL_R = 408;
+        const COL_W = X_COL_R - X_COL_L;
+
+        const strata = [
+          {
+            id: "s1", num: "01", name: "Layer 01", units: 20, pct: "1.2%",
+            labelY: 22, fill: "rgba(10,10,10,0.10)", stroke: INK, sw: "0.8",
+            accent: false,
+            role: "表层薄层 · 浅灰平涂编码微薄起始层（占比 1.2%）"
+          },
+          {
+            id: "s2", num: "02", name: "Layer 02", units: 90, pct: "5.5%",
+            labelY: 62, fill: "rgba(10,10,10,0.04)", stroke: INK_62, sw: "0.8",
+            accent: false,
+            role: "浅过渡层 · 极浅底色编码低占比过渡段（占比 5.5%）"
+          },
+          {
+            id: "s3", num: "03", name: "Layer 03", units: 820, pct: "49.7%",
+            labelY: 112, fill: "url(#cat4-sec-hatch)", stroke: INK_88, sw: "0.9",
+            accent: false,
+            role: "主体厚层 · 45° 斜纹与垂直虚线编码双分区并列（占比 49.7%）"
+          },
+          {
+            id: "s4", num: "04", name: "Layer 04", units: 140, pct: "8.5%",
+            labelY: 168, fill: "rgba(194,83,42,0.15)", stroke: ACCENT, sw: "1.2",
+            accent: true,
+            role: "陶土橙锐层 · 高对比度高亮编码关键边界切面（占比 8.5%）"
+          },
+          {
+            id: "s5", num: "05", name: "Layer 05", units: 580, pct: "35.1%",
+            labelY: 224, fill: "url(#cat4-sec-bed)", stroke: INK_88, sw: "0.9",
+            accent: false,
+            role: "次厚层理 · 水平虚线层理编码连续底层分布（占比 35.1%）"
+          }
+        ];
+
+        // Left depth axis (0 -> 1650)
+        const X_AXIS = 92;
+        el("line", {
+          x1: X_AXIS, y1: Y_TOP, x2: X_AXIS, y2: Y_BOT,
+          stroke: INK, "stroke-width": "0.9"
+        }, svg);
+
+        [0, 200, 400, 600, 800, 1000, 1200, 1400, 1650].forEach(val => {
+          const yy = +(Y_TOP + (val / TOTAL_DEPTH) * H).toFixed(2);
+          el("line", {
+            x1: X_AXIS - 5, y1: yy, x2: X_AXIS, y2: yy,
+            stroke: val === 0 || val === 1650 ? INK : INK_42,
+            "stroke-width": "0.8"
+          }, svg);
+          textEl(String(val), {
+            x: X_AXIS - 9, y: yy + 3.2, "text-anchor": "end",
+            "font-family": FONT_MONO, "font-size": "10", fill: val === 0 || val === 1650 ? INK : INK_62
+          }, svg);
+        });
+
+        textEl("深度标尺", {
+          x: X_AXIS - 8, y: 12, "text-anchor": "end",
+          "font-family": FONT_MONO, "font-size": "10", fill: INK_42
+        }, svg);
+
+        // Ground datum tick marks along top of column
+        for (let gx = X_COL_L; gx <= X_COL_R; gx += 12) {
+          el("line", {
+            x1: gx, y1: Y_TOP, x2: gx - 4, y2: Y_TOP - 5,
+            stroke: INK_42, "stroke-width": "0.7"
+          }, svg);
+        }
+
+        let accUnits = 0;
+        const strataEls = [];
+        const rangeHighlight = el("line", {
+          x1: X_AXIS + 4, y1: 0, x2: X_AXIS + 4, y2: 0,
+          stroke: ACCENT, "stroke-width": "2.2", opacity: "0"
+        }, svg);
+
+        strata.forEach(s => {
+          const startU = accUnits;
+          const endU = accUnits + s.units;
+          accUnits = endU;
+
+          const y0 = +(Y_TOP + (startU / TOTAL_DEPTH) * H).toFixed(2);
+          const y1 = +(Y_TOP + (endU / TOTAL_DEPTH) * H).toFixed(2);
+          const sh = +(y1 - y0).toFixed(2);
+          const yMid = +(y0 + sh / 2).toFixed(2);
+          s.startU = startU;
+          s.endU = endU;
+          s.y0 = y0;
+          s.y1 = y1;
+
+          const g = el("g", {
+            id: "cat4-sec-" + s.id,
+            "class": "cat4-stratum",
+            tabindex: "0"
+          }, svg);
+          strataEls.push({ s, g });
+
+          el("rect", {
+            x: X_COL_L, y: y0, width: COL_W, height: sh,
+            fill: s.fill, stroke: s.stroke, "stroke-width": s.sw
+          }, g);
+
+          if (s.id === "s3") {
+            const xMid = X_COL_L + COL_W * 0.56;
+            el("line", {
+              x1: xMid, y1: y0 + 8, x2: xMid, y2: y1 - 8,
+              stroke: INK_42, "stroke-width": "0.8", "stroke-dasharray": "3 3"
+            }, g);
+            textEl("Partition A", {
+              x: X_COL_L + 14, y: yMid + 3,
+              "font-family": FONT_MONO, "font-size": "9.8", fill: INK_88
+            }, g);
+            textEl("Partition B", {
+              x: xMid + 14, y: yMid + 3,
+              "font-family": FONT_MONO, "font-size": "9.8", fill: INK_88
+            }, g);
+          } else if (s.id === "s4") {
+            el("line", {
+              x1: X_COL_L, y1: y0, x2: X_COL_R, y2: y0,
+              stroke: ACCENT, "stroke-width": "1.6"
+            }, g);
+            textEl("CRITICAL BOUNDARY · 关键隔离切面", {
+              x: X_COL_L + 12, y: yMid + 3.2,
+              "font-family": FONT_MONO, "font-size": "9.5", fill: ACCENT
+            }, g);
+          } else if (s.id === "s5") {
+            textEl("STRATUM BEDDING · 连续分布区", {
+              x: X_COL_L + 12, y: yMid + 3.5,
+              "font-family": FONT_MONO, "font-size": "9.8", fill: INK_62
+            }, g);
+          }
+
+          const xText = 456;
+          const xElbow = 434;
+          el("polyline", {
+            points: `${X_COL_R},${yMid} ${xElbow},${s.labelY} ${xText - 8},${s.labelY}`,
+            fill: "none",
+            stroke: s.accent ? ACCENT : INK_42,
+            "stroke-width": s.accent ? "1.1" : "0.8"
+          }, g);
+          el("circle", {
+            cx: X_COL_R, cy: yMid, r: "2.2",
+            fill: s.accent ? ACCENT : INK
+          }, g);
+
+          textEl(`${s.num}  ${s.name}`, {
+            x: xText, y: s.labelY - 1,
+            "font-family": FONT_SANS, "font-size": "12", "font-weight": "500",
+            fill: s.accent ? ACCENT : INK
+          }, g);
+          textEl(`${s.units}  ·  ${s.pct}`, {
+            x: 808, y: s.labelY - 1, "text-anchor": "end",
+            "font-family": FONT_MONO, "font-size": "10.8",
+            fill: s.accent ? ACCENT : INK_62
+          }, g);
+          textEl(s.role, {
+            x: xText, y: s.labelY + 13,
+            "font-family": FONT_SANS, "font-size": "10.3",
+            fill: INK_62
+          }, g);
+        });
+
+        // Vertical borehole axis line inside stratum column
+        el("line", {
+          x1: X_COL_L + 6, y1: Y_TOP, x2: X_COL_L + 6, y2: Y_BOT,
+          stroke: INK_14, "stroke-width": "0.75", "stroke-dasharray": "4 3"
+        }, svg);
+
+        function focusStratum(id) {
+          strataEls.forEach(item => {
+            item.g.style.opacity = !id || item.s.id === id ? "1" : "0.34";
+          });
+          if (!id) {
+            rangeHighlight.setAttribute("opacity", "0");
+            setReadout("cat4-readout-4", "总纵深标尺 · Σ = 1,650", "悬停任一地层或右侧引线标注，查看区间坐标与占比明细。");
+          } else {
+            const found = strata.find(x => x.id === id);
+            if (found) {
+              rangeHighlight.setAttribute("y1", found.y0);
+              rangeHighlight.setAttribute("y2", found.y1);
+              rangeHighlight.setAttribute("opacity", "1");
+              setReadout(
+                "cat4-readout-4",
+                `${found.name} · 厚度 ${found.units}（${found.pct}，区间 ${found.startU}–${found.endU}）`,
+                found.role
+              );
+            }
+          }
+        }
+
+        strataEls.forEach(item => {
+          item.g.addEventListener("mouseenter", () => focusStratum(item.s.id));
+          item.g.addEventListener("mouseleave", () => focusStratum(null));
+          item.g.addEventListener("focus", () => focusStratum(item.s.id));
+          item.g.addEventListener("blur", () => focusStratum(null));
+        });
+      })();
+    })();
+  </script>
+</section>

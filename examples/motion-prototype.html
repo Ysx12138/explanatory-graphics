@@ -1,0 +1,1107 @@
+<!doctype html>
+<html lang="zh-CN" class="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Explanatory Graphics · 语义动效三样板</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&family=Noto+Serif+SC:wght@300;400&display=swap"
+  />
+  <style>
+    :root {
+      --ink: #0a0a0a;
+      --ink-2: rgba(10, 10, 10, 0.62);
+      --ink-3: rgba(10, 10, 10, 0.42);
+      --hair: rgba(10, 10, 10, 0.14);
+      --accent: #c2532a;
+      --serif-zh: "Noto Serif SC", "Songti SC", serif;
+      --serif-en: "Cormorant Garamond", Georgia, serif;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    html, body { margin: 0; background: #ffffff; color: var(--ink); }
+    body { font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+
+    .page { max-width: 1232px; margin: 0 auto; padding: 0 0 140px; }
+    @media (max-width: 1280px) { .page { padding-left: 24px; padding-right: 24px; } }
+
+    .top {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.96);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 20px;
+      padding: 20px 0 14px;
+      border-bottom: 1px solid var(--hair);
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+    .top-nav { display: flex; gap: 24px; }
+    .top-nav a {
+      text-decoration: none;
+      color: var(--ink-2);
+      padding-bottom: 2px;
+      border-bottom: 1px solid transparent;
+      transition: color 0.18s, border-color 0.18s;
+    }
+    .top-nav a:hover { color: var(--ink); border-bottom-color: var(--ink); }
+    .top-nav i {
+      font-family: var(--serif-en);
+      font-size: 14px;
+      margin-right: 5px;
+      color: var(--ink-3);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    .intro { margin-top: 84px; padding-bottom: 48px; border-bottom: 1.5px solid var(--ink); align-items: end; }
+    .intro-k {
+      grid-column: 1 / 4;
+      font-size: 13px;
+      color: var(--ink-2);
+      line-height: 1.65;
+      align-self: start;
+      padding-top: 10px;
+    }
+    .intro-title {
+      grid-column: 4 / 10;
+      margin: 0;
+      font-family: var(--serif-zh);
+      font-weight: 300;
+      font-size: 56px;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    .intro-note {
+      grid-column: 10 / 13;
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.72;
+      color: var(--ink-2);
+    }
+
+    .plate {
+      padding: 64px 0 72px;
+      border-bottom: 1px solid var(--hair);
+      align-items: start;
+    }
+    .plate-meta {
+      grid-column: 1 / 5;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 290px;
+    }
+    .plate-kicker {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      color: var(--ink-3);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .plate-title {
+      margin: 0 0 14px;
+      font-family: var(--serif-zh);
+      font-weight: 300;
+      font-size: 28px;
+      line-height: 1.24;
+      letter-spacing: -0.015em;
+    }
+    .plate-desc {
+      margin: 0 0 20px;
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--ink-2);
+      max-width: 34ch;
+    }
+
+    .plate-foot {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--hair);
+    }
+    .phase-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .phase-label strong { font-weight: 500; color: var(--ink); }
+    .phase-label .em { color: var(--accent); }
+    .replay-btn {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--hair);
+      padding: 0 0 1px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-3);
+      cursor: pointer;
+      transition: color 0.16s, border-color 0.16s;
+    }
+    .replay-btn:hover { color: var(--ink); border-bottom-color: var(--ink); }
+    .replay-btn:focus:not(:focus-visible) { outline: none; }
+    .replay-btn:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+
+    .phase-bar {
+      margin-top: 10px;
+      height: 1px;
+      background: var(--hair);
+      position: relative;
+      overflow: hidden;
+    }
+    .phase-bar > span {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background: var(--ink);
+    }
+
+    .plate-fig {
+      grid-column: 5 / 13;
+      margin: 0;
+    }
+    .plate-fig svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+      user-select: none;
+    }
+    .fig-cap {
+      margin-top: 16px;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--ink-2);
+    }
+    .fig-cap i {
+      font-family: var(--serif-en);
+      font-style: italic;
+      font-size: 14px;
+      color: var(--ink);
+      margin-right: 8px;
+    }
+
+    @media (max-width: 960px) {
+      .intro-k, .intro-title, .intro-note, .plate-meta, .plate-fig { grid-column: 1 / -1; }
+      .plate-meta { min-height: auto; margin-bottom: 24px; }
+      .intro-title { font-size: 38px; }
+      .top-nav { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="top">
+      <span style="color:var(--ink);font-weight:500;">Motion Prototype · 3 Specimens</span>
+      <nav class="top-nav" aria-label="样板跳转">
+        <a href="#proto-1"><i>01.</i>过程重演 · 线束图</a>
+        <a href="#proto-2"><i>02.</i>机械拆解 · 爆炸分层</a>
+        <a href="#proto-3"><i>03.</i>蒙特卡洛采样 · 置信带</a>
+      </nav>
+      <span style="font-family:var(--mono);font-size:11px;color:var(--ink-3);">Restrained Pacing · Zero Jitter</span>
+    </header>
+
+    <section class="grid intro">
+      <div class="intro-k">Motion Choreography<br />3 种叙事动效样板</div>
+      <h1 class="intro-title">演完一件事，<br />然后静下来让你看。</h1>
+      <p class="intro-note">
+        不再用 sin(t) 让数据原地晃动，也不用外挂圆点爬线。动效只做三件事：重演因果过程、精密拆解结构、用实时采样证明分布——且每个周期大部分时间保持完全静止。
+      </p>
+    </section>
+
+    <!-- ================================================================
+         01 · 线束图（过程重演：墨水生长 → 撞壁截停 → 静置 4.8 秒）
+         ================================================================ -->
+    <article class="plate grid" id="proto-1">
+      <div class="plate-meta">
+        <div>
+          <div class="plate-kicker">01 · Process Replay · Bundle / Filter</div>
+          <h2 class="plate-title">线束图：生长与截停</h2>
+          <p class="plate-desc">
+            38 条样本同时从左向右生长，涌向中央阈值竖线。撞壁瞬间，24 条未通过者停步淡退为背景灰，只有 14 条继续穿过门控落定编号；随后整图彻底静止 4.8 秒供细读。
+          </p>
+        </div>
+        <div class="plate-foot">
+          <div class="phase-row">
+            <span class="phase-label" id="p1-status"><strong>Phase</strong> · 等待入场</span>
+            <button type="button" class="replay-btn" id="p1-replay">重演 ↺</button>
+          </div>
+          <div class="phase-bar"><span id="p1-bar"></span></div>
+        </div>
+      </div>
+      <figure class="plate-fig">
+        <svg id="p1-svg" viewBox="0 0 820 316" role="img" aria-label="线束图过程重演样板"></svg>
+        <figcaption class="fig-cap">
+          <i>Specimen 01</i> 过程重演：用生长与截停替代静态结果，不用看字即可读懂「38 进 → 拦 24 → 留 14」。悬停右侧编号可随时锁定静态检视单条通路。
+        </figcaption>
+      </figure>
+    </article>
+
+    <!-- ================================================================
+         02 · 爆炸分层图（机械拆解：合拢 → 精密拉开 → 静置 4.8 秒 → 合拢）
+         ================================================================ -->
+    <article class="plate grid" id="proto-2">
+      <div class="plate-meta">
+        <div>
+          <div class="plate-kicker">02 · Mechanical Explode · Isometric Layers</div>
+          <h2 class="plate-title">爆炸分层：合拢与拆解</h2>
+          <p class="plate-desc">
+            三层先紧密叠合为一个整体，短暂停顿后沿纵轴平稳拉开展平，顺势露出穿透三层的 Pin α / β / γ 对齐针脚与各层说明；在展开态完全静止 4.8 秒后再平稳合拢。
+          </p>
+        </div>
+        <div class="plate-foot">
+          <div class="phase-row">
+            <span class="phase-label" id="p2-status"><strong>State</strong> · Compact Stack</span>
+            <button type="button" class="replay-btn" id="p2-replay">重演 ↺</button>
+          </div>
+          <div class="phase-bar"><span id="p2-bar"></span></div>
+        </div>
+      </div>
+      <figure class="plate-fig">
+        <svg id="p2-svg" viewBox="0 0 820 314" role="img" aria-label="爆炸分层机械拆解样板"></svg>
+        <figcaption class="fig-cap">
+          <i>Specimen 02</i> 机械拆解：无浮水晃动，只在「合拢整体 ↔ 展开分层」间用快启慢停阻尼平稳切换。悬停任意平面即锁在展开态查看层级。
+        </figcaption>
+      </figure>
+    </article>
+
+    <!-- ================================================================
+         03 · 置信带（蒙特卡洛采样：边界绝对静止，实时细线采样证明收敛）
+         ================================================================ -->
+    <article class="plate grid" id="proto-3">
+      <div class="plate-meta">
+        <div>
+          <div class="plate-kicker">03 · Monte Carlo Sampling · Confidence Band</div>
+          <h2 class="plate-title">置信带：实时抽样残影</h2>
+          <p class="plate-desc">
+            两条真实上下边界与均值线纹丝不动。每隔 1.4 秒，两组同时生成一条新的随机采样细线并留下 5 阶渐隐残影——下方宽带每次大幅乱飘，上方窄带几乎重合为一线。
+          </p>
+        </div>
+        <div class="plate-foot">
+          <div class="phase-row">
+            <span class="phase-label" id="p3-status"><strong>Sample</strong> · #01</span>
+            <button type="button" class="replay-btn" id="p3-replay">清空重采 ↺</button>
+          </div>
+          <div class="phase-bar"><span id="p3-bar"></span></div>
+        </div>
+      </div>
+      <figure class="plate-fig">
+        <svg id="p3-svg" viewBox="0 0 820 296" role="img" aria-label="置信带蒙特卡洛采样样板"></svg>
+        <figcaption class="fig-cap">
+          <i>Specimen 03</i> 蒙特卡洛涌现：边界绝不做失真晃动，用一次次真实抽样轨迹让读者亲眼看到「78% ±22% 的失控」与「96% ±2% 的稳定」。移入图表可查每日精确区间。
+        </figcaption>
+      </figure>
+    </article>
+  </div>
+
+  <script>
+    (function () {
+      const SVG_NS = "http://www.w3.org/2000/svg";
+      const INK = "#0a0a0a";
+      const INK_62 = "rgba(10,10,10,0.62)";
+      const INK_42 = "rgba(10,10,10,0.42)";
+      const INK_14 = "rgba(10,10,10,0.14)";
+      const ACCENT = "#c2532a";
+      const MONO = '"JetBrains Mono", ui-monospace, monospace';
+      const SANS = 'Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+
+      function el(tag, attrs, parent) {
+        const n = document.createElementNS(SVG_NS, tag);
+        if (attrs) {
+          for (const k in attrs) {
+            if (attrs[k] !== undefined && attrs[k] !== null) n.setAttribute(k, String(attrs[k]));
+          }
+        }
+        if (parent) parent.appendChild(n);
+        return n;
+      }
+
+      function textEl(str, attrs, parent) {
+        const t = el("text", attrs, parent);
+        t.textContent = str;
+        return t;
+      }
+
+      // Smooth mechanical easing (fast start, crisp deceleration, zero bounce)
+      function easeOutQuint(x) {
+        x = Math.max(0, Math.min(1, x));
+        return 1 - Math.pow(1 - x, 5);
+      }
+      function easeOutCubic(x) {
+        x = Math.max(0, Math.min(1, x));
+        return 1 - Math.pow(1 - x, 3);
+      }
+      function easeInOutQuart(x) {
+        x = Math.max(0, Math.min(1, x));
+        return x < 0.5 ? 8 * x * x * x * x : 1 - Math.pow(-2 * x + 2, 4) / 2;
+      }
+      function clamp01(x) {
+        return Math.max(0, Math.min(1, x));
+      }
+
+      // Visibility tracker per plate (only animate plates near viewport)
+      const plateLoops = [];
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            const item = plateLoops.find((p) => p.el === e.target);
+            if (!item) return;
+            const wasVis = item.visible;
+            item.visible = e.isIntersecting;
+            if (!wasVis && item.visible && !item.started) {
+              item.started = true;
+              item.onEnter();
+            }
+          });
+        },
+        { threshold: 0.2 }
+      );
+
+      let lastTs = performance.now();
+      function masterTick(now) {
+        const dt = Math.min(0.05, Math.max(0, (now - lastTs) * 0.001));
+        lastTs = now;
+        if (!document.hidden) {
+          for (let i = 0; i < plateLoops.length; i++) {
+            const p = plateLoops[i];
+            if (p.visible) p.tick(dt);
+          }
+        }
+        requestAnimationFrame(masterTick);
+      }
+      requestAnimationFrame(masterTick);
+
+      /* ================================================================
+         SPECIMEN 01 · 线束图（过程重演：生长 → 撞壁截停 → 静置 4.8s）
+         ================================================================ */
+      (function initSpecimen1() {
+        const svg = document.getElementById("p1-svg");
+        const statusEl = document.getElementById("p1-status");
+        const barEl = document.getElementById("p1-bar");
+        const replayBtn = document.getElementById("p1-replay");
+
+        const X0 = 18, XG = 414, X1 = 774;
+        const Y_TOP = 54, Y_BOT = 294;
+        const TOTAL = 38, PASS = 14;
+        const passSet = new Set([1, 4, 6, 9, 12, 15, 18, 21, 24, 27, 29, 32, 34, 36]);
+        const FOCUS_PASS_IDX = 6; // [07]
+
+        // Header labels
+        textEl("In · 38", { x: X0, y: 24, "font-family": MONO, "font-size": 12, fill: INK }, svg);
+        textEl("Threshold", { x: XG, y: 24, "text-anchor": "middle", "font-family": MONO, "font-size": 12, fill: INK }, svg);
+        const dropCountTxt = textEl("-24", { x: XG - 10, y: 40, "text-anchor": "end", "font-family": MONO, "font-size": 11, fill: INK_42, opacity: 0.25 }, svg);
+        const passCountTxt = textEl("Out · 14", { x: X1, y: 24, "text-anchor": "end", "font-family": MONO, "font-size": 12, fill: INK, opacity: 0.35 }, svg);
+
+        // Central gate vertical line
+        el("line", { x1: XG, y1: 42, x2: XG, y2: Y_BOT + 12, stroke: INK, "stroke-width": 1.15 }, svg);
+
+        const gGhost = el("g", { "pointer-events": "none" }, svg);
+        const gBlocked = el("g", {}, svg);
+        const gPassed = el("g", {}, svg);
+        const gLabels = el("g", {}, svg);
+        const gHits = el("g", {}, svg);
+
+        const blockedItems = [];
+        const passedItems = [];
+        let passCounter = 0;
+
+        for (let i = 0; i < TOTAL; i++) {
+          const yL = Y_TOP + (i / (TOTAL - 1)) * (Y_BOT - Y_TOP);
+          const isPass = passSet.has(i);
+
+          if (!isPass) {
+            // Converge toward middle band near gate, stop cleanly before XG
+            const yM = 128 + ((i * 37) % 100) * 0.96;
+            const stopGap = 4 + ((i * 19) % 16);
+            const xStop = XG - stopGap;
+            const d = `M ${X0} ${yL.toFixed(1)} C ${(X0 + 145).toFixed(1)} ${yL.toFixed(1)}, ${(xStop - 135).toFixed(1)} ${yM.toFixed(1)}, ${xStop.toFixed(1)} ${yM.toFixed(1)}`;
+            el("path", { d, fill: "none", stroke: INK, "stroke-width": 0.75, "stroke-opacity": 0.06 }, gGhost);
+
+            const path = el("path", { d, fill: "none", stroke: INK, "stroke-width": 0.85, "stroke-opacity": 0.52 }, gBlocked);
+            const len = path.getTotalLength();
+            path.setAttribute("stroke-dasharray", `${len.toFixed(1)} ${len.toFixed(1)}`);
+            path.setAttribute("stroke-dashoffset", len.toFixed(1));
+
+            const stopTick = el("line", {
+              x1: xStop, y1: yM - 2.6, x2: xStop, y2: yM + 2.6,
+              stroke: INK, "stroke-width": 0.8, "stroke-opacity": 0
+            }, gBlocked);
+
+            blockedItems.push({
+              path, len, stopTick,
+              delay: ((i * 7) % 11) * 0.022
+            });
+          } else {
+            const pIdx = passCounter++;
+            const yM = 148 + (pIdx / (PASS - 1) - 0.5) * 74;
+            const yR = Y_TOP + 6 + (pIdx / (PASS - 1)) * (Y_BOT - Y_TOP - 12);
+            const dLeft = `M ${X0} ${yL.toFixed(1)} C ${(X0 + 150).toFixed(1)} ${yL.toFixed(1)}, ${(XG - 130).toFixed(1)} ${yM.toFixed(1)}, ${XG} ${yM.toFixed(1)}`;
+            const dRight = `M ${XG} ${yM.toFixed(1)} C ${(XG + 125).toFixed(1)} ${yM.toFixed(1)}, ${(X1 - 140).toFixed(1)} ${yR.toFixed(1)}, ${X1} ${yR.toFixed(1)}`;
+            const dFull = `${dLeft} C ${(XG + 125).toFixed(1)} ${yM.toFixed(1)}, ${(X1 - 140).toFixed(1)} ${yR.toFixed(1)}, ${X1} ${yR.toFixed(1)}`;
+
+            el("path", { d: dFull, fill: "none", stroke: INK, "stroke-width": 0.85, "stroke-opacity": 0.06 }, gGhost);
+
+            const isFocus = pIdx === FOCUS_PASS_IDX;
+            const pathL = el("path", {
+              d: dLeft, fill: "none",
+              stroke: isFocus ? ACCENT : INK,
+              "stroke-width": isFocus ? 1.55 : 0.95,
+              "stroke-opacity": isFocus ? 0.96 : 0.72
+            }, gPassed);
+            const pathR = el("path", {
+              d: dRight, fill: "none",
+              stroke: isFocus ? ACCENT : INK,
+              "stroke-width": isFocus ? 1.55 : 0.95,
+              "stroke-opacity": isFocus ? 0.96 : 0.72
+            }, gPassed);
+
+            const lenL = pathL.getTotalLength();
+            const lenR = pathR.getTotalLength();
+            pathL.setAttribute("stroke-dasharray", `${lenL.toFixed(1)} ${lenL.toFixed(1)}`);
+            pathR.setAttribute("stroke-dasharray", `${lenR.toFixed(1)} ${lenR.toFixed(1)}`);
+
+            const dot = el("circle", {
+              cx: X1, cy: yR, r: isFocus ? 2.4 : 1.7,
+              fill: isFocus ? ACCENT : INK, opacity: 0
+            }, gLabels);
+            const code = "[" + String(pIdx + 1).padStart(2, "0") + "]";
+            const lbl = textEl(code, {
+              x: X1 + 10, y: yR + 3.5,
+              "font-family": MONO, "font-size": 10.5,
+              fill: isFocus ? ACCENT : INK_42,
+              "font-weight": isFocus ? 500 : 400,
+              opacity: 0
+            }, gLabels);
+
+            // Hover hit strip on right side
+            const hit = el("rect", {
+              x: X1 - 24, y: yR - 8, width: 64, height: 16,
+              fill: "transparent", style: "cursor:pointer"
+            }, gHits);
+
+            passedItems.push({
+              pIdx, isFocus, pathL, pathR, lenL, lenR, dot, lbl, hit, code,
+              delay: ((i * 5) % 9) * 0.024
+            });
+          }
+        }
+
+        // Hover lock: hovering any right label locks the chart in clean settled state
+        let hoveredIdx = -1;
+        function applyHover(idx) {
+          hoveredIdx = idx;
+          if (idx < 0) {
+            passedItems.forEach((it) => {
+              it.pathL.setAttribute("stroke", it.isFocus ? ACCENT : INK);
+              it.pathR.setAttribute("stroke", it.isFocus ? ACCENT : INK);
+              it.pathL.setAttribute("stroke-width", it.isFocus ? 1.55 : 0.95);
+              it.pathR.setAttribute("stroke-width", it.isFocus ? 1.55 : 0.95);
+              it.pathL.setAttribute("stroke-opacity", it.isFocus ? 0.96 : 0.72);
+              it.pathR.setAttribute("stroke-opacity", it.isFocus ? 0.96 : 0.72);
+              it.dot.setAttribute("fill", it.isFocus ? ACCENT : INK);
+              it.lbl.setAttribute("fill", it.isFocus ? ACCENT : INK_42);
+            });
+            return;
+          }
+          // Force full settled draw while inspecting
+          renderPhase(3.2);
+          passedItems.forEach((it) => {
+            const active = it.pIdx === idx;
+            it.pathL.setAttribute("stroke", active ? ACCENT : INK);
+            it.pathR.setAttribute("stroke", active ? ACCENT : INK);
+            it.pathL.setAttribute("stroke-width", active ? 1.8 : 0.85);
+            it.pathR.setAttribute("stroke-width", active ? 1.8 : 0.85);
+            it.pathL.setAttribute("stroke-opacity", active ? 1 : 0.16);
+            it.pathR.setAttribute("stroke-opacity", active ? 1 : 0.16);
+            it.dot.setAttribute("fill", active ? ACCENT : INK);
+            it.dot.setAttribute("opacity", active ? 1 : 0.22);
+            it.lbl.setAttribute("fill", active ? ACCENT : INK_42);
+            it.lbl.setAttribute("opacity", active ? 1 : 0.35);
+          });
+          blockedItems.forEach((b) => {
+            b.path.setAttribute("stroke-opacity", 0.1);
+            b.stopTick.setAttribute("stroke-opacity", 0.12);
+          });
+          statusEl.innerHTML = `<strong>Locked</strong> · 通路 <span class="em">${passedItems[idx].code}</span>`;
+        }
+
+        passedItems.forEach((it) => {
+          it.hit.addEventListener("mouseenter", () => applyHover(it.pIdx));
+          it.hit.addEventListener("mouseleave", () => applyHover(-1));
+        });
+
+        // Timeline: 8.2s total
+        // 0.00 - 0.35 : quiet lead-in
+        // 0.35 - 1.55 : 38 lines grow left -> gate
+        // 1.55 - 2.45 : 24 blocked fade to muted gray, 14 continue gate -> right
+        // 2.45 - 7.35 : COMPLETELY STILL (4.9s resting print state)
+        // 7.35 - 8.20 : gentle fade back to ghost draft
+        const CYCLE = 8.2;
+        let t = 0;
+
+        function renderPhase(nowT) {
+          const fadeOut = nowT > 7.35 ? 1 - easeOutCubic((nowT - 7.35) / 0.85) : 1;
+
+          // Blocked 24 lines
+          blockedItems.forEach((b) => {
+            const pDraw = easeOutCubic((nowT - 0.35 - b.delay) / 1.05);
+            b.path.setAttribute("stroke-dashoffset", (b.len * (1 - pDraw)).toFixed(1));
+
+            // After hitting gate (~1.55s), fade from dark ink down to quiet 0.20 gray
+            const pFade = easeOutCubic((nowT - 1.55 - b.delay * 0.5) / 0.65);
+            const op = (0.56 - 0.36 * pFade) * fadeOut;
+            b.path.setAttribute("stroke-opacity", Math.max(0, op).toFixed(3));
+
+            const tickOn = pDraw > 0.96 ? (0.48 - 0.18 * pFade) * fadeOut : 0;
+            b.stopTick.setAttribute("stroke-opacity", Math.max(0, tickOn).toFixed(3));
+          });
+
+          // Passed 14 lines
+          passedItems.forEach((it) => {
+            const pL = easeOutCubic((nowT - 0.35 - it.delay) / 1.05);
+            const pR = easeOutQuint((nowT - 1.48 - it.delay * 0.6) / 0.95);
+            it.pathL.setAttribute("stroke-dashoffset", (it.lenL * (1 - pL)).toFixed(1));
+            it.pathR.setAttribute("stroke-dashoffset", (it.lenR * (1 - pR)).toFixed(1));
+
+            const baseOp = it.isFocus ? 0.96 : 0.72;
+            it.pathL.setAttribute("stroke-opacity", (baseOp * fadeOut).toFixed(3));
+            it.pathR.setAttribute("stroke-opacity", (baseOp * fadeOut).toFixed(3));
+
+            const pEnd = easeOutCubic((nowT - 2.15 - it.delay * 0.5) / 0.35);
+            it.dot.setAttribute("opacity", (pEnd * fadeOut).toFixed(3));
+            it.lbl.setAttribute("opacity", (pEnd * fadeOut).toFixed(3));
+          });
+
+          const pDrop = easeOutCubic((nowT - 1.55) / 0.4);
+          const pOut = easeOutCubic((nowT - 2.15) / 0.4);
+          dropCountTxt.setAttribute("opacity", ((0.22 + 0.78 * pDrop) * (0.25 + 0.75 * fadeOut)).toFixed(3));
+          passCountTxt.setAttribute("opacity", ((0.28 + 0.72 * pOut) * (0.25 + 0.75 * fadeOut)).toFixed(3));
+
+          barEl.style.width = `${((nowT / CYCLE) * 100).toFixed(1)}%`;
+          if (hoveredIdx < 0) {
+            if (nowT < 1.50) {
+              statusEl.innerHTML = "<strong>01 / 生长</strong> · 38 条候选涌向门控";
+            } else if (nowT < 2.50) {
+              statusEl.innerHTML = '<strong>02 / 截停</strong> · <span class="em">拦下 24</span> · 放行 14';
+            } else if (nowT < 7.35) {
+              statusEl.innerHTML = "<strong>03 / 静置</strong> · 定格读数态（4.9s）";
+            } else {
+              statusEl.innerHTML = "<strong>04 / 重置</strong> · 淡回底稿";
+            }
+          }
+        }
+
+        renderPhase(0);
+        replayBtn.addEventListener("click", () => {
+          hoveredIdx = -1;
+          t = 0;
+          renderPhase(0);
+        });
+
+        const loopItem = {
+          el: document.getElementById("proto-1"),
+          visible: false,
+          started: false,
+          onEnter() { t = 0; },
+          tick(dt) {
+            if (hoveredIdx >= 0) return;
+            t = (t + dt) % CYCLE;
+            renderPhase(t);
+          }
+        };
+        plateLoops.push(loopItem);
+        io.observe(loopItem.el);
+      })();
+
+      /* ================================================================
+         SPECIMEN 02 · 爆炸分层图（机械拆解：合拢 → 拉开 → 静置 4.8s → 合拢）
+         ================================================================ */
+      (function initSpecimen2() {
+        const svg = document.getElementById("p2-svg");
+        const statusEl = document.getElementById("p2-status");
+        const barEl = document.getElementById("p2-bar");
+        const replayBtn = document.getElementById("p2-replay");
+
+        const defs = el("defs", {}, svg);
+        const pat = el("pattern", { id: "p2-dots", width: 12, height: 12, patternUnits: "userSpaceOnUse" }, defs);
+        el("circle", { cx: 2, cy: 2, r: 0.75, fill: "rgba(10,10,10,0.22)" }, pat);
+
+        const CX = 250, COS = 0.88, SIN = 0.31, U = 126, V = 66;
+        function iso(u, v, z) {
+          return [+(CX + (u - v) * COS).toFixed(2), +(z + (u + v) * SIN).toFixed(2)];
+        }
+        function polyPts(u0, u1, v0, v1, z) {
+          return [iso(u0, v0, z), iso(u1, v0, z), iso(u1, v1, z), iso(u0, v1, z)].map((p) => p.join(",")).join(" ");
+        }
+        function diamondPts(p, d) {
+          const dy = d * 0.72;
+          return `${p[0]},${(p[1] - dy).toFixed(2)} ${(p[0] + d).toFixed(2)},${p[1]} ${p[0]},${(p[1] + dy).toFixed(2)} ${(p[0] - d).toFixed(2)},${p[1]}`;
+        }
+
+        const layers = [
+          {
+            id: "L1", zCompact: 180, zExploded: 242,
+            title: "L1 · Core Kernel", sub: "稳定底层底座 · 3 枚固定耦合锚点",
+            fill: "rgba(10,10,10,0.035)", stroke: INK, sw: 1.15
+          },
+          {
+            id: "L2", zCompact: 162, zExploded: 162,
+            title: "L2 · Adapter Layer", sub: "中间隔离平面 · 3 个独立槽位",
+            fill: "#ffffff", stroke: "rgba(10,10,10,0.88)", sw: 0.95
+          },
+          {
+            id: "L3", zCompact: 144, zExploded: 82,
+            title: "L3 · Config Layer", sub: "顶层平行域 · 轻量化边界",
+            fill: "rgba(255,255,255,0.96)", stroke: INK_62, sw: 0.85
+          }
+        ];
+
+        const anchors = [
+          { u: -74, v: 18, label: "Pin α", dx: 0, dy: 13, anchor: "middle" },
+          { u: 6, v: -18, label: "Pin β", dx: 10, dy: 3, anchor: "start" },
+          { u: 76, v: 20, label: "Pin γ", dx: 0, dy: 13, anchor: "middle" }
+        ];
+
+        const gBackPins = el("g", { "pointer-events": "none" }, svg);
+        const gLayers = el("g", {}, svg);
+        const gFrontPins = el("g", { "pointer-events": "none" }, svg);
+        const gCallouts = el("g", { "pointer-events": "none" }, svg);
+
+        // Vertical pins
+        const pinRefs = anchors.map((a) => {
+          const line = el("line", {
+            stroke: INK_42, "stroke-width": 0.85, "stroke-dasharray": "2.5 3", opacity: 0
+          }, gFrontPins);
+          const lbl = textEl(a.label, {
+            "font-family": MONO, "font-size": 10, fill: INK_42,
+            "text-anchor": a.anchor, opacity: 0
+          }, gFrontPins);
+          return { a, line, lbl };
+        });
+
+        // Build each layer DOM once, update points cleanly on explode progress p
+        let hoveredLayer = -1;
+        const layerRefs = layers.map((L, idx) => {
+          const g = el("g", { style: "cursor:pointer" }, gLayers);
+          const base = el("polygon", { fill: L.fill, stroke: L.stroke, "stroke-width": L.sw }, g);
+          const dotOverlay = idx === 0 ? el("polygon", { fill: "url(#p2-dots)", stroke: "none" }, g) : null;
+          const rim = idx === 0 ? el("polyline", { fill: "none", stroke: INK, "stroke-width": 2.1, "stroke-linejoin": "miter" }, g) : null;
+
+          // Internal geometry per layer
+          const extras = [];
+          if (idx === 0) {
+            anchors.forEach((a) => {
+              extras.push({ type: "diamond", a, el: el("polygon", { fill: ACCENT, stroke: "#ffffff", "stroke-width": 0.8 }, g) });
+            });
+          } else if (idx === 1) {
+            [-42, 42].forEach((uCut) => {
+              extras.push({ type: "cutU", u: uCut, el: el("line", { stroke: INK_42, "stroke-width": 0.75, "stroke-dasharray": "3 3" }, g) });
+            });
+            anchors.forEach((a) => {
+              extras.push({ type: "ring", a, el: el("circle", { r: 3.4, fill: "#ffffff", stroke: INK, "stroke-width": 1 }, g) });
+            });
+          } else {
+            extras.push({ type: "cutU", u: 0, el: el("line", { stroke: INK_42, "stroke-width": 0.8, "stroke-dasharray": "3 3" }, g) });
+            anchors.forEach((a) => {
+              extras.push({ type: "dot", a, el: el("circle", { r: 2.2, fill: INK }, g) });
+            });
+          }
+
+          // Right callout line & labels
+          const cg = el("g", { opacity: 0 }, gCallouts);
+          const lead = el("polyline", { fill: "none", stroke: INK_42, "stroke-width": 0.75 }, cg);
+          const dotLead = el("circle", { r: 2, fill: idx === 0 ? ACCENT : INK }, cg);
+          const tTitle = textEl(L.title, { x: 526, "font-family": MONO, "font-size": 12, "font-weight": 500, fill: INK }, cg);
+          const tSub = textEl(L.sub, { x: 526, "font-family": SANS, "font-size": 11.5, fill: INK_62 }, cg);
+
+          g.addEventListener("mouseenter", () => {
+            hoveredLayer = idx;
+            renderExplode(1);
+            layerRefs.forEach((r, j) => {
+              const on = j === idx;
+              r.g.style.opacity = on ? "1" : "0.28";
+              r.cg.setAttribute("opacity", on ? "1" : "0.25");
+            });
+            statusEl.innerHTML = `<strong>Inspect</strong> · <span class="em">${L.id}</span> 已锁定展开态`;
+          });
+          g.addEventListener("mouseleave", () => {
+            hoveredLayer = -1;
+            layerRefs.forEach((r) => { r.g.style.opacity = "1"; });
+          });
+
+          return { L, idx, g, base, dotOverlay, rim, extras, cg, lead, dotLead, tTitle, tSub };
+        });
+
+        function renderExplode(p) {
+          const zs = layers.map((L) => L.zCompact + (L.zExploded - L.zCompact) * p);
+
+          layerRefs.forEach((ref, idx) => {
+            const z = zs[idx];
+            const pts = polyPts(-U, U, -V, V, z);
+            ref.base.setAttribute("points", pts);
+            if (ref.dotOverlay) ref.dotOverlay.setAttribute("points", pts);
+            if (ref.rim) {
+              const p1 = iso(-U, V, z), p2 = iso(U, V, z), p3 = iso(U, -V, z);
+              ref.rim.setAttribute("points", `${p1[0]},${p1[1]} ${p2[0]},${p2[1]} ${p3[0]},${p3[1]}`);
+            }
+
+            ref.extras.forEach((ex) => {
+              if (ex.type === "diamond") {
+                ex.el.setAttribute("points", diamondPts(iso(ex.a.u, ex.a.v, z), 5.6));
+              } else if (ex.type === "cutU") {
+                const a1 = iso(ex.u, -V, z), a2 = iso(ex.u, V, z);
+                ex.el.setAttribute("x1", a1[0]); ex.el.setAttribute("y1", a1[1]);
+                ex.el.setAttribute("x2", a2[0]); ex.el.setAttribute("y2", a2[1]);
+              } else if (ex.type === "ring" || ex.type === "dot") {
+                const pt = iso(ex.a.u, ex.a.v, z);
+                ex.el.setAttribute("cx", pt[0]); ex.el.setAttribute("cy", pt[1]);
+              }
+            });
+
+            // Right callout tracks right vertex of layer cleanly
+            const rv = iso(U, -V, z);
+            const targetY = ref.L.zExploded - 8;
+            const curY = rv[1] + (targetY - rv[1]) * p;
+            ref.lead.setAttribute("points", `${rv[0]},${rv[1]} 472,${rv[1]} 516,${curY.toFixed(1)}`);
+            ref.dotLead.setAttribute("cx", rv[0]);
+            ref.dotLead.setAttribute("cy", rv[1]);
+            ref.tTitle.setAttribute("y", (curY - 2).toFixed(1));
+            ref.tSub.setAttribute("y", (curY + 14).toFixed(1));
+
+            if (hoveredLayer < 0) {
+              const labelOp = clamp01((p - 0.35) / 0.55);
+              ref.cg.setAttribute("opacity", labelOp.toFixed(3));
+            }
+          });
+
+          // Update pins strictly between L3 (zs[2]) and L1 (zs[0])
+          const pinOp = clamp01((p - 0.14) / 0.55);
+          pinRefs.forEach((pr) => {
+            const topP = iso(pr.a.u, pr.a.v, zs[2]);
+            const botP = iso(pr.a.u, pr.a.v, zs[0]);
+            pr.line.setAttribute("x1", topP[0]); pr.line.setAttribute("y1", topP[1]);
+            pr.line.setAttribute("x2", botP[0]); pr.line.setAttribute("y2", botP[1]);
+            pr.line.setAttribute("opacity", pinOp.toFixed(3));
+
+            pr.lbl.setAttribute("x", (botP[0] + pr.a.dx).toFixed(1));
+            pr.lbl.setAttribute("y", (botP[1] + pr.a.dy).toFixed(1));
+            pr.lbl.setAttribute("opacity", clamp01((p - 0.55) / 0.4).toFixed(3));
+          });
+        }
+
+        // Timeline: 9.6s total
+        // 0.0 - 1.5 : Compact stack resting (1.5s)
+        // 1.5 - 2.9 : Smooth mechanical explode (1.4s)
+        // 2.9 - 7.7 : Exploded resting print state (4.8s COMPLETELY STILL)
+        // 7.7 - 9.1 : Smooth mechanical collapse (1.4s)
+        // 9.1 - 9.6 : Brief settle (0.5s)
+        const CYCLE = 9.6;
+        let t = 0;
+
+        function updateTimeline(nowT) {
+          let p = 0;
+          if (nowT < 1.5) {
+            p = 0;
+            if (hoveredLayer < 0) statusEl.innerHTML = "<strong>Compact</strong> · 叠合整体态";
+          } else if (nowT < 2.9) {
+            p = easeOutQuint((nowT - 1.5) / 1.4);
+            if (hoveredLayer < 0) statusEl.innerHTML = '<strong>Exploding</strong> · <span class="em">纵向拆解</span>露出针脚';
+          } else if (nowT < 7.7) {
+            p = 1;
+            if (hoveredLayer < 0) statusEl.innerHTML = "<strong>Exploded</strong> · 展开静置（4.8s）";
+          } else if (nowT < 9.1) {
+            p = 1 - easeInOutQuart((nowT - 7.7) / 1.4);
+            if (hoveredLayer < 0) statusEl.innerHTML = "<strong>Collapsing</strong> · 平稳合拢";
+          } else {
+            p = 0;
+            if (hoveredLayer < 0) statusEl.innerHTML = "<strong>Compact</strong> · 叠合整体态";
+          }
+          renderExplode(p);
+          barEl.style.width = `${((nowT / CYCLE) * 100).toFixed(1)}%`;
+        }
+
+        updateTimeline(0);
+        replayBtn.addEventListener("click", () => {
+          hoveredLayer = -1;
+          layerRefs.forEach((r) => { r.g.style.opacity = "1"; });
+          t = 1.2;
+          updateTimeline(t);
+        });
+
+        const loopItem = {
+          el: document.getElementById("proto-2"),
+          visible: false,
+          started: false,
+          onEnter() { t = 0.8; },
+          tick(dt) {
+            if (hoveredLayer >= 0) return;
+            t = (t + dt) % CYCLE;
+            updateTimeline(t);
+          }
+        };
+        plateLoops.push(loopItem);
+        io.observe(loopItem.el);
+      })();
+
+      /* ================================================================
+         SPECIMEN 03 · 置信带（蒙特卡洛实时采样：边界纹丝不动，细线证明收敛）
+         ================================================================ */
+      (function initSpecimen3() {
+        const svg = document.getElementById("p3-svg");
+        const statusEl = document.getElementById("p3-status");
+        const barEl = document.getElementById("p3-bar");
+        const replayBtn = document.getElementById("p3-replay");
+
+        const X0 = 56, X1 = 682, Y0 = 28, Y1 = 250;
+        const DAYS = 30;
+        const xOf = (i) => X0 + (i / (DAYS - 1)) * (X1 - X0);
+        const yOf = (v) => Y1 - ((v - 25) / 80) * (Y1 - Y0); // 25% .. 105%
+
+        // Deterministic baseline series (STATIC — never wobbles)
+        function mulberry32(seed) {
+          let a = seed >>> 0;
+          return function () {
+            a |= 0; a = (a + 0x6d2b79f5) | 0;
+            let t = Math.imul(a ^ (a >>> 15), 1 | a);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+        const rngInit = mulberry32(2026063);
+        const data = [];
+        for (let i = 0; i < DAYS; i++) {
+          const aMean = +(77.5 + Math.sin(i * 0.72) * 4.5 + (rngInit() - 0.5) * 6).toFixed(1);
+          const aSpan = +(18.5 + Math.cos(i * 0.55) * 3.8 + rngInit() * 3.0).toFixed(1);
+          const bMean = +(95.8 + Math.sin(i * 0.35) * 0.8 + (rngInit() - 0.5) * 0.7).toFixed(1);
+          const bSpan = +(1.8 + rngInit() * 0.6).toFixed(1);
+          data.push({
+            day: i + 1,
+            aMean, aLo: +(aMean - aSpan).toFixed(1), aHi: +(Math.min(100, aMean + aSpan)).toFixed(1),
+            bMean, bLo: +(bMean - bSpan).toFixed(1), bHi: +(Math.min(100, bMean + bSpan)).toFixed(1)
+          });
+        }
+
+        function smoothPath(pts) {
+          if (!pts.length) return "";
+          let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+          for (let i = 0; i < pts.length - 1; i++) {
+            const p0 = pts[Math.max(0, i - 1)];
+            const p1 = pts[i];
+            const p2 = pts[i + 1];
+            const p3 = pts[Math.min(pts.length - 1, i + 2)];
+            const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+            const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+            const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+            const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+            d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+          }
+          return d;
+        }
+
+        // Axes & ticks
+        textEl("Value (%)", { x: X0, y: 15, "font-family": MONO, "font-size": 10.5, fill: INK_42 }, svg);
+        [25, 50, 75, 100].forEach((v) => {
+          const y = yOf(v);
+          el("line", { x1: X0, y1: y, x2: X1, y2: y, stroke: INK_14, "stroke-width": 0.75 }, svg);
+          textEl(v + "%", { x: X0 - 10, y: y + 3.5, "text-anchor": "end", "font-family": MONO, "font-size": 10.5, fill: INK_42 }, svg);
+        });
+        [1, 10, 20, 30].forEach((d) => {
+          const x = xOf(d - 1);
+          el("line", { x1: x, y1: Y1, x2: x, y2: Y1 + 5, stroke: INK_42, "stroke-width": 0.8 }, svg);
+          textEl("Day " + d, { x, y: Y1 + 19, "text-anchor": "middle", "font-family": MONO, "font-size": 10.5, fill: INK_42 }, svg);
+        });
+
+        // Static Condition A band (wide gray)
+        const aTop = data.map((d, i) => [xOf(i), yOf(d.aHi)]);
+        const aBot = data.map((d, i) => [xOf(i), yOf(d.aLo)]);
+        const aMid = data.map((d, i) => [xOf(i), yOf(d.aMean)]);
+        const aPoly = aTop.concat(aBot.slice().reverse()).map((p) => p.map((n) => n.toFixed(1)).join(",")).join(" ");
+        el("polygon", { points: aPoly, fill: "rgba(10,10,10,0.065)" }, svg);
+        el("path", { d: smoothPath(aTop), fill: "none", stroke: "rgba(10,10,10,0.22)", "stroke-width": 0.75, "stroke-dasharray": "2 3" }, svg);
+        el("path", { d: smoothPath(aBot), fill: "none", stroke: "rgba(10,10,10,0.22)", "stroke-width": 0.75, "stroke-dasharray": "2 3" }, svg);
+
+        // Static Condition B band (tight terracotta)
+        const bTop = data.map((d, i) => [xOf(i), yOf(d.bHi)]);
+        const bBot = data.map((d, i) => [xOf(i), yOf(d.bLo)]);
+        const bMid = data.map((d, i) => [xOf(i), yOf(d.bMean)]);
+        const bPoly = bTop.concat(bBot.slice().reverse()).map((p) => p.map((n) => n.toFixed(1)).join(",")).join(" ");
+        el("polygon", { points: bPoly, fill: "rgba(194,83,42,0.14)" }, svg);
+
+        // Monte Carlo live sampling trails layer (sits between bands and static mean lines)
+        const gTrails = el("g", { "pointer-events": "none" }, svg);
+
+        // Static mean lines (always calm & legible on top)
+        el("path", { d: smoothPath(aMid), fill: "none", stroke: "rgba(10,10,10,0.34)", "stroke-width": 1.0, "stroke-dasharray": "4 3" }, svg);
+        el("path", { d: smoothPath(bMid), fill: "none", stroke: INK, "stroke-width": 1.35 }, svg);
+
+        // Right direct labels
+        const lastB = yOf(data[DAYS - 1].bMean);
+        const lastA = yOf(data[DAYS - 1].aMean);
+        textEl("Condition B", { x: X1 + 14, y: lastB - 2, "font-family": MONO, "font-size": 11.5, "font-weight": 500, fill: INK }, svg);
+        textEl("96% ±2%", { x: X1 + 14, y: lastB + 13, "font-family": MONO, "font-size": 11, fill: ACCENT }, svg);
+        textEl("Condition A", { x: X1 + 14, y: lastA - 2, "font-family": MONO, "font-size": 11.5, fill: INK_62 }, svg);
+        textEl("78% ±22%", { x: X1 + 14, y: lastA + 13, "font-family": MONO, "font-size": 11, fill: INK_42 }, svg);
+
+        // Hover cursor elements
+        const cursorLine = el("line", { y1: Y0, y2: Y1, stroke: INK, "stroke-width": 0.75, "stroke-dasharray": "2 2", visibility: "hidden" }, svg);
+        const dotA = el("circle", { r: 3.2, fill: "#ffffff", stroke: INK, "stroke-width": 1.2, visibility: "hidden" }, svg);
+        const dotB = el("circle", { r: 3.2, fill: ACCENT, stroke: "#ffffff", "stroke-width": 1, visibility: "hidden" }, svg);
+        const hitRect = el("rect", { x: X0, y: Y0, width: X1 - X0, height: Y1 - Y0, fill: "transparent", style: "cursor:crosshair" }, svg);
+
+        // Monte Carlo engine
+        const MAX_TRAILS = 5;
+        const INTERVAL = 1.45; // new sample every 1.45s
+        const DRAW_DUR = 0.78;
+        const rngSample = mulberry32(99173);
+        let sampleCount = 0;
+        let trails = []; // each: { pathA, lenA, pathB, lenB, age }
+        let elapsed = INTERVAL; // trigger sample #1 quickly on enter
+        let hovering = false;
+
+        function randNorm() {
+          // Box-Muller clamped to [-1, 1]
+          const u1 = Math.max(1e-6, rngSample());
+          const u2 = rngSample();
+          const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+          return Math.max(-0.96, Math.min(0.96, z * 0.48));
+        }
+
+        function spawnSample() {
+          sampleCount++;
+          // Generate temporally correlated random walk inside [aLo, aHi] and [bLo, bHi]
+          const ptsA = [];
+          const ptsB = [];
+          let driftA = randNorm() * 0.6;
+          let driftB = randNorm() * 0.5;
+          for (let i = 0; i < DAYS; i++) {
+            const d = data[i];
+            driftA = Math.max(-0.95, Math.min(0.95, driftA * 0.58 + randNorm() * 0.78));
+            driftB = Math.max(-0.92, Math.min(0.92, driftB * 0.55 + randNorm() * 0.7));
+            const halfA = (d.aHi - d.aLo) * 0.5;
+            const midA = (d.aHi + d.aLo) * 0.5;
+            const halfB = (d.bHi - d.bLo) * 0.5;
+            const midB = (d.bHi + d.bLo) * 0.5;
+            ptsA.push([xOf(i), yOf(midA + driftA * halfA)]);
+            ptsB.push([xOf(i), yOf(midB + driftB * halfB)]);
+          }
+
+          const pathA = el("path", {
+            d: smoothPath(ptsA), fill: "none",
+            stroke: INK, "stroke-width": 0.95, "stroke-opacity": 0.58
+          }, gTrails);
+          const pathB = el("path", {
+            d: smoothPath(ptsB), fill: "none",
+            stroke: ACCENT, "stroke-width": 1.05, "stroke-opacity": 0.72
+          }, gTrails);
+
+          const lenA = pathA.getTotalLength();
+          const lenB = pathB.getTotalLength();
+          pathA.setAttribute("stroke-dasharray", `${lenA.toFixed(1)} ${lenA.toFixed(1)}`);
+          pathA.setAttribute("stroke-dashoffset", lenA.toFixed(1));
+          pathB.setAttribute("stroke-dasharray", `${lenB.toFixed(1)} ${lenB.toFixed(1)}`);
+          pathB.setAttribute("stroke-dashoffset", lenB.toFixed(1));
+
+          trails.unshift({ pathA, lenA, pathB, lenB, age: 0 });
+          while (trails.length > MAX_TRAILS) {
+            const old = trails.pop();
+            old.pathA.remove();
+            old.pathB.remove();
+          }
+
+          if (!hovering) {
+            statusEl.innerHTML = `<strong>Sample</strong> · #${String(sampleCount).padStart(2, "0")} <span class="em">（保留 5 阶残影）</span>`;
+          }
+        }
+
+        function updateTrails(dt) {
+          const opacityStepsA = [0.55, 0.28, 0.14, 0.07, 0.03];
+          const opacityStepsB = [0.72, 0.36, 0.18, 0.09, 0.04];
+
+          trails.forEach((tr, idx) => {
+            tr.age += dt;
+            const p = easeOutCubic(tr.age / DRAW_DUR);
+            tr.pathA.setAttribute("stroke-dashoffset", (tr.lenA * (1 - p)).toFixed(1));
+            tr.pathB.setAttribute("stroke-dashoffset", (tr.lenB * (1 - p)).toFixed(1));
+            const dim = hovering ? 0.35 : 1;
+            tr.pathA.setAttribute("stroke-opacity", ((opacityStepsA[idx] || 0.03) * dim).toFixed(3));
+            tr.pathB.setAttribute("stroke-opacity", ((opacityStepsB[idx] || 0.04) * dim).toFixed(3));
+          });
+        }
+
+        hitRect.addEventListener("mousemove", (evt) => {
+          hovering = true;
+          const rect = svg.getBoundingClientRect();
+          const sx = ((evt.clientX - rect.left) / rect.width) * 820;
+          const idx = Math.max(0, Math.min(DAYS - 1, Math.round(((sx - X0) / (X1 - X0)) * (DAYS - 1))));
+          const d = data[idx];
+          const cx = xOf(idx);
+          cursorLine.setAttribute("x1", cx); cursorLine.setAttribute("x2", cx);
+          cursorLine.setAttribute("visibility", "visible");
+          dotA.setAttribute("cx", cx); dotA.setAttribute("cy", yOf(d.aMean)); dotA.setAttribute("visibility", "visible");
+          dotB.setAttribute("cx", cx); dotB.setAttribute("cy", yOf(d.bMean)); dotB.setAttribute("visibility", "visible");
+          statusEl.innerHTML = `<strong>Day ${d.day}</strong> · B <span class="em">${d.bLo}–${d.bHi}%</span> · A ${d.aLo}–${d.aHi}%`;
+          updateTrails(0);
+        });
+        hitRect.addEventListener("mouseleave", () => {
+          hovering = false;
+          cursorLine.setAttribute("visibility", "hidden");
+          dotA.setAttribute("visibility", "hidden");
+          dotB.setAttribute("visibility", "hidden");
+          statusEl.innerHTML = `<strong>Sample</strong> · #${String(sampleCount).padStart(2, "0")} <span class="em">（保留 5 阶残影）</span>`;
+          updateTrails(0);
+        });
+
+        replayBtn.addEventListener("click", () => {
+          trails.forEach((tr) => { tr.pathA.remove(); tr.pathB.remove(); });
+          trails = [];
+          sampleCount = 0;
+          elapsed = INTERVAL;
+        });
+
+        const loopItem = {
+          el: document.getElementById("proto-3"),
+          visible: false,
+          started: false,
+          onEnter() { elapsed = INTERVAL; },
+          tick(dt) {
+            if (!hovering) {
+              elapsed += dt;
+              if (elapsed >= INTERVAL) {
+                elapsed = 0;
+                spawnSample();
+              }
+              barEl.style.width = `${((elapsed / INTERVAL) * 100).toFixed(1)}%`;
+            }
+            updateTrails(dt);
+          }
+        };
+        plateLoops.push(loopItem);
+        io.observe(loopItem.el);
+      })();
+    })();
+  </script>
+</body>
+</html>

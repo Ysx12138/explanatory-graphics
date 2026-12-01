@@ -68,6 +68,8 @@ explanatory-graphics/
 ├── README.md / README.zh-CN.md # Documentation
 ├── LICENSE                     # MIT
 ├── assets/                     # Preview screenshots
+├── examples/
+│   └── motion-prototype.html   # 3-specimen interactive motion pacing demo
 ├── references/
 │   ├── aesthetic-rules.md      # Neo-Swiss & Tufte Data-Ink rules
 │   └── taxonomy-23.md          # Full 23-form selection & encoding matrix

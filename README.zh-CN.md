@@ -45,7 +45,7 @@ git clone https://github.com/Ysx12138/explanatory-graphics.git <your-repo>/.agen
 
 ## 本地预览 23 图索引手册
 
-无需任何前端构建工具，启动静态服务后在浏览器打开 `index.html`：
+无需任何前端构建工具，启动静态服务后在浏览器打开 `index.html`（另附 [examples/motion-prototype.html](./examples/motion-prototype.html) 为 3 图叙事动效节奏独立示例）：
 
 ```bash
 python3 -m http.server 8766 --directory templates

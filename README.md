@@ -14,6 +14,9 @@ Most AI-generated diagrams fall into the same trap: rounded SaaS cards, 4 hollow
 - **Zero fake UI chrome**, zero pill badges, zero card-in-card nesting, zero status red/green.
 - **Monochrome Swiss typography + one ink accent** (`#0a0a0a` on `#ffffff` + `#c2532a` terracotta).
 - **23 ready-to-adapt abstract SVG templates** across 6 foundational relation types — completely stripped of domain jargon so you can plug in your own data directly.
+- **Ambient Semantic Motion**: subtle, clockwork-quiet motion (`6s–12s` periods, off-screen paused via `IntersectionObserver`, `prefers-reduced-motion` compliant, and toggleable via the topbar `Motion: Ambient / Static` switch) where every moving particle, scanhead, or probe directly embodies the diagram's quantitative claim.
+
+![Cross-Section Depth Probe & Matrix Ambient Scan](./assets/preview-motion.png)
 
 ![State Transition Arc Diagram Preview](./assets/preview-state.png)
 

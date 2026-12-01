@@ -1,4 +1,4 @@
-/* Neo-Swiss & Tufte Data-Ink Design Tokens and 12-Column Grid */
+/* Neo-Swiss & Tufte Data-Ink Design Tokens, Grid, and Ambient Motion */
 :root {
       --ink: #0a0a0a;
       --ink-2: rgba(10, 10, 10, 0.62);
@@ -352,4 +352,92 @@
     @media print {
       .top { position: static; }
       .plate { break-inside: avoid; }
+    }
+
+    /* ======================================================================
+       Ambient Semantic Motion (Data-Ink compliant, ultra-low amplitude)
+       ====================================================================== */
+    @keyframes egAmbientFlow {
+      from { stroke-dashoffset: 48; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes egAmbientFlowRev {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: 48; }
+    }
+    @keyframes egAmbientPulse {
+      0%, 100% { opacity: 0.38; transform: scale(1); }
+      50% { opacity: 0.92; transform: scale(1.12); }
+    }
+    @keyframes egAmbientBreathe {
+      0%, 100% { opacity: 0.28; }
+      50% { opacity: 0.78; }
+    }
+    @keyframes egAmbientOrbitCw {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes egAmbientOrbitCcw {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    .top-right {
+      display: flex;
+      align-items: baseline;
+      gap: 18px;
+    }
+    .motion-toggle {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--hair);
+      padding: 0 0 2px;
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.03em;
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: color 0.18s, border-color 0.18s;
+    }
+    .motion-toggle:hover {
+      color: var(--ink);
+      border-bottom-color: var(--ink);
+    }
+    .motion-toggle:focus:not(:focus-visible) {
+      outline: none;
+    }
+    .motion-toggle:focus-visible {
+      outline: 1px solid var(--accent);
+      outline-offset: 4px;
+    }
+    .motion-toggle[aria-pressed="true"] {
+      color: var(--ink);
+      border-bottom-color: var(--accent);
+    }
+    .motion-toggle i {
+      font-style: normal;
+      color: var(--accent);
+      margin: 0 4px 0 0;
+    }
+    .motion-toggle[aria-pressed="false"] i {
+      color: var(--ink-3);
+    }
+    html.motion-off svg *,
+    html.motion-off svg *::before,
+    html.motion-off svg *::after {
+      animation-play-state: paused !important;
+    }
+    html.motion-off .eg-ambient-only {
+      opacity: 0 !important;
+      transition: opacity 0.25s ease;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      svg * {
+        animation: none !important;
+        transition: none !important;
+      }
+      .eg-ambient-only {
+        display: none !important;
+      }
     }

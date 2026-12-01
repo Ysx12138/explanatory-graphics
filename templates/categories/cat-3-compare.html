@@ -125,6 +125,25 @@
       cursor: pointer;
       transition: opacity 0.18s ease;
     }
+    @keyframes cat3-waffle-breathe {
+      0%, 100% { opacity: 0.22; }
+      50% { opacity: 0; }
+    }
+    #cat-3 .cat3-ambient-dot {
+      animation: cat3-waffle-breathe 6.5s ease-in-out infinite;
+    }
+    html.motion-off #cat-3 .eg-ambient-only {
+      opacity: 0 !important;
+      transition: opacity 0.25s ease;
+    }
+    html.motion-off #cat-3 .eg-ambient-only * {
+      animation-play-state: paused !important;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #cat-3 .eg-ambient-only {
+        display: none !important;
+      }
+    }
     @media (max-width: 960px) {
       #cat-3 .cat-idx,
       #cat-3 .cat-title,
@@ -235,6 +254,66 @@
           node.textContent = String(text);
         }
         return node;
+      }
+
+      function bindAmbientMotion(svgEl, stepFn) {
+        if (!svgEl || typeof stepFn !== "function") return;
+        var bound = false;
+
+        function tryBindGlobal() {
+          if (bound) return true;
+          if (window.__EG_MOTION__ && typeof window.__EG_MOTION__.observe === "function") {
+            bound = true;
+            window.__EG_MOTION__.observe(svgEl, stepFn);
+            return true;
+          }
+          return false;
+        }
+
+        if (tryBindGlobal()) return;
+
+        function startFallback() {
+          if (tryBindGlobal() || bound) return;
+          bound = true;
+          var html = document.documentElement;
+          var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+          var rafId = null;
+
+          function canRun() {
+            return !html.classList.contains("motion-off") && !(mq && mq.matches) && !document.hidden;
+          }
+
+          function tick(now) {
+            rafId = null;
+            if (!canRun()) return;
+            stepFn(now * 0.001);
+            rafId = requestAnimationFrame(tick);
+          }
+
+          function sync() {
+            if (canRun()) {
+              if (rafId === null) rafId = requestAnimationFrame(tick);
+            } else if (rafId !== null) {
+              cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+          }
+
+          if (typeof MutationObserver !== "undefined") {
+            new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ["class"] });
+          }
+          if (mq && mq.addEventListener) {
+            mq.addEventListener("change", sync);
+          }
+          document.addEventListener("visibilitychange", sync);
+          sync();
+        }
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", startFallback, { once: true });
+        } else {
+          startFallback();
+        }
       }
 
       /* =========================================================
@@ -434,6 +513,76 @@
           x: 410, y: 280, "text-anchor": "middle",
           "font-size": 10.5, fill: INK_3
         }, "注：百分比按 0–100% 映射，反向指标与离散计数按独立量纲对齐斜率方向"));
+
+        // Ambient semantic motion: directional guide particles along 5 slopes
+        var ambient = el("g", { class: "eg-ambient-only", "pointer-events": "none" });
+        var particles = metrics.map(function (m, idx) {
+          var col = m.accent ? ACCENT : INK;
+          var tail = el("line", {
+            x1: xL, y1: m.yL, x2: xL, y2: m.yL,
+            stroke: col, "stroke-width": m.accent ? 1.5 : 1.05,
+            "stroke-linecap": "round", opacity: 0
+          });
+          var dot = el("circle", {
+            cx: xL, cy: m.yL, r: m.accent ? 2.6 : 2.1,
+            fill: col, opacity: 0
+          });
+          ambient.appendChild(tail);
+          ambient.appendChild(dot);
+          return { m: m, tail: tail, dot: dot, phase: idx * 0.42 };
+        });
+        svg.appendChild(ambient);
+
+        bindAmbientMotion(svg, function (t) {
+          var moveDur = 7.0;
+          var pauseDur = 0.5;
+          var period = moveDur + pauseDur;
+          var spanX = xR - xL;
+
+          for (var i = 0; i < particles.length; i++) {
+            var p = particles[i];
+            var localT = ((t + p.phase) % period + period) % period;
+            var spanY = p.m.yR - p.m.yL;
+            var baseDotOp = p.m.accent ? 0.92 : 0.76;
+            var baseTailOp = p.m.accent ? 0.30 : 0.18;
+
+            if (localT < moveDur) {
+              var u = localT / moveDur;
+              var fadeIn = u < 0.06 ? u / 0.06 : 1;
+              var uTail = Math.max(0, u - 0.055);
+              var px = xL + spanX * u;
+              var py = p.m.yL + spanY * u;
+              var tx = xL + spanX * uTail;
+              var ty = p.m.yL + spanY * uTail;
+
+              p.dot.setAttribute("cx", px.toFixed(2));
+              p.dot.setAttribute("cy", py.toFixed(2));
+              p.dot.setAttribute("opacity", (baseDotOp * fadeIn).toFixed(3));
+
+              p.tail.setAttribute("x1", tx.toFixed(2));
+              p.tail.setAttribute("y1", ty.toFixed(2));
+              p.tail.setAttribute("x2", px.toFixed(2));
+              p.tail.setAttribute("y2", py.toFixed(2));
+              p.tail.setAttribute("opacity", (baseTailOp * fadeIn).toFixed(3));
+            } else {
+              var pauseU = (localT - moveDur) / pauseDur;
+              var fadeOut = 1 - pauseU;
+              var uTailEnd = 1 - 0.055 * fadeOut;
+              var txEnd = xL + spanX * uTailEnd;
+              var tyEnd = p.m.yL + spanY * uTailEnd;
+
+              p.dot.setAttribute("cx", xR);
+              p.dot.setAttribute("cy", p.m.yR);
+              p.dot.setAttribute("opacity", (baseDotOp * fadeOut).toFixed(3));
+
+              p.tail.setAttribute("x1", txEnd.toFixed(2));
+              p.tail.setAttribute("y1", tyEnd.toFixed(2));
+              p.tail.setAttribute("x2", xR);
+              p.tail.setAttribute("y2", p.m.yR);
+              p.tail.setAttribute("opacity", (baseTailOp * fadeOut).toFixed(3));
+            }
+          }
+        });
       })();
 
       /* =========================================================
@@ -621,6 +770,88 @@
           x: x0, y: 248, "text-anchor": "start",
           "font-size": 10.5, fill: INK_3
         }, "刻度：0–100% 统一标尺下的两组对照分值与百分点跨度（每组样本 n = 100）"));
+
+        // Ambient semantic motion: proportional span extension + arrival +Δ pulse
+        var ambient = el("g", { class: "eg-ambient-only", "pointer-events": "none" });
+        var maxSpan = 62;
+        var beams = cases.map(function (t, idx) {
+          var y = ys[idx];
+          var x1 = px(t.low);
+          var x2 = px(t.high);
+          var beam = el("line", {
+            x1: x1, y1: y, x2: x1, y2: y,
+            stroke: ACCENT, "stroke-width": 2.4,
+            "stroke-linecap": "round", opacity: 0
+          });
+          var head = el("circle", {
+            cx: x1, cy: y, r: 2.2,
+            fill: ACCENT, opacity: 0
+          });
+          var spanGlow = el("text", {
+            x: 744, y: y + 4, "text-anchor": "start",
+            "font-family": MONO, "font-size": 12, "font-weight": 500,
+            fill: ACCENT, opacity: 0
+          }, t.span);
+          var spanRule = el("line", {
+            x1: 744, y1: y + 8.5, x2: 780, y2: y + 8.5,
+            stroke: ACCENT, "stroke-width": 0.9, opacity: 0
+          });
+          ambient.appendChild(beam);
+          ambient.appendChild(head);
+          ambient.appendChild(spanGlow);
+          ambient.appendChild(spanRule);
+          return {
+            x1: x1, x2: x2,
+            spanVal: t.high - t.low,
+            accent: t.accent,
+            beam: beam, head: head, spanGlow: spanGlow, spanRule: spanRule
+          };
+        });
+        svg.appendChild(ambient);
+
+        bindAmbientMotion(svg, function (t) {
+          var maxTravel = 5.6;
+          var glowDur = 1.15;
+          var period = 8.4;
+          var localT = (t % period + period) % period;
+
+          for (var i = 0; i < beams.length; i++) {
+            var b = beams[i];
+            var travelDur = (b.spanVal / maxSpan) * maxTravel;
+            var baseBeamOp = b.accent ? 0.36 : 0.32;
+
+            if (localT < travelDur) {
+              var u = localT / travelDur;
+              var smooth = u * u * (3 - 2 * u);
+              var eased = 0.8 * u + 0.2 * smooth;
+              var curX = b.x1 + (b.x2 - b.x1) * eased;
+              var fadeIn = u < 0.08 ? u / 0.08 : 1;
+
+              b.beam.setAttribute("x2", curX.toFixed(2));
+              b.beam.setAttribute("opacity", (baseBeamOp * fadeIn).toFixed(3));
+              b.head.setAttribute("cx", curX.toFixed(2));
+              b.head.setAttribute("opacity", (0.76 * fadeIn).toFixed(3));
+              b.spanGlow.setAttribute("opacity", "0");
+              b.spanRule.setAttribute("opacity", "0");
+            } else if (localT < travelDur + glowDur) {
+              var gU = (localT - travelDur) / glowDur;
+              var fadeOut = 1 - gU;
+              var pulse = Math.sin(gU * Math.PI);
+
+              b.beam.setAttribute("x2", b.x2.toFixed(2));
+              b.beam.setAttribute("opacity", (baseBeamOp * fadeOut).toFixed(3));
+              b.head.setAttribute("cx", b.x2.toFixed(2));
+              b.head.setAttribute("opacity", (0.76 * fadeOut).toFixed(3));
+              b.spanGlow.setAttribute("opacity", ((b.accent ? 0.45 : 0.90) * pulse).toFixed(3));
+              b.spanRule.setAttribute("opacity", (0.55 * pulse).toFixed(3));
+            } else {
+              b.beam.setAttribute("opacity", "0");
+              b.head.setAttribute("opacity", "0");
+              b.spanGlow.setAttribute("opacity", "0");
+              b.spanRule.setAttribute("opacity", "0");
+            }
+          }
+        });
       })();
 
       /* =========================================================
@@ -783,6 +1014,76 @@
             }, "↑ 5 处异常尖峰突破阈值"));
           }
         });
+
+        // Ambient semantic motion: 4 synchronized vertical cursors + profile tracking dots
+        var ambient = el("g", { class: "eg-ambient-only", "pointer-events": "none" });
+        var cursors = seriesList.map(function (series, sIdx) {
+          var x0 = panelXs[sIdx];
+          var startX = x0 + 3.25;
+          var line = el("line", {
+            x1: startX, y1: baseY - 106, x2: startX, y2: baseY,
+            stroke: series.hasAnomaly ? ACCENT : INK,
+            "stroke-width": 0.65,
+            "stroke-opacity": 0
+          });
+          var halo = el("circle", {
+            cx: startX, cy: baseY - 8, r: 4.5,
+            fill: "none", stroke: ACCENT, "stroke-width": 0.8, opacity: 0
+          });
+          var dot = el("circle", {
+            cx: startX, cy: baseY - 8, r: 2,
+            fill: series.hasAnomaly ? ACCENT : INK, opacity: 0
+          });
+          ambient.appendChild(line);
+          ambient.appendChild(halo);
+          ambient.appendChild(dot);
+          return { x0: x0, series: series, line: line, halo: halo, dot: dot };
+        });
+        svg.appendChild(ambient);
+
+        bindAmbientMotion(svg, function (t) {
+          var scanDur = 7.4;
+          var pauseDur = 0.6;
+          var period = scanDur + pauseDur;
+          var localT = (t % period + period) % period;
+          var u = Math.min(1, localT / scanDur);
+
+          var env = 1;
+          if (localT < 0.35) {
+            env = localT / 0.35;
+          } else if (localT > scanDur) {
+            env = Math.max(0, 1 - (localT - scanDur) / pauseDur);
+          }
+
+          var fIdx = u * 23;
+          var i0 = Math.floor(fIdx);
+          var i1 = Math.min(23, i0 + 1);
+          var frac = fIdx - i0;
+          var offset = 3.25 + fIdx * 7;
+
+          for (var s = 0; s < cursors.length; s++) {
+            var c = cursors[s];
+            var cx = c.x0 + offset;
+            var h0 = heights[c.series.samples[i0]];
+            var h1 = heights[c.series.samples[i1]];
+            var h = h0 + (h1 - h0) * frac;
+            var cy = baseY - h;
+            var isSpikeNow = c.series.hasAnomaly && h >= 52;
+
+            c.line.setAttribute("x1", cx.toFixed(2));
+            c.line.setAttribute("x2", cx.toFixed(2));
+            c.line.setAttribute("stroke-opacity", ((isSpikeNow ? 0.56 : 0.24) * env).toFixed(3));
+
+            c.dot.setAttribute("cx", cx.toFixed(2));
+            c.dot.setAttribute("cy", cy.toFixed(2));
+            c.dot.setAttribute("r", isSpikeNow ? "2.4" : "2");
+            c.dot.setAttribute("opacity", ((isSpikeNow ? 0.96 : 0.72) * env).toFixed(3));
+
+            c.halo.setAttribute("cx", cx.toFixed(2));
+            c.halo.setAttribute("cy", cy.toFixed(2));
+            c.halo.setAttribute("opacity", isSpikeNow ? (0.42 * env).toFixed(3) : "0");
+          }
+        });
       })();
 
       /* =========================================================
@@ -792,6 +1093,8 @@
         var svg = document.getElementById("cat3-svg-4");
         var readout = document.getElementById("cat3-waffle-readout");
         if (!svg) return;
+
+        var ambient = el("g", { class: "eg-ambient-only", "pointer-events": "none" });
 
         // Vertical divider between left and right cohorts
         svg.appendChild(el("line", {
@@ -871,6 +1174,16 @@
             })(i, st, dot);
 
             svg.appendChild(dot);
+
+            if (st.breathe) {
+              var delaySec = (row * 0.34 + col * 0.19 + (opts.phaseOffset || 0)).toFixed(2);
+              ambient.appendChild(el("circle", {
+                cx: cx, cy: cy, r: r,
+                fill: "#ffffff",
+                class: "cat3-ambient-dot",
+                style: "animation-delay: -" + delaySec + "s;"
+              }));
+            }
           }
 
           // Footer note under each matrix
@@ -885,6 +1198,7 @@
           title: "Group A (n=100)",
           x0: 26,
           y0: 56,
+          phaseOffset: 0,
           heroNum: "46%",
           heroLabel: "46 highlighted",
           heroColor: ACCENT,
@@ -905,6 +1219,7 @@
             if (i < 46) {
               return {
                 fill: ACCENT,
+                breathe: true,
                 detail: function (n) {
                   return "Group A (n=100) · 单元 #" + n + "：陶土橙高亮单元（前 46%）";
                 }
@@ -924,6 +1239,7 @@
           title: "Group B (n=100)",
           x0: 444,
           y0: 56,
+          phaseOffset: 1.65,
           heroNum: "99%",
           heroLabel: "99 solid + 1 muted",
           heroColor: INK,
@@ -953,12 +1269,15 @@
             }
             return {
               fill: INK,
+              breathe: true,
               detail: function (n) {
                 return "Group B (n=100) · 单元 #" + n + "：墨黑实心单元（99 solid 之一）";
               }
             };
           }
         });
+
+        svg.appendChild(ambient);
       })();
     })();
   </script>

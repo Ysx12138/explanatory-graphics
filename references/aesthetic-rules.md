@@ -51,7 +51,19 @@ Use these constraints verbatim as design laws whenever generating editorial layo
 - Multi-color gradients or neon glow filters
 - Decorative elements added purely "to look richer"
 
-## 6. Four-Question Self-Audit
+## 6. Ambient Semantic Motion (Optional Live Subtlety)
+
+Explanatory graphics may carry a quiet, clockwork-like ambient motion — **never** decorative bounce, idle shimmer, or SaaS kinetic hype. Motion is permitted only when it directly reinforces the graphic's core claim:
+
+1. **Motion must carry meaning.**
+   - *Flow / Filter*: particles or dashed pulses move at conserved flux speeds; blocked lines terminate cleanly before the gate.
+   - *Time / Sequence*: a calibrated `0.75px` hairline scanhead sweeps monotonically across timestamps, lingering noticeably across stall bands.
+   - *Structure / Anatomy*: isometric layers breathe by `±1.5px` while vertical pin anchors hold rigid; concentric outer rings drift slowly around an immutable core; depth probes traverse strata proportionally to physical thickness.
+   - *State / Uncertainty*: sample markers route dynamically across main trunks and exception arcs in exact ratio; tails and wide uncertainty envelopes breathe more visibly than converged bands.
+2. **Low amplitude, long period.** Periods range `6s–12s` (or `60s+` for orbital rings); opacity shifts stay subtle (`0.25–0.90`). A still screenshot at any instant must look like a complete print plate.
+3. **Strict isolation & toggleability.** Always render ambient overlays in a dedicated `<g class="eg-ambient-only" pointer-events="none">` layer so hover highlights never fight keyframes. Respect `@media (prefers-reduced-motion: reduce)` and provide a plain-text toggle (`html.motion-off`).
+
+## 7. Four-Question Self-Audit
 
 1. Strip `#c2532a` down to grayscale — does the hierarchy still read clearly?
 2. Looking only at the plate title and the graphic — do you grasp the core point within 3 seconds?

@@ -145,6 +145,15 @@
       height: auto;
       overflow: visible;
     }
+    :where(html.motion-off #cat-2 .eg-ambient-only) {
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :where(#cat-2 .eg-ambient-only) {
+        display: none;
+      }
+    }
 
     :where(#cat-2 .fig-cap) {
       margin-top: 14px;
@@ -325,6 +334,79 @@
         while (node && node.firstChild) node.removeChild(node.firstChild);
       }
 
+      function bindAmbientMotion(targetSvg, stepFn) {
+        if (!targetSvg || typeof stepFn !== "function") return;
+        let attached = false;
+
+        function tryAttachHost() {
+          if (attached) return true;
+          if (window.__EG_MOTION__ && typeof window.__EG_MOTION__.observe === "function") {
+            attached = true;
+            window.__EG_MOTION__.observe(targetSvg, stepFn);
+            return true;
+          }
+          return false;
+        }
+
+        if (tryAttachHost()) return;
+
+        function startFallback() {
+          if (tryAttachHost()) return;
+          const html = document.documentElement;
+          const mq = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+          const isEnabled = () => !html.classList.contains("motion-off") && !(mq && mq.matches) && !document.hidden;
+          let visible = true;
+          let rafId = null;
+
+          function ensureLoop() {
+            if (!isEnabled() || !visible) {
+              if (rafId !== null) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+              }
+              return;
+            }
+            if (rafId === null) {
+              rafId = requestAnimationFrame(loop);
+            }
+          }
+
+          function loop(now) {
+            rafId = null;
+            if (!isEnabled() || !visible) return;
+            stepFn(now * 0.001);
+            rafId = requestAnimationFrame(loop);
+          }
+
+          if (typeof IntersectionObserver !== "undefined") {
+            const io = new IntersectionObserver((list) => {
+              list.forEach((item) => {
+                if (item.target === targetSvg) visible = item.isIntersecting;
+              });
+              ensureLoop();
+            }, { rootMargin: "160px 0px" });
+            io.observe(targetSvg);
+          }
+
+          if (typeof MutationObserver !== "undefined") {
+            const mo = new MutationObserver(ensureLoop);
+            mo.observe(html, { attributes: true, attributeFilter: ["class"] });
+          }
+
+          document.addEventListener("visibilitychange", ensureLoop);
+          if (mq && mq.addEventListener) {
+            mq.addEventListener("change", ensureLoop);
+          }
+          ensureLoop();
+        }
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", startFallback, { once: true });
+        } else {
+          Promise.resolve().then(startFallback);
+        }
+      }
+
       /* =====================================================================
          FIG 2.1 · 刻度时间轴 (viewBox="0 0 1232 220")
       ===================================================================== */
@@ -374,8 +456,57 @@
           }
         };
 
+        let currentMode = "modeA";
+        let lastTimeSec = 0;
+        let ambientRefs = null;
+
+        function updateFig21Ambient(tSec) {
+          lastTimeSec = tSec;
+          if (!ambientRefs) return;
+          const period = 9;
+          const p = ((tSec % period) + period) % period / period; // 0..1
+          const tVal = p * 400;
+          const cx = X(tVal);
+
+          // Soft fade at start/end boundaries so loop wrap is seamless
+          const edgeFade = p < 0.03 ? p / 0.03 : p > 0.96 ? (1 - p) / 0.04 : 1;
+
+          ambientRefs.cursorLine.setAttribute("x1", cx.toFixed(2));
+          ambientRefs.cursorLine.setAttribute("x2", cx.toFixed(2));
+          ambientRefs.topDot.setAttribute("cx", cx.toFixed(2));
+
+          if (currentMode === "modeA") {
+            const inLag = tVal >= 114 && tVal <= 400;
+            const lagFade = inLag ? Math.min(1, (tVal - 114) / 14) : 0;
+            ambientRefs.cursorLine.setAttribute("stroke", inLag ? ACCENT : INK);
+            ambientRefs.cursorLine.setAttribute("stroke-opacity", ((inLag ? 0.56 : 0.30) * edgeFade).toFixed(3));
+            ambientRefs.topDot.setAttribute("opacity", (0.76 * lagFade * edgeFade).toFixed(3));
+            ambientRefs.endRing.setAttribute("opacity", "0");
+          } else {
+            // Mode B: steady glide across 114-236 verification zone, soft pulse at t=236 endpoint
+            const inVerify = tVal >= 114 && tVal <= 236;
+            const distEnd = Math.abs(tVal - 236);
+            const nearEnd = distEnd <= 16 ? Math.cos((distEnd / 16) * (Math.PI / 2)) : 0;
+            const isPast = tVal > 236;
+            ambientRefs.topDot.setAttribute("opacity", "0");
+
+            if (nearEnd > 0.05) {
+              ambientRefs.cursorLine.setAttribute("stroke", ACCENT);
+              ambientRefs.cursorLine.setAttribute("stroke-opacity", ((0.42 + 0.36 * nearEnd) * edgeFade).toFixed(3));
+              ambientRefs.endRing.setAttribute("r", (3.5 + 4.2 * (1 - nearEnd * 0.5)).toFixed(2));
+              ambientRefs.endRing.setAttribute("opacity", (0.58 * nearEnd).toFixed(3));
+            } else {
+              ambientRefs.cursorLine.setAttribute("stroke", INK);
+              const baseOp = inVerify ? 0.42 : isPast ? 0.16 : 0.30;
+              ambientRefs.cursorLine.setAttribute("stroke-opacity", (baseOp * edgeFade).toFixed(3));
+              ambientRefs.endRing.setAttribute("opacity", "0");
+            }
+          }
+        }
+
         function draw(mode) {
-          const cfg = MODES[mode] || MODES.modeA;
+          currentMode = mode === "modeB" ? "modeB" : "modeA";
+          const cfg = MODES[currentMode];
           clearEl(svg);
 
           const defs = svgEl("defs", {}, svg);
@@ -528,6 +659,36 @@
 
           if (lede) lede.innerHTML = cfg.lede;
           if (cap) cap.innerHTML = cfg.cap;
+
+          // Independent ambient semantic motion layer
+          const ambientG = svgEl("g", {
+            class: "eg-ambient-only",
+            "pointer-events": "none"
+          }, svg);
+
+          const cursorLine = svgEl("line", {
+            x1: X(0), y1: BASE - 26, x2: X(0), y2: BASE + 22,
+            stroke: INK,
+            "stroke-width": 0.75,
+            "stroke-opacity": 0
+          }, ambientG);
+
+          const topDot = svgEl("circle", {
+            cx: X(0), cy: BASE - 26, r: 1.85,
+            fill: ACCENT,
+            opacity: 0
+          }, ambientG);
+
+          const endRing = svgEl("circle", {
+            cx: X(236), cy: BASE, r: 4.5,
+            fill: "none",
+            stroke: ACCENT,
+            "stroke-width": 0.85,
+            opacity: 0
+          }, ambientG);
+
+          ambientRefs = { cursorLine, topDot, endRing };
+          updateFig21Ambient(lastTimeSec);
         }
 
         if (tabs) {
@@ -544,6 +705,7 @@
           });
         }
         draw("modeA");
+        bindAmbientMotion(svg, updateFig21Ambient);
       })();
 
       /* =====================================================================
@@ -785,6 +947,61 @@
           statusReadout.textContent = "悬停标尺查看任意时刻各轨道状态";
           statusReadout.setAttribute("fill", INK_62);
         });
+
+        // Independent ambient semantic motion layer (Fig 2.2)
+        const ambientG2 = svgEl("g", {
+          class: "eg-ambient-only",
+          "pointer-events": "none"
+        }, svg);
+
+        const syncLine = svgEl("line", {
+          x1: X(0), y1: 30, x2: X(0), y2: 242,
+          stroke: INK,
+          "stroke-width": 0.65,
+          "stroke-opacity": 0.24
+        }, ambientG2);
+
+        const handoffFlash = svgEl("line", {
+          x1: X(114), y1: 30, x2: X(114), y2: 236,
+          stroke: ACCENT,
+          "stroke-width": 1.05,
+          "stroke-dasharray": "3 3",
+          "stroke-opacity": 0
+        }, ambientG2);
+
+        const handoffDots = [y1, y2, y3].map((ly) =>
+          svgEl("circle", {
+            cx: X(114), cy: ly, r: 2.1,
+            fill: ACCENT,
+            opacity: 0
+          }, ambientG2)
+        );
+
+        bindAmbientMotion(svg, (tSec) => {
+          const period = 10;
+          const p = ((tSec % period) + period) % period / period;
+          const tVal = p * 400;
+          const cx = X(tVal);
+          const edgeFade = p < 0.03 ? p / 0.03 : p > 0.96 ? (1 - p) / 0.04 : 1;
+
+          syncLine.setAttribute("x1", cx.toFixed(2));
+          syncLine.setAttribute("x2", cx.toFixed(2));
+          syncLine.setAttribute("stroke-opacity", (0.24 * edgeFade).toFixed(3));
+
+          // Brief terracotta highlight on vertical handoff dashed line when crossing into the wait/stall boundary (t=114..136)
+          let flash = 0;
+          if (tVal >= 108 && tVal <= 142) {
+            const dist = Math.abs(tVal - 118);
+            if (dist <= 16) {
+              flash = Math.cos((dist / 16) * (Math.PI / 2));
+              flash = flash * flash;
+            }
+          }
+          handoffFlash.setAttribute("stroke-opacity", (0.76 * flash).toFixed(3));
+          handoffDots.forEach((dot) => {
+            dot.setAttribute("opacity", (0.68 * flash).toFixed(3));
+          });
+        });
       })();
 
       /* =====================================================================
@@ -970,6 +1187,68 @@
         }
 
         setFocus(40); // Default to Sample #41 (index 40)
+
+        // Independent ambient semantic motion layer (Fig 2.3)
+        const ambientG3 = svgEl("g", {
+          class: "eg-ambient-only",
+          "pointer-events": "none"
+        }, svg);
+
+        const scanLine3 = svgEl("line", {
+          x1: X0, y1: 50, x2: X0, y2: Y_BASE + 2,
+          stroke: INK,
+          "stroke-width": 0.65,
+          "stroke-opacity": 0.18
+        }, ambientG3);
+
+        const clusterPulses = [];
+        barRefs.forEach((item, idx) => {
+          if (!item.d.highlighted) return;
+          const isDenseCluster = item.d.idx >= 35;
+          const dot = svgEl("circle", {
+            cx: item.x, cy: item.yTop, r: isDenseCluster ? 2.6 : 2.2,
+            fill: ACCENT,
+            opacity: 0
+          }, ambientG3);
+          const ring = svgEl("circle", {
+            cx: item.x, cy: item.yTop, r: 3.4,
+            fill: "none",
+            stroke: ACCENT,
+            "stroke-width": 0.75,
+            opacity: 0
+          }, ambientG3);
+          clusterPulses.push({ idx, isDenseCluster, dot, ring });
+        });
+
+        bindAmbientMotion(svg, (tSec) => {
+          const period = 10;
+          const p = ((tSec % period) + period) % period / period;
+          const curIdx = p * (N - 1);
+          const sx = X0 + curIdx * STEP;
+          const edgeFade = p < 0.03 ? p / 0.03 : p > 0.96 ? (1 - p) / 0.04 : 1;
+          const inDense = curIdx >= 34;
+
+          scanLine3.setAttribute("x1", sx.toFixed(2));
+          scanLine3.setAttribute("x2", sx.toFixed(2));
+          scanLine3.setAttribute("stroke", inDense ? ACCENT : INK);
+          scanLine3.setAttribute("stroke-opacity", ((inDense ? 0.28 : 0.16) * edgeFade).toFixed(3));
+
+          clusterPulses.forEach((cp) => {
+            const dist = Math.abs(curIdx - cp.idx);
+            const win = cp.isDenseCluster ? 2.1 : 1.5;
+            if (dist <= win) {
+              const k = Math.cos((dist / win) * (Math.PI / 2));
+              const intensity = k * k;
+              const peakOp = cp.isDenseCluster ? 0.85 : 0.45;
+              cp.dot.setAttribute("opacity", (peakOp * intensity).toFixed(3));
+              cp.ring.setAttribute("r", (2.8 + 3.0 * (1 - k * 0.5)).toFixed(2));
+              cp.ring.setAttribute("opacity", ((cp.isDenseCluster ? 0.52 : 0.25) * intensity).toFixed(3));
+            } else {
+              cp.dot.setAttribute("opacity", "0");
+              cp.ring.setAttribute("opacity", "0");
+            }
+          });
+        });
       })();
 
       /* =====================================================================
@@ -1185,6 +1464,97 @@
           hoverLine.setAttribute("opacity", "0");
           hoverRead.setAttribute("fill", INK_62);
           hoverRead.textContent = "沿曲线移动查看任意时刻两曲线差值";
+        });
+
+        // Independent ambient semantic motion layer (Fig 2.4)
+        const ambientG4 = svgEl("g", {
+          class: "eg-ambient-only",
+          "pointer-events": "none"
+        }, svg);
+
+        const baseBreathRing = svgEl("circle", {
+          cx: X(60), cy: yEndBase, r: 3.2,
+          fill: "none",
+          stroke: INK_62,
+          "stroke-width": 0.75,
+          opacity: 0.2
+        }, ambientG4);
+
+        const baseBreathDot = svgEl("circle", {
+          cx: X(60), cy: yEndBase, r: 2.8,
+          fill: INK_42,
+          opacity: 0.55
+        }, ambientG4);
+
+        const resetJumpRing = svgEl("circle", {
+          cx: X(0), cy: Y(98), r: 3.2,
+          fill: "none",
+          stroke: ACCENT,
+          "stroke-width": 0.85,
+          opacity: 0
+        }, ambientG4);
+
+        const resetDot = svgEl("circle", {
+          cx: X(0), cy: Y(98), r: 2.1,
+          fill: ACCENT,
+          opacity: 0.9
+        }, ambientG4);
+
+        bindAmbientMotion(svg, (tSec) => {
+          // 1) Baseline decay endpoint (28%) gentle breathing
+          const breathPhase = ((tSec % 4) + 4) % 4 / 4; // 0..1 every 4s
+          const breathWave = 0.5 - 0.5 * Math.cos(breathPhase * Math.PI * 2);
+          baseBreathDot.setAttribute("r", (2.5 + 0.5 * breathWave).toFixed(2));
+          baseBreathDot.setAttribute("opacity", (0.38 + 0.28 * breathWave).toFixed(3));
+          baseBreathRing.setAttribute("r", (2.8 + 4.0 * breathPhase).toFixed(2));
+          baseBreathRing.setAttribute("opacity", (0.34 * (1 - breathPhase)).toFixed(3));
+
+          // 2) Periodic Reset tracer (r=2.1 terracotta dot, 8s period, glides & jumps at pulses)
+          const period = 8;
+          const p = ((tSec % period) + period) % period / period; // 0..1
+          const cycleFloat = p * 4;
+          const cycleIdx = Math.min(3, Math.floor(cycleFloat));
+          const u = cycleFloat - cycleIdx; // 0..1 within current 15-unit cycle
+          const peak = 96 - cycleIdx * 0.9;
+          const dip = peak - 9.5;
+          const glideSplit = 0.84;
+
+          let curT, curVal;
+          let jumpPulse = 0;
+          if (u < glideSplit) {
+            const frac = u / glideSplit;
+            const pos = frac * 15;
+            curT = cycleIdx * 15 + pos;
+            if (cycleIdx === 0 && pos < 1) {
+              const v1 = 96 - (1 / 15) * 9.5;
+              curVal = 98 + (v1 - 98) * pos;
+            } else {
+              curVal = peak - (pos / 15) * 9.5;
+            }
+          } else {
+            const jumpFrac = (u - glideSplit) / (1 - glideSplit);
+            const easeOut = 1 - Math.pow(1 - jumpFrac, 2.2);
+            curT = (cycleIdx + 1) * 15;
+            curVal = dip + (peak - dip) * easeOut;
+            jumpPulse = Math.sin(Math.PI * jumpFrac);
+          }
+
+          const edgeFade = p < 0.025 ? p / 0.025 : p > 0.97 ? (1 - p) / 0.03 : 1;
+          const cx = X(curT);
+          const cy = Y(curVal);
+          resetDot.setAttribute("cx", cx.toFixed(2));
+          resetDot.setAttribute("cy", cy.toFixed(2));
+          resetDot.setAttribute("opacity", (0.92 * edgeFade).toFixed(3));
+
+          if (jumpPulse > 0.02) {
+            const jFrac = (u - glideSplit) / (1 - glideSplit);
+            resetJumpRing.setAttribute("cx", cx.toFixed(2));
+            resetJumpRing.setAttribute("cy", cy.toFixed(2));
+            resetJumpRing.setAttribute("r", (2.4 + 3.8 * jFrac).toFixed(2));
+            resetJumpRing.setAttribute("opacity", (0.58 * (1 - jFrac) * edgeFade).toFixed(3));
+          } else {
+            resetJumpRing.setAttribute("opacity", "0");
+          }
         });
       })();
 
@@ -1409,6 +1779,96 @@
           [item.area, item.tTitle].forEach((el) => {
             el.addEventListener("mouseenter", () => focusLayer(idx));
             el.addEventListener("mouseleave", () => focusLayer(null));
+          });
+        });
+
+        // Independent ambient semantic motion layer (Fig 2.5)
+        const ambientG5 = svgEl("g", {
+          class: "eg-ambient-only",
+          "pointer-events": "none"
+        }, svg);
+
+        const strataMotionRefs = layerElements.map((item) => {
+          const d = item.edge.getAttribute("d");
+          const strokeCol = item.lg.isTop ? ACCENT : INK;
+
+          const glowBase = svgEl("path", {
+            d,
+            fill: "none",
+            stroke: strokeCol,
+            "stroke-width": item.lg.isTop ? 2.15 : 1.4,
+            "stroke-opacity": 0
+          }, ambientG5);
+
+          const glowSweep = svgEl("path", {
+            d,
+            fill: "none",
+            stroke: strokeCol,
+            "stroke-width": item.lg.isTop ? 2.4 : 1.75,
+            "stroke-linecap": "round",
+            "stroke-opacity": 0
+          }, ambientG5);
+
+          let totalLen = 0;
+          try {
+            totalLen = glowSweep.getTotalLength();
+          } catch (e) {
+            totalLen = X1 - X0;
+          }
+          const segLen = Math.max(40, totalLen * 0.34);
+          glowSweep.setAttribute("stroke-dasharray", `${segLen.toFixed(1)} ${(totalLen * 2 + 20).toFixed(1)}`);
+          glowSweep.setAttribute("stroke-dashoffset", segLen.toFixed(1));
+
+          const sweepDot = svgEl("circle", {
+            cx: X0, cy: Y_BASE, r: item.lg.isTop ? 2.1 : 1.55,
+            fill: strokeCol,
+            opacity: 0
+          }, ambientG5);
+
+          return {
+            isTop: !!item.lg.isTop,
+            glowBase,
+            glowSweep,
+            sweepDot,
+            totalLen,
+            segLen
+          };
+        });
+
+        bindAmbientMotion(svg, (tSec) => {
+          const period = 9.0;
+          const localTime = ((tSec % period) + period) % period;
+          const duration = 1.8;
+          const stepGap = 1.95; // Layer 01..04 start at 0, 1.95, 3.90, 5.85s
+
+          strataMotionRefs.forEach((ref, idx) => {
+            const start = idx * stepGap;
+            const elapsed = localTime - start;
+            if (elapsed >= 0 && elapsed <= duration) {
+              const u = elapsed / duration; // 0..1
+              const env = Math.sin(Math.PI * u);
+              const basePeak = ref.isTop ? 0.38 : 0.32;
+              const sweepPeak = ref.isTop ? 0.72 : 0.56;
+
+              ref.glowBase.setAttribute("stroke-opacity", (basePeak * env).toFixed(3));
+              ref.glowSweep.setAttribute("stroke-opacity", (sweepPeak * env).toFixed(3));
+
+              const offset = ref.segLen - u * (ref.totalLen + ref.segLen);
+              ref.glowSweep.setAttribute("stroke-dashoffset", offset.toFixed(1));
+
+              try {
+                const pt = ref.glowSweep.getPointAtLength(u * ref.totalLen);
+                ref.sweepDot.setAttribute("cx", pt.x.toFixed(2));
+                ref.sweepDot.setAttribute("cy", pt.y.toFixed(2));
+                ref.sweepDot.setAttribute("opacity", ((ref.isTop ? 0.82 : 0.65) * env).toFixed(3));
+              } catch (e) {
+                ref.sweepDot.setAttribute("opacity", "0");
+              }
+            } else {
+              ref.glowBase.setAttribute("stroke-opacity", "0");
+              ref.glowSweep.setAttribute("stroke-opacity", "0");
+              ref.sweepDot.setAttribute("opacity", "0");
+            }
           });
         });
       })();

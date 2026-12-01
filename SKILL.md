@@ -57,7 +57,8 @@ Read [references/aesthetic-rules.md](./references/aesthetic-rules.md) before aut
 
 1. Inspect the relevant category file under `templates/categories/` or open [`templates/index.html`](./templates/index.html) to review all 23 interactive reference specimens.
 2. Re-use CSS tokens and grid classes from [`templates/tokens-and-grid.css`](./templates/tokens-and-grid.css). Keep SVG IDs unique if placing multiple charts on one page.
-3. Add restrained Tufte-grade interactivity only when it reveals hidden provenance or exact sample telemetry (hover cross-highlighting, pure-text mode toggle, inline readout strip).
+3. Add **ambient semantic motion** in a separate `<g class="eg-ambient-only" pointer-events="none">` layer when helpful — subtle, slow-period (`6–12s`) particles, hairline scanheads, or breathing envelopes that directly embody the diagram's quantitative claim (e.g., blocked lines terminating at a gate, uniform probes traversing strata by thickness). Always respect `prefers-reduced-motion: reduce` and hook into `window.__EG_MOTION__.observe(svg, fn)` when available.
+4. Reserve hover/click interactivity for revealing hidden provenance or exact sample telemetry (hover cross-highlighting, pure-text mode toggle, inline readout strip).
 
 ### Step 5: Verify Before Delivery
 

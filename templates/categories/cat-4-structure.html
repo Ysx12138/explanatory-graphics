@@ -113,6 +113,31 @@
       transition: opacity 160ms ease;
     }
 
+    /* Ambient semantic motion static/off safeguards */
+    #cat-4 .cat4-ambient-float {
+      will-change: transform;
+    }
+    html.motion-off #cat-4 svg *,
+    html.motion-off #cat-4 svg *::before,
+    html.motion-off #cat-4 svg *::after {
+      animation-play-state: paused !important;
+    }
+    html.motion-off #cat-4 .cat4-ambient-float {
+      transform: none !important;
+    }
+    html.motion-off #cat-4 .eg-ambient-only {
+      opacity: 0 !important;
+      transition: opacity 0.25s ease;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #cat-4 .cat4-ambient-float {
+        transform: none !important;
+      }
+      #cat-4 .eg-ambient-only {
+        display: none !important;
+      }
+    }
+
     @media (max-width: 900px) {
       #cat-4 .plate-meta,
       #cat-4 .plate-fig {
@@ -242,6 +267,57 @@
         box.appendChild(sp);
       }
 
+      function bindAmbientMotion(svgEl, stepFn) {
+        if (!svgEl || typeof stepFn !== "function") return;
+        function attach() {
+          if (window.__EG_MOTION__ && typeof window.__EG_MOTION__.observe === "function") {
+            window.__EG_MOTION__.observe(svgEl, stepFn);
+            return;
+          }
+          const html = document.documentElement;
+          const mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+          let visible = typeof IntersectionObserver === "undefined";
+          let rafId = null;
+
+          function isEnabled() {
+            return !html.classList.contains("motion-off") && !(mq && mq.matches);
+          }
+          function frame(now) {
+            rafId = null;
+            if (!isEnabled() || !visible || document.hidden) return;
+            stepFn(now * 0.001);
+            rafId = requestAnimationFrame(frame);
+          }
+          function sync() {
+            if (isEnabled() && visible && !document.hidden) {
+              if (rafId === null) rafId = requestAnimationFrame(frame);
+            } else if (rafId !== null) {
+              cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+          }
+          if (typeof IntersectionObserver !== "undefined") {
+            new IntersectionObserver(function (entries) {
+              visible = entries.some(function (e) { return e.isIntersecting; });
+              sync();
+            }, { rootMargin: "160px 0px" }).observe(svgEl);
+          }
+          if (typeof MutationObserver !== "undefined") {
+            new MutationObserver(sync).observe(html, { attributes: true, attributeFilter: ["class"] });
+          }
+          if (mq && mq.addEventListener) mq.addEventListener("change", sync);
+          document.addEventListener("visibilitychange", sync);
+          sync();
+        }
+        if (window.__EG_MOTION__ && typeof window.__EG_MOTION__.observe === "function") {
+          attach();
+        } else if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", attach, { once: true });
+        } else {
+          attach();
+        }
+      }
+
       /* ================================================================
        * FIG 4.1 · Exploded Layers (Isometric) — viewBox 0 0 820 310
        * ================================================================ */
@@ -333,9 +409,10 @@
         }, svg);
 
         const layerGroups = {};
+        const floatGroups = {};
         const noteGroups = {};
 
-        // Vertical dashed guidelines spanning top-to-bottom anchors
+        // Vertical dashed guidelines spanning top-to-bottom anchors (kept stationary)
         const vGuidesG = el("g", { id: "cat4-vguides" }, svg);
         anchors.forEach(a => {
           const pTop = iso(a.u, a.v, layers[2].z);
@@ -350,13 +427,19 @@
         });
 
         layers.forEach((L, idx) => {
+          const floatWrap = el("g", {
+            id: "cat4-float-" + L.id,
+            "class": "cat4-ambient-float"
+          }, svg);
+          floatGroups[L.id] = floatWrap;
+
           const g = el("g", {
             id: "cat4-layer-" + L.id,
             "class": "cat4-layer",
             tabindex: "0",
             role: "button",
             "aria-label": L.title
-          }, svg);
+          }, floatWrap);
           layerGroups[L.id] = g;
 
           // Left-side Z tick
@@ -553,6 +636,72 @@
             activateLayer(lockedId);
           });
         });
+
+        // Ambient semantic motion: subtle convergent vertical breathing (L3 ±1.5px, L2 ±0.8px, L1 ±0.3px; T=7s)
+        // + plumb-bob alignment bead gliding down stationary Pin α / β / γ
+        const ambientLayer1 = el("g", { "class": "eg-ambient-only", "pointer-events": "none" }, svg);
+        const plumbTick = el("line", {
+          x1: 0, y1: 0, x2: 0, y2: 0,
+          stroke: ACCENT, "stroke-width": "0.85", opacity: "0"
+        }, ambientLayer1);
+        const plumbDot = el("circle", {
+          cx: 0, cy: 0, r: "2.1",
+          fill: ACCENT, stroke: "#ffffff", "stroke-width": "0.6", opacity: "0"
+        }, ambientLayer1);
+        const plumbLockRing = el("circle", {
+          cx: 0, cy: 0, r: "5",
+          fill: "none", stroke: ACCENT, "stroke-width": "0.75", opacity: "0"
+        }, ambientLayer1);
+
+        const pinRoutes = anchors.map(a => ({
+          top: iso(a.u, a.v, layers[2].z),
+          bot: iso(a.u, a.v, layers[0].z)
+        }));
+        const breathSpecs = [
+          { id: "core", amp: 0.3, phase: 1.1 },
+          { id: "tools", amp: 0.8, phase: 0.55 },
+          { id: "manifest", amp: 1.5, phase: 0 }
+        ];
+
+        bindAmbientMotion(svg, function (t) {
+          const omega = (Math.PI * 2) / 7;
+          for (let i = 0; i < breathSpecs.length; i++) {
+            const spec = breathSpecs[i];
+            const dy = Math.sin(t * omega - spec.phase) * spec.amp;
+            floatGroups[spec.id].setAttribute("transform", "translate(0," + dy.toFixed(2) + ")");
+          }
+
+          // Sequential plumb bead traversal across Pin α -> Pin β -> Pin γ (9s cycle, 3s each)
+          const cycleT = t % 9;
+          const pinIdx = Math.floor(cycleT / 3);
+          const localU = (cycleT - pinIdx * 3) / 3;
+          const route = pinRoutes[pinIdx];
+          const px = route.top[0];
+
+          if (localU <= 0.72) {
+            const s = localU / 0.72;
+            const eased = s * s * (3 - 2 * s);
+            const py = route.top[1] + (route.bot[1] - route.top[1]) * eased;
+            const alpha = localU < 0.10 ? (localU / 0.10) * 0.78 : (localU > 0.65 ? (1 - (localU - 0.65) / 0.07) * 0.78 : 0.78);
+            plumbDot.setAttribute("cx", px);
+            plumbDot.setAttribute("cy", py.toFixed(2));
+            plumbDot.setAttribute("opacity", alpha.toFixed(3));
+            plumbTick.setAttribute("x1", px);
+            plumbTick.setAttribute("x2", px);
+            plumbTick.setAttribute("y1", (py - 5).toFixed(2));
+            plumbTick.setAttribute("y2", (py + 5).toFixed(2));
+            plumbTick.setAttribute("opacity", (alpha * 0.45).toFixed(3));
+            plumbLockRing.setAttribute("opacity", "0");
+          } else {
+            const k = (localU - 0.72) / 0.28;
+            plumbDot.setAttribute("opacity", "0");
+            plumbTick.setAttribute("opacity", "0");
+            plumbLockRing.setAttribute("cx", px);
+            plumbLockRing.setAttribute("cy", route.bot[1]);
+            plumbLockRing.setAttribute("r", (4.8 + k * 5.2).toFixed(2));
+            plumbLockRing.setAttribute("opacity", ((1 - k) * 0.48).toFixed(3));
+          }
+        });
       })();
 
       /* ================================================================
@@ -612,6 +761,7 @@
 
         // Draw rings + right-side horizontal callouts
         const ringEls = {};
+        const ringCircles = {};
         rings.forEach((rg, idx) => {
           const g = el("g", {
             id: "cat4-orbit-" + rg.id,
@@ -620,7 +770,7 @@
           }, svg);
           ringEls[rg.id] = g;
 
-          el("circle", {
+          ringCircles[rg.id] = el("circle", {
             cx: CX, cy: CY, r: rg.r,
             fill: "none",
             stroke: rg.stroke,
@@ -762,6 +912,78 @@
         probeG.addEventListener("mouseleave", () => focusRing(null));
         probeG.addEventListener("focus", () => focusRing("probe"));
         probeG.addEventListener("blur", () => focusRing(null));
+
+        // Ambient semantic motion:
+        // R3 dashed ring clockwise dash-drift (zero label rotation), R2 counter-clockwise orbital ticks,
+        // R0 Core motionless with fine concentric pulse, Cross-Layer Ray periodic outward probe bead
+        const orbitAmbientG = el("g", { "class": "eg-ambient-only", "pointer-events": "none" }, svg);
+        const r2CounterTrack = el("circle", {
+          cx: CX, cy: CY, r: "86",
+          fill: "none",
+          stroke: INK_42,
+          "stroke-width": "0.85",
+          "stroke-dasharray": "2 16",
+          opacity: "0.52"
+        }, orbitAmbientG);
+        const r0PulseRing = el("circle", {
+          cx: CX, cy: CY, r: "7",
+          fill: "none",
+          stroke: INK_42,
+          "stroke-width": "0.75",
+          opacity: "0"
+        }, orbitAmbientG);
+
+        const rayAmbientG = el("g", { "class": "eg-ambient-only", "pointer-events": "none" }, probeG);
+        const rayHalo = el("circle", {
+          cx: pStart[0].toFixed(1), cy: pStart[1].toFixed(1), r: "4.2",
+          fill: "none", stroke: ACCENT, "stroke-width": "0.7", opacity: "0"
+        }, rayAmbientG);
+        const rayPhoton = el("circle", {
+          cx: pStart[0].toFixed(1), cy: pStart[1].toFixed(1), r: "2.0",
+          fill: ACCENT, stroke: "#ffffff", "stroke-width": "0.5", opacity: "0"
+        }, rayAmbientG);
+
+        const r3OuterCircle = ringCircles.outer;
+        bindAmbientMotion(svg, function (t) {
+          // R3 clockwise slow dash motion (~140s equivalent perimeter pace)
+          r3OuterCircle.setAttribute("stroke-dashoffset", (-t * 5.2).toFixed(2));
+
+          // R2 counter-clockwise micro-rotation around (240, 136) — circle ticks only, no labels
+          const r2Deg = (-t * 4.5) % 360;
+          r2CounterTrack.setAttribute("transform", "rotate(" + r2Deg.toFixed(2) + " " + CX + " " + CY + ")");
+
+          // R0 Core calm concentric ring pulse (6s cycle: 3.2s pulse, 2.8s stillness)
+          const coreU = (t % 6) / 6;
+          if (coreU < 0.54) {
+            const p = coreU / 0.54;
+            const ease = 1 - Math.pow(1 - p, 2);
+            r0PulseRing.setAttribute("r", (7 + ease * 14).toFixed(2));
+            r0PulseRing.setAttribute("opacity", ((1 - p) * 0.36).toFixed(3));
+          } else {
+            r0PulseRing.setAttribute("opacity", "0");
+          }
+
+          // Cross-Layer Ray outward photon from Core (r=6.5) -> R3 rim (r=124) every 5.5s
+          const rayU = (t % 5.5) / 5.5;
+          if (rayU < 0.44) {
+            const k = rayU / 0.44;
+            const ease = k * k * (3 - 2 * k);
+            const rr = 6.5 + (124 - 6.5) * ease;
+            const px = (CX + rr * Math.cos(probeRad)).toFixed(2);
+            const py = (CY + rr * Math.sin(probeRad)).toFixed(2);
+            const alpha = k < 0.14 ? k / 0.14 : (k > 0.80 ? (1 - k) / 0.20 : 1);
+            rayPhoton.setAttribute("cx", px);
+            rayPhoton.setAttribute("cy", py);
+            rayPhoton.setAttribute("opacity", (alpha * 0.92).toFixed(3));
+            rayHalo.setAttribute("cx", px);
+            rayHalo.setAttribute("cy", py);
+            rayHalo.setAttribute("r", (3.6 + k * 2.2).toFixed(2));
+            rayHalo.setAttribute("opacity", (alpha * 0.36).toFixed(3));
+          } else {
+            rayPhoton.setAttribute("opacity", "0");
+            rayHalo.setAttribute("opacity", "0");
+          }
+        });
       })();
 
       /* ================================================================
@@ -922,7 +1144,9 @@
           });
         });
 
+        let isHovering = false;
         function highlight(targetR, targetC) {
+          isHovering = targetR !== null || targetC !== null;
           if (targetR === null && targetC === null) {
             guideRowLine.setAttribute("opacity", "0");
             guideColLine.setAttribute("opacity", "0");
@@ -987,6 +1211,92 @@
         colHeaderEls.forEach((cl, cIdx) => {
           cl.addEventListener("mouseenter", () => highlight(null, cIdx));
           cl.addEventListener("mouseleave", () => highlight(null, null));
+        });
+
+        // Ambient semantic motion: 11s row-by-row patrol across Module 01–06 + concentric pulse on solid dots
+        const matrixAmbientG = el("g", { "class": "eg-ambient-only", "pointer-events": "none" }, svg);
+        const patrolBand = el("rect", {
+          x: xRowLabel - 4,
+          y: yStart - 11,
+          width: 806 - xRowLabel + 8,
+          height: 22,
+          fill: "rgba(10,10,10,0.032)",
+          opacity: "0"
+        }, matrixAmbientG);
+        const patrolTick = el("line", {
+          x1: xRowLabel - 6, y1: yStart - 8,
+          x2: xRowLabel - 6, y2: yStart + 8,
+          stroke: ACCENT, "stroke-width": "1.35", opacity: "0"
+        }, matrixAmbientG);
+
+        const pulseRings = cols.map((_, cIdx) => el("circle", {
+          cx: colX[cIdx], cy: yStart, r: "7",
+          fill: "none", stroke: INK_42, "stroke-width": "0.8", opacity: "0"
+        }, matrixAmbientG));
+
+        bindAmbientMotion(svg, function (t) {
+          if (isHovering) {
+            matrixAmbientG.setAttribute("opacity", "0");
+            return;
+          }
+          matrixAmbientG.setAttribute("opacity", "1");
+
+          const pos = ((t % 11) / 11) * rows.length;
+          const rIdx = Math.floor(pos) % rows.length;
+          const local = pos - Math.floor(pos);
+          const nextIdx = (rIdx + 1) % rows.length;
+
+          let ry = yStart + rIdx * rowH;
+          let bandAlpha = 1;
+
+          if (rIdx < rows.length - 1) {
+            if (local > 0.72) {
+              const s = (local - 0.72) / 0.28;
+              const eased = s * s * (3 - 2 * s);
+              ry = yStart + (rIdx + eased) * rowH;
+            }
+          } else {
+            // Smooth wrap fade at bottom row -> top row without jarring upward jump
+            if (local > 0.72 && local <= 0.86) {
+              bandAlpha = 1 - (local - 0.72) / 0.14;
+            } else if (local > 0.86) {
+              ry = yStart;
+              bandAlpha = (local - 0.86) / 0.14;
+            }
+          }
+
+          patrolBand.setAttribute("y", (ry - 11).toFixed(2));
+          patrolBand.setAttribute("opacity", bandAlpha.toFixed(3));
+          patrolTick.setAttribute("y1", (ry - 7.5).toFixed(2));
+          patrolTick.setAttribute("y2", (ry + 7.5).toFixed(2));
+          patrolTick.setAttribute("opacity", (bandAlpha * 0.78).toFixed(3));
+
+          // Concentric halo flash when dwelling on a row's solid dependency dots (especially core terracotta dot)
+          const pulseRow = local > 0.86 ? nextIdx : rIdx;
+          const pulseActive = local >= 0.08 && local <= 0.68;
+          const p = pulseActive ? (local - 0.08) / 0.60 : 0;
+
+          for (let cIdx = 0; cIdx < cols.length; cIdx++) {
+            const kind = matrix[pulseRow][cIdx];
+            const ring = pulseRings[cIdx];
+            if (!pulseActive || (kind !== "core" && kind !== "diff")) {
+              ring.setAttribute("opacity", "0");
+              continue;
+            }
+            const dotY = yStart + pulseRow * rowH;
+            ring.setAttribute("cy", dotY);
+            if (kind === "diff") {
+              ring.setAttribute("stroke", ACCENT);
+              ring.setAttribute("stroke-width", "0.9");
+              ring.setAttribute("r", (7.6 + p * 6.4).toFixed(2));
+              ring.setAttribute("opacity", (Math.sin(p * Math.PI) * 0.62).toFixed(3));
+            } else {
+              ring.setAttribute("stroke", INK_42);
+              ring.setAttribute("stroke-width", "0.75");
+              ring.setAttribute("r", (6.2 + p * 4.4).toFixed(2));
+              ring.setAttribute("opacity", (Math.sin(p * Math.PI) * 0.44).toFixed(3));
+            }
+          }
         });
       })();
 
@@ -1197,7 +1507,9 @@
           stroke: INK_14, "stroke-width": "0.75", "stroke-dasharray": "4 3"
         }, svg);
 
+        let isStratumHover = false;
         function focusStratum(id) {
+          isStratumHover = Boolean(id);
           strataEls.forEach(item => {
             item.g.style.opacity = !id || item.s.id === id ? "1" : "0.34";
           });
@@ -1224,6 +1536,45 @@
           item.g.addEventListener("mouseleave", () => focusStratum(null));
           item.g.addEventListener("focus", () => focusStratum(item.s.id));
           item.g.addEventListener("blur", () => focusStratum(null));
+        });
+
+        // Ambient semantic motion: 10s uniform linear depth scanline (0 -> 1650) + synced left ruler tick
+        const secAmbientG = el("g", { "class": "eg-ambient-only", "pointer-events": "none" }, svg);
+        const scanLine = el("line", {
+          x1: X_COL_L, y1: Y_TOP, x2: X_COL_R, y2: Y_TOP,
+          stroke: ACCENT, "stroke-width": "0.8", opacity: "0.65"
+        }, secAmbientG);
+        const axisTick = el("line", {
+          x1: X_AXIS, y1: Y_TOP, x2: X_AXIS + 7, y2: Y_TOP,
+          stroke: ACCENT, "stroke-width": "1.05", opacity: "0.65"
+        }, secAmbientG);
+
+        bindAmbientMotion(svg, function (t) {
+          const u = (t % 10) / 10;
+          let y = Y_TOP;
+          let env = 1;
+
+          if (u <= 0.94) {
+            y = Y_TOP + (u / 0.94) * H;
+          } else if (u <= 0.97) {
+            y = Y_BOT;
+            env = 1 - (u - 0.94) / 0.03;
+          } else {
+            y = Y_TOP;
+            env = (u - 0.97) / 0.03;
+          }
+
+          const hoverMul = isStratumHover ? 0.35 : 1;
+          const op = (0.65 * env * hoverMul).toFixed(3);
+          const yy = y.toFixed(2);
+
+          scanLine.setAttribute("y1", yy);
+          scanLine.setAttribute("y2", yy);
+          scanLine.setAttribute("opacity", op);
+
+          axisTick.setAttribute("y1", yy);
+          axisTick.setAttribute("y2", yy);
+          axisTick.setAttribute("opacity", op);
         });
       })();
     })();

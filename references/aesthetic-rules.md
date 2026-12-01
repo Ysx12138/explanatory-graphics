@@ -51,19 +51,17 @@ Use these constraints verbatim as design laws whenever generating editorial layo
 - Multi-color gradients or neon glow filters
 - Decorative elements added purely "to look richer"
 
-## 6. Ambient Semantic Motion (Native Physics, Not Tacked-On Dots)
+## 6. Narrative Choreography Motion (Play Once, Then Rest)
 
-Explanatory graphics may carry a quiet, clockwork-like ambient motion — **never** decorative bounce, SaaS kinetic hype, or generic "one tiny dot crawling along a path / vertical playhead sweeping left-to-right" overlays. Motion must live **inside the native geometry, texture, and tension of the chart itself**:
+Explanatory graphics should never wobble endlessly with `sin(t)` jitter, distort real data areas, or stick generic crawling dots / vertical playheads on top of static SVGs. Motion exists only to **unpack causality over time**, then **hold completely still so the reader can inspect the numbers**:
 
-1. **Choose from the native motion vocabulary:**
-   - *Flow & Filter*: internal multi-strand streamline clipping (`<clipPath>`) scaled by flux volume, gradient fiber optics, and micro line-end recoil ticks at gates.
-   - *Time & Sequence*: viscous `patternTransform` drift across stall hatches, clockwork escapement ticks across verification windows, density-driven spectrum resonance on dense clusters, and shallow-to-deep geological wave decay.
-   - *Comparison*: slope angular tension, caliper-like extension across paired deltas, live multi-channel oscilloscope waveforms clipped against thresholds, and stochastic disorder vs. coherent plane waves in unit matrices.
-   - *Structure*: 3D parallax elevation with dynamically coupled vertical anchor pins, differential planetary orrery rings around an immutable core, crosshair ripple coupled to row bars, and contrasting material flows across strata.
-   - *Scale & Proportion*: expanding square gravitational ripples radiating from weighted focal cores, individual unit cadence, and zero-sum area elasticity (total `100%` outer box rigid while internal divisions gently breathe in opposition).
-   - *State & Uncertainty*: tidal stroke flux with node volume breathing, true sub-pixel Lissajous swarm kinematics with collision relaxation (quiet core vs. agitated tail), and live multi-harmonic wind across wide confidence envelopes vs. rigid converged corridors.
-2. **Always support exact static reset.** Register `(stepFn, resetFn)` on `window.__EG_MOTION__.observe(el, stepFn, resetFn)` so switching to `Motion: Static` (`html.motion-off`) or triggering `prefers-reduced-motion: reduce` immediately restores exact baseline print coordinates.
-3. **Never fight hover interaction.** Freeze micro-displacements on the hovered item or keep auxiliary ripples `pointer-events="none"` so hover readouts remain razor-sharp.
+1. **Four Narrative Motion Engines (match to the chart's truth):**
+   - **Process Replay** (*Flow, Timelines, Strata*): reveal causality step-by-step (`0.3–2.4s`, e.g., 38 bundle trajectories growing toward a gate where 24 stop & fade and 14 pass; Sankey/Alluvial left-to-right stage clips; bottom-to-top strata deposition), then **freeze completely for `4.8–5.0s`**.
+   - **State Morph / Sequential Tally** (*Comparisons, Scale & Proportion*): start from the `Before` baseline or empty frame, smoothly unfold to exact `After` values (`easeOutQuint`, zero bounce), or reveal two-dimensional Mosaic splits in order (`X width` first → pause → `Y height` → `0%` gap), then **hold still `5.0s`**. Never distort final areas or numbers.
+   - **Mechanical Explode & Calm Focus Reading** (*Structure*): smoothly expand compact isometric layers into exploded alignment exposing vertical pins (`4.8s` rest before closing), assemble concentric rings core-to-edge before firing the cross-layer ray, or spotlight one adjacency-matrix column at a time (`2.2s` hold per column).
+   - **Monte Carlo Sampling & Sparse Events** (*Uncertainty & State*): keep true confidence boundaries and means **100% static**; draw live fading random sample curves inside the bounds every `~1.45s` (wide chaotic scatter vs. overlapping converged lines). For state machines, emit sparse individual event journeys rather than constant traffic streams.
+2. **Rest > Motion (`>= 60%` stillness) & Viewport Trigger.** Trigger each graphic cleanly when scrolled into view (`(t, dt, justEntered)`). Use damped mechanical easing (`easeOutCubic`, `easeOutQuint`, `easeInOutQuart`) with zero bounce.
+3. **Hover Lock & Complete Print Reset.** Hovering any element immediately locks the chart in its complete settled reading state. Register `(el, stepFn, resetFn)` on `window.__EG_MOTION__.observe(...)`, ensuring `resetFn()` renders the **100% complete final print state** whenever `Motion: Static` (`html.motion-off`) or `prefers-reduced-motion: reduce` is active.
 
 ## 7. Four-Question Self-Audit
 

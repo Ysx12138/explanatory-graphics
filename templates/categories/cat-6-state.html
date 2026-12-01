@@ -69,7 +69,6 @@
       transition: opacity 0.18s ease, stroke-opacity 0.18s ease, fill-opacity 0.18s ease;
     }
     #cat-6 .cat6-dot {
-      transition: r 0.14s ease, fill-opacity 0.14s ease;
       cursor: pointer;
     }
     html.motion-off #cat-6 .eg-ambient-only {
@@ -125,7 +124,7 @@
         <p class="cat6-desc">适合对比两组样本在连续一维数值轴上的真实密度、多峰簇群与长尾偏移。通过确定性垂直碰撞避让展开全部散点，避免点位遮挡，并以分位标尺与强调色直接标出尾部异常簇。</p>
       </div>
       <div class="cat6-readout" id="cat6-swarm-readout">
-        悬停任意散点查看单样本数值 · P95 由 <span class="cat6-em">3,580</span> 收敛至 <strong>1,285</strong>
+        悬停任意散点查看单样本数值 · P95 由 <span class="cat6-em">3,673</span> 收敛至 <strong>1,255</strong>
       </div>
     </div>
     <figure class="plate-fig cat6-fig">
@@ -178,6 +177,44 @@
         return node;
       }
 
+      function clamp01(x) {
+        return x < 0 ? 0 : x > 1 ? 1 : x;
+      }
+
+      function easeOutCubic(x) {
+        var t = clamp01(x);
+        return 1 - Math.pow(1 - t, 3);
+      }
+
+      function easeOutQuint(x) {
+        var t = clamp01(x);
+        return 1 - Math.pow(1 - t, 5);
+      }
+
+      function easeInOutCubic(x) {
+        var t = clamp01(x);
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function safePathLen(pathEl, fallback) {
+        try {
+          var len = pathEl.getTotalLength();
+          if (len && isFinite(len) && len > 0.1) return len;
+        } catch (e) {}
+        return fallback || 120;
+      }
+
+      function mulberry32(seed) {
+        var a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          var t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
       function bindAmbientMotion(svgEl, stepFn, resetFn) {
         if (!svgEl || typeof stepFn !== "function") return;
         if (window.__EG_MOTION__ && typeof window.__EG_MOTION__.observe === "function") {
@@ -188,6 +225,8 @@
         var reducedMq = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
         var rafId = null;
         var visible = typeof IntersectionObserver === "undefined";
+        var justEntered = visible;
+        var lastNow = performance.now();
 
         function isOff() {
           return html.classList.contains("motion-off") || !!(reducedMq && reducedMq.matches);
@@ -203,13 +242,20 @@
             if (isOff() && typeof resetFn === "function") resetFn();
             return;
           }
-          stepFn(now * 0.001);
+          var dt = Math.min(0.05, Math.max(0, (now - lastNow) * 0.001));
+          lastNow = now;
+          var enteredNow = justEntered;
+          justEntered = false;
+          stepFn(now * 0.001, dt, enteredNow);
           rafId = requestAnimationFrame(tick);
         }
 
         function sync() {
           if (canRun()) {
-            if (rafId === null) rafId = requestAnimationFrame(tick);
+            if (rafId === null) {
+              lastNow = performance.now();
+              rafId = requestAnimationFrame(tick);
+            }
           } else {
             if (rafId !== null) {
               cancelAnimationFrame(rafId);
@@ -225,11 +271,15 @@
           var io = new IntersectionObserver(
             function (entries) {
               entries.forEach(function (ent) {
-                if (ent.target === svgEl) visible = ent.isIntersecting;
+                if (ent.target === svgEl) {
+                  var wasVis = visible;
+                  visible = ent.isIntersecting;
+                  if (!wasVis && visible) justEntered = true;
+                }
               });
               sync();
             },
-            { rootMargin: "160px 0px" }
+            { rootMargin: "120px 0px" }
           );
           io.observe(svgEl);
         }
@@ -246,7 +296,7 @@
       }
 
       /* ======================================================================
-         Fig. 6.1 · 无框状态转移图（只画点和弧，viewBox="0 0 820 260"）
+         Fig. 6.1 · 无框状态转移图（稀疏单次事件流转，viewBox="0 0 820 260"）
          ====================================================================== */
       (function renderStateGraph() {
         var svg = document.getElementById("cat6-svg-state");
@@ -294,7 +344,7 @@
           })
         );
 
-        // 5 个抽象状态圆点：S1 - S4 主干节点 + S5 下方异常分支节点
+        // 5 个抽象状态圆点：S1 - S4 主干节点 + S5 下方异常分支节点（坐标与半径永久静止）
         var nodes = [
           {
             id: "S1",
@@ -318,7 +368,7 @@
             r: 10,
             accent: false,
             ring: false,
-            detail: "<strong>S2</strong> · 分岔节点，82 沿主路径进入 S3，<span class=\"cat6-em\">18</span> 分流至异常节点 S5"
+            detail: '<strong>S2</strong> · 分岔节点，82 沿主路径进入 S3，<span class="cat6-em">18</span> 分流至异常节点 S5'
           },
           {
             id: "S3",
@@ -330,7 +380,7 @@
             r: 9.8,
             accent: false,
             ring: false,
-            detail: "<strong>S3</strong> · 汇合节点，82 主干流量 + <span class=\"cat6-em\">15</span> 异常回流，共 n = 97"
+            detail: '<strong>S3</strong> · 汇合节点，82 主干流量 + <span class="cat6-em">15</span> 异常回流，共 n = 97'
           },
           {
             id: "S4",
@@ -354,7 +404,7 @@
             r: 5.8,
             accent: true,
             ring: true,
-            detail: "<span class=\"cat6-em\">S5</span> · 异常分支节点，接收 18 次分流，其中 15 次回流 S3、3 次退出"
+            detail: '<span class="cat6-em">S5</span> · 异常分支节点，接收 18 次分流，其中 15 次回流 S3、3 次退出'
           }
         ];
 
@@ -363,7 +413,7 @@
           nodeMap[n.id] = n;
         });
 
-        // 转移弧线：宽度严格对应流转次数字（100, 82, 97, 18, 15）
+        // 转移弧线：宽度严格对应流转次数（100, 82, 97, 18, 15）
         var edges = [
           {
             id: "e-s1-s2",
@@ -378,6 +428,7 @@
             label: "100",
             lx: 183,
             ly: 68,
+            isBranch: false,
             detail: "<strong>S1 → S2</strong> · 主干前向流转 100 次（100%）"
           },
           {
@@ -393,6 +444,7 @@
             label: "82",
             lx: 389,
             ly: 62,
+            isBranch: false,
             detail: "<strong>S2 → S3</strong> · 主干直达流转 82 次"
           },
           {
@@ -408,6 +460,7 @@
             label: "97",
             lx: 613,
             ly: 66,
+            isBranch: false,
             detail: "<strong>S3 → S4</strong> · 汇合后流向终态 97 次（82 + 15）"
           },
           {
@@ -424,7 +477,8 @@
             lx: 268,
             ly: 185,
             align: "end",
-            detail: "<span class=\"cat6-em\">S2 → S5</span> · 偏离主轴进入异常分支 18 次"
+            isBranch: true,
+            detail: '<span class="cat6-em">S2 → S5</span> · 偏离主轴进入异常分支 18 次'
           },
           {
             id: "e-s5-s3",
@@ -440,7 +494,8 @@
             lx: 510,
             ly: 185,
             align: "start",
-            detail: "<span class=\"cat6-em\">S5 → S3</span> · 由异常分支回流主干 15 次"
+            isBranch: true,
+            detail: '<span class="cat6-em">S5 → S3</span> · 由异常分支回流主干 15 次'
           }
         ];
 
@@ -492,20 +547,17 @@
 
         var edgeEls = [];
         var nodeEls = [];
-        var curveGeoms = {};
-        var arcMotionItems = [];
+        var traceMap = {};
+        var pulseRingMap = {};
 
         // 退出尾流（18 = 15 + 3 保持流量守恒）
         var s5Node = nodeMap["S5"];
-        curveGeoms["exit"] = {
-          s: { x: s5Node.x, y: s5Node.y + s5Node.r + 4 },
-          q: { x: s5Node.x, y: 234 },
-          e: { x: s5Node.x + 26, y: 242 }
-        };
+        var exitPathD =
+          "M " + s5Node.x + " " + (s5Node.y + s5Node.r + 4) + " Q " + s5Node.x + " 234 " + (s5Node.x + 26) + " 242";
         var dropGroup = el("g", { class: "cat6-arc", "data-nodes": "S5", style: "cursor:pointer" });
         dropGroup.appendChild(
           el("path", {
-            d: "M " + s5Node.x + " " + (s5Node.y + s5Node.r + 4) + " Q " + s5Node.x + " 234 " + (s5Node.x + 26) + " 242",
+            d: exitPathD,
             fill: "none",
             stroke: "rgba(10,10,10,0.42)",
             "stroke-width": 0.9,
@@ -527,72 +579,24 @@
           )
         );
         svg.appendChild(dropGroup);
-        edgeEls.push({ g: dropGroup, from: "S5", to: "S5", detail: "<strong>S5 → Exit</strong> · 未回流退出流量 3 次（18 = 15 + 3 守恒）" });
+        edgeEls.push({
+          g: dropGroup,
+          from: "S5",
+          to: "S5",
+          detail: "<strong>S5 → Exit</strong> · 未回流退出流量 3 次（18 = 15 + 3 守恒）"
+        });
 
-        // 为每条转移弧线配置潮汐波峰动力学参数（高流量主干沉稳连贯，异常分支清瘦焦灼）
-        var arcTidalConfig = {
-          "e-s1-s2": { period: 4.8, phase: 0.0, width: 0.36, isBranch: false, crestSw: 0.55 },
-          "e-s2-s3": { period: 4.8, phase: 0.3, width: 0.34, isBranch: false, crestSw: 0.45 },
-          "e-s3-s4": { period: 4.8, phase: 0.6, width: 0.36, isBranch: false, crestSw: 0.52 },
-          "e-s2-s5": { period: 2.35, phase: 0.15, width: 0.24, isBranch: true, crestSw: 0.42 },
-          "e-s5-s3": { period: 2.35, phase: 0.58, width: 0.24, isBranch: true, crestSw: 0.42 }
-        };
-
+        // 绘制 5 条静态转移弧线（本体永久稳固）
+        var edgeGeoms = {};
         edges.forEach(function (edge) {
           var n1 = nodeMap[edge.from];
           var n2 = nodeMap[edge.to];
           var geom = trimCurve(n1, n2, edge.cx, edge.cy);
-          curveGeoms[edge.id] = geom;
+          edgeGeoms[edge.id] = geom;
           var sw = Math.max(0.95, +(edge.count * 0.048).toFixed(2));
           if (edge.count <= 20) {
             sw = +(0.95 + edge.count * 0.065).toFixed(2);
           }
-          var tCfg = arcTidalConfig[edge.id];
-
-          // 沿弧线起止点的线性渐变，驱动光流潮汐波峰
-          var gradId = "cat6-flux-" + edge.id;
-          var grad = el("linearGradient", {
-            id: gradId,
-            gradientUnits: "userSpaceOnUse",
-            x1: geom.s.x.toFixed(1),
-            y1: geom.s.y.toFixed(1),
-            x2: geom.e.x.toFixed(1),
-            y2: geom.e.y.toFixed(1)
-          });
-          var s0 = el("stop", { offset: "0%", "stop-color": edge.color, "stop-opacity": "0" });
-          var s1 = el("stop", { offset: "20%", "stop-color": edge.color, "stop-opacity": "0" });
-          var s2 = el("stop", { offset: "50%", "stop-color": edge.color, "stop-opacity": tCfg.isBranch ? "0.98" : "0.96" });
-          var s3 = el("stop", { offset: "80%", "stop-color": edge.color, "stop-opacity": "0" });
-          var s4 = el("stop", { offset: "100%", "stop-color": edge.color, "stop-opacity": "0" });
-          grad.appendChild(s0);
-          grad.appendChild(s1);
-          grad.appendChild(s2);
-          grad.appendChild(s3);
-          grad.appendChild(s4);
-          defs.appendChild(grad);
-
-          var spineGradId = "cat6-spine-" + edge.id;
-          var spineGrad = el("linearGradient", {
-            id: spineGradId,
-            gradientUnits: "userSpaceOnUse",
-            x1: geom.s.x.toFixed(1),
-            y1: geom.s.y.toFixed(1),
-            x2: geom.e.x.toFixed(1),
-            y2: geom.e.y.toFixed(1)
-          });
-          var spColor = tCfg.isBranch ? ACCENT : "#ffffff";
-          var spMaxOp = tCfg.isBranch ? "0.55" : "0.34";
-          var ss0 = el("stop", { offset: "0%", "stop-color": spColor, "stop-opacity": "0" });
-          var ss1 = el("stop", { offset: "28%", "stop-color": spColor, "stop-opacity": "0" });
-          var ss2 = el("stop", { offset: "50%", "stop-color": spColor, "stop-opacity": spMaxOp });
-          var ss3 = el("stop", { offset: "72%", "stop-color": spColor, "stop-opacity": "0" });
-          var ss4 = el("stop", { offset: "100%", "stop-color": spColor, "stop-opacity": "0" });
-          spineGrad.appendChild(ss0);
-          spineGrad.appendChild(ss1);
-          spineGrad.appendChild(ss2);
-          spineGrad.appendChild(ss3);
-          spineGrad.appendChild(ss4);
-          defs.appendChild(spineGrad);
 
           var g = el("g", { class: "cat6-arc", style: "cursor:pointer" });
           g.appendChild(
@@ -603,41 +607,17 @@
               "stroke-width": 16
             })
           );
-          var basePath = el("path", {
-            d: geom.d,
-            fill: "none",
-            stroke: edge.color,
-            "stroke-opacity": edge.opacity,
-            "stroke-width": sw,
-            "stroke-linecap": "round",
-            "marker-end": edge.marker
-          });
-          g.appendChild(basePath);
-
-          var wavePath = el("path", {
-            class: "eg-ambient-only",
-            d: geom.d,
-            fill: "none",
-            stroke: "url(#" + gradId + ")",
-            "stroke-width": +(sw + tCfg.crestSw).toFixed(2),
-            "stroke-linecap": "round",
-            opacity: 0,
-            "pointer-events": "none"
-          });
-          g.appendChild(wavePath);
-
-          var spinePath = el("path", {
-            class: "eg-ambient-only",
-            d: geom.d,
-            fill: "none",
-            stroke: "url(#" + spineGradId + ")",
-            "stroke-width": tCfg.isBranch ? +(sw * 0.45).toFixed(2) : +(sw * 0.24).toFixed(2),
-            "stroke-linecap": "round",
-            opacity: 0,
-            "pointer-events": "none"
-          });
-          g.appendChild(spinePath);
-
+          g.appendChild(
+            el("path", {
+              d: geom.d,
+              fill: "none",
+              stroke: edge.color,
+              "stroke-opacity": edge.opacity,
+              "stroke-width": sw,
+              "stroke-linecap": "round",
+              "marker-end": edge.marker
+            })
+          );
           g.appendChild(
             el(
               "text",
@@ -653,37 +633,70 @@
             )
           );
           svg.appendChild(g);
-          edgeEls.push({ g: g, from: edge.from, to: edge.to, detail: edge.detail });
-          arcMotionItems.push({
-            id: edge.id,
-            from: edge.from,
-            to: edge.to,
-            baseSw: sw,
-            baseOp: edge.opacity,
-            cfg: tCfg,
-            basePath: basePath,
-            wavePath: wavePath,
-            spinePath: spinePath,
-            stops: [s1, s2, s3],
-            spineStops: [ss1, ss2, ss3]
-          });
+          edgeEls.push({ g: g, from: edge.from, to: edge.to, detail: edge.detail, sw: sw, isBranch: edge.isBranch });
         });
 
-        var ambientStateG = el("g", { class: "eg-ambient-only", "pointer-events": "none" });
-        svg.appendChild(ambientStateG);
+        // 稀疏事件流迹叠加层（位于弧线之上、节点之下，不干扰鼠标点击）
+        var traceLayer = el("g", { class: "eg-ambient-only", "pointer-events": "none" });
+        svg.appendChild(traceLayer);
 
-        // 极简比例示踪：仅保留 3 粒纤细流迹微粒，仅在异常环路 S2→S5→S3 与 3·Exit 尾部隐现消散
-        var traceParticles = [];
-        for (var pIdx = 0; pIdx < 3; pIdx++) {
-          var pDot = el("circle", {
-            r: 1.25,
-            fill: ACCENT,
+        function registerTrace(id, pathD, outerColor, outerW, innerColor, innerW, dashRatio, maxDash) {
+          var outer = el("path", {
+            d: pathD,
+            fill: "none",
+            stroke: outerColor,
+            "stroke-width": outerW,
+            "stroke-linecap": "round",
             opacity: 0
           });
-          ambientStateG.appendChild(pDot);
-          traceParticles.push(pDot);
+          traceLayer.appendChild(outer);
+
+          var inner = null;
+          if (innerColor && innerW > 0) {
+            inner = el("path", {
+              d: pathD,
+              fill: "none",
+              stroke: innerColor,
+              "stroke-width": innerW,
+              "stroke-linecap": "round",
+              opacity: 0
+            });
+            traceLayer.appendChild(inner);
+          }
+
+          var len = safePathLen(outer, 160);
+          var dashLen = Math.max(16, Math.min(maxDash || 46, len * (dashRatio || 0.3)));
+          var gapLen = len + dashLen + 12;
+          outer.setAttribute("stroke-dasharray", dashLen.toFixed(1) + " " + gapLen.toFixed(1));
+          outer.setAttribute("stroke-dashoffset", dashLen.toFixed(1));
+          if (inner) {
+            var innerDash = dashLen * 0.72;
+            var innerGap = len + innerDash + 12;
+            inner.setAttribute("stroke-dasharray", innerDash.toFixed(1) + " " + innerGap.toFixed(1));
+            inner.setAttribute("stroke-dashoffset", innerDash.toFixed(1));
+          }
+
+          traceMap[id] = {
+            outer: outer,
+            inner: inner,
+            len: len,
+            dashLen: dashLen,
+            innerDash: dashLen * 0.72
+          };
         }
 
+        edges.forEach(function (edge) {
+          var sw = Math.max(0.95, +(edge.count * 0.048).toFixed(2));
+          if (edge.count <= 20) sw = +(0.95 + edge.count * 0.065).toFixed(2);
+          if (edge.isBranch) {
+            registerTrace(edge.id, edgeGeoms[edge.id].d, ACCENT, +(sw + 1.1).toFixed(2), "#ffffff", 0.95, 0.32, 42);
+          } else {
+            registerTrace(edge.id, edgeGeoms[edge.id].d, INK, +(sw + 0.9).toFixed(2), "#ffffff", 1.35, 0.28, 48);
+          }
+        });
+        registerTrace("exit", exitPathD, ACCENT, 1.5, null, 0, 0.52, 20);
+
+        // 节点静态本体与无压线标签（严格保持 S5 正上方居中、S2 左下、S3 右下，零坐标变动）
         nodes.forEach(function (n) {
           var g = el("g", { class: "cat6-node", style: "cursor:pointer" });
           g.appendChild(
@@ -694,27 +707,48 @@
               fill: "transparent"
             })
           );
-          var ringCircle = null;
-          var baseRingOp = n.accent ? 0.55 : 0.45;
-          if (n.ring) {
-            ringCircle = el("circle", {
-              cx: n.x,
-              cy: n.y,
-              r: n.r + 4.5,
-              fill: "none",
-              stroke: n.accent ? ACCENT : INK,
-              "stroke-opacity": baseRingOp,
-              "stroke-width": 0.9
-            });
-            g.appendChild(ringCircle);
-          }
-          var coreCircle = el("circle", {
+
+          // 经过节点时外侧极轻闪一圈细环（初始隐藏）
+          var pulseRing = el("circle", {
+            class: "eg-ambient-only",
             cx: n.x,
             cy: n.y,
-            r: n.r,
-            fill: n.accent ? ACCENT : INK
+            r: (n.r + 3.5).toFixed(2),
+            fill: "none",
+            stroke: n.accent ? ACCENT : INK,
+            "stroke-width": 0.9,
+            opacity: 0,
+            "pointer-events": "none"
           });
-          g.appendChild(coreCircle);
+          g.appendChild(pulseRing);
+          pulseRingMap[n.id] = {
+            el: pulseRing,
+            baseR: n.r,
+            accent: n.accent
+          };
+
+          if (n.ring) {
+            g.appendChild(
+              el("circle", {
+                cx: n.x,
+                cy: n.y,
+                r: n.r + 4.5,
+                fill: "none",
+                stroke: n.accent ? ACCENT : INK,
+                "stroke-opacity": n.accent ? 0.55 : 0.45,
+                "stroke-width": 0.9
+              })
+            );
+          }
+
+          g.appendChild(
+            el("circle", {
+              cx: n.x,
+              cy: n.y,
+              r: n.r,
+              fill: n.accent ? ACCENT : INK
+            })
+          );
 
           var labelX = n.x;
           var labelY = n.y + n.r + 18;
@@ -764,16 +798,30 @@
           );
 
           svg.appendChild(g);
-          nodeEls.push({
-            g: g,
-            data: n,
-            coreCircle: coreCircle,
-            ringCircle: ringCircle,
-            baseRingOp: baseRingOp
-          });
+          nodeEls.push({ g: g, data: n });
         });
 
+        var isHovering = false;
+
+        function clearStateOverlays() {
+          for (var key in traceMap) {
+            if (Object.prototype.hasOwnProperty.call(traceMap, key)) {
+              var tr = traceMap[key];
+              tr.outer.setAttribute("opacity", "0");
+              if (tr.inner) tr.inner.setAttribute("opacity", "0");
+            }
+          }
+          for (var nid in pulseRingMap) {
+            if (Object.prototype.hasOwnProperty.call(pulseRingMap, nid)) {
+              var pr = pulseRingMap[nid];
+              pr.el.setAttribute("opacity", "0");
+              pr.el.setAttribute("r", (pr.baseR + 3.5).toFixed(2));
+            }
+          }
+        }
+
         function resetHighlight() {
+          isHovering = false;
           edgeEls.forEach(function (item) {
             item.g.style.opacity = "1";
           });
@@ -785,6 +833,8 @@
 
         nodeEls.forEach(function (item) {
           item.g.addEventListener("mouseenter", function () {
+            isHovering = true;
+            clearStateOverlays();
             var nid = item.data.id;
             var connected = {};
             connected[nid] = true;
@@ -806,6 +856,8 @@
 
         edgeEls.forEach(function (e) {
           e.g.addEventListener("mouseenter", function () {
+            isHovering = true;
+            clearStateOverlays();
             edgeEls.forEach(function (other) {
               other.g.style.opacity = other === e ? "1" : "0.16";
             });
@@ -818,138 +870,152 @@
           e.g.addEventListener("mouseleave", resetHighlight);
         });
 
-        function resetStateMotion() {
-          for (var i = 0; i < arcMotionItems.length; i++) {
-            var a = arcMotionItems[i];
-            a.basePath.setAttribute("stroke-opacity", a.baseOp);
-            a.basePath.setAttribute("stroke-width", a.baseSw);
-            a.wavePath.setAttribute("opacity", "0");
-            a.spinePath.setAttribute("opacity", "0");
+        // 8 轮真实概率节拍剧本：
+        // 第 1, 2, 3, 5, 6, 7 轮：主干 S1 → S2 → S3 → S4（墨色流迹）
+        // 第 4 轮：S1 → S2 → S5（停顿 0.25s）→ S3 → S4（陶土橙异常回流）
+        // 第 8 轮：S1 → S2 → S5 → 3 · Exit 淡隐
+        var MAIN_TRIP = {
+          duration: 2.8,
+          segments: [
+            { id: "e-s1-s2", start: 0.0, dur: 0.34, fadeOutEnd: false },
+            { id: "e-s2-s3", start: 0.32, dur: 0.36, fadeOutEnd: false },
+            { id: "e-s3-s4", start: 0.66, dur: 0.34, fadeOutEnd: false }
+          ],
+          pulses: [
+            { id: "S1", at: 0.0, color: INK },
+            { id: "S2", at: 0.32, color: INK },
+            { id: "S3", at: 0.66, color: INK },
+            { id: "S4", at: 0.98, color: INK }
+          ]
+        };
+
+        var RECOVER_TRIP = {
+          duration: 3.35, // 1.55s 行程 + 1.80s 彻底静默
+          segments: [
+            { id: "e-s1-s2", start: 0.0, dur: 0.32, fadeOutEnd: false },
+            { id: "e-s2-s5", start: 0.30, dur: 0.34, fadeOutEnd: false },
+            // S5 处停顿 0.25s（0.64s -> 0.89s）
+            { id: "e-s5-s3", start: 0.89, dur: 0.34, fadeOutEnd: false },
+            { id: "e-s3-s4", start: 1.21, dur: 0.34, fadeOutEnd: false }
+          ],
+          pulses: [
+            { id: "S1", at: 0.0, color: INK },
+            { id: "S2", at: 0.30, color: ACCENT },
+            { id: "S5", at: 0.62, color: ACCENT },
+            { id: "S3", at: 1.21, color: ACCENT },
+            { id: "S4", at: 1.53, color: INK }
+          ]
+        };
+
+        var EXIT_TRIP = {
+          duration: 2.8, // 1.16s 行程 + 1.64s 彻底静默
+          segments: [
+            { id: "e-s1-s2", start: 0.0, dur: 0.32, fadeOutEnd: false },
+            { id: "e-s2-s5", start: 0.30, dur: 0.34, fadeOutEnd: false },
+            { id: "exit", start: 0.78, dur: 0.38, fadeOutEnd: true }
+          ],
+          pulses: [
+            { id: "S1", at: 0.0, color: INK },
+            { id: "S2", at: 0.30, color: ACCENT },
+            { id: "S5", at: 0.62, color: ACCENT }
+          ]
+        };
+
+        function getTripForRound(r) {
+          var mod = ((r - 1) % 8) + 1;
+          if (mod === 4) return RECOVER_TRIP;
+          if (mod === 8) return EXIT_TRIP;
+          return MAIN_TRIP;
+        }
+
+        function drawSegmentTrace(seg, localT) {
+          var tr = traceMap[seg.id];
+          if (!tr) return;
+          var raw = (localT - seg.start) / seg.dur;
+          if (raw <= 0 || raw >= 1) return;
+
+          var u = easeInOutCubic(raw);
+          var offset = tr.dashLen - u * (tr.len + tr.dashLen);
+          tr.outer.setAttribute("stroke-dashoffset", offset.toFixed(1));
+
+          var env;
+          if (seg.fadeOutEnd) {
+            env = Math.min(1, raw / 0.18) * Math.max(0, 1 - Math.max(0, (raw - 0.32) / 0.68));
+          } else {
+            env = Math.sin(raw * Math.PI);
           }
-          for (var j = 0; j < nodeEls.length; j++) {
-            var nItem = nodeEls[j];
-            nItem.coreCircle.setAttribute("r", nItem.data.r);
-            if (nItem.ringCircle) {
-              nItem.ringCircle.setAttribute("r", (nItem.data.r + 4.5).toFixed(2));
-              nItem.ringCircle.setAttribute("stroke-opacity", nItem.baseRingOp);
-            }
-          }
-          for (var k = 0; k < traceParticles.length; k++) {
-            traceParticles[k].setAttribute("opacity", "0");
+          var outerOp = seg.id === "exit" ? 0.85 * env : 0.92 * env;
+          tr.outer.setAttribute("opacity", Math.max(0, outerOp).toFixed(3));
+
+          if (tr.inner) {
+            var innerOffset = tr.innerDash - u * (tr.len + tr.innerDash);
+            tr.inner.setAttribute("stroke-dashoffset", innerOffset.toFixed(1));
+            var innerOp = (seg.id === "e-s2-s5" || seg.id === "e-s5-s3" ? 0.56 : 0.68) * env;
+            tr.inner.setAttribute("opacity", Math.max(0, innerOp).toFixed(3));
           }
         }
 
-        function setGradientWindow(stops, center, halfW) {
-          var p0 = Math.max(0, Math.min(1, center - halfW));
-          var p1 = Math.max(0, Math.min(1, center));
-          var p2 = Math.max(0, Math.min(1, center + halfW));
-          stops[0].setAttribute("offset", (p0 * 100).toFixed(1) + "%");
-          stops[1].setAttribute("offset", (p1 * 100).toFixed(1) + "%");
-          stops[2].setAttribute("offset", (p2 * 100).toFixed(1) + "%");
+        function drawNodePulse(pulse, localT) {
+          var pr = pulseRingMap[pulse.id];
+          if (!pr) return;
+          var age = localT - pulse.at;
+          var dur = 0.38;
+          if (age <= 0 || age >= dur) return;
+          var p = easeOutCubic(age / dur);
+          var curR = pr.baseR + 3.2 + 6.4 * p;
+          var op = Math.sin((age / dur) * Math.PI) * 0.52;
+          pr.el.setAttribute("r", curR.toFixed(2));
+          pr.el.setAttribute("stroke", pulse.color || (pr.accent ? ACCENT : INK));
+          pr.el.setAttribute("opacity", Math.max(0, op).toFixed(3));
+        }
+
+        var roundIdx = 1;
+        var tripClock = -0.35; // 入场短暂停顿 0.35s 后立刻发出第 1 轮
+
+        function resetStateMotion() {
+          clearStateOverlays();
+          roundIdx = 1;
+          tripClock = -0.35;
         }
 
         bindAmbientMotion(
           svg,
-          function (t) {
-            var nodeFlux = { S1: 0, S2: 0, S3: 0, S4: 0, S5: 0 };
+          function (_t, dt, justEntered) {
+            if (justEntered) {
+              roundIdx = 1;
+              tripClock = -0.35;
+            }
+            if (isHovering) return;
 
-            // 1. 弧线本体潮汐波峰涌动
-            for (var i = 0; i < arcMotionItems.length; i++) {
-              var a = arcMotionItems[i];
-              var cfg = a.cfg;
-              var cyc = ((t / cfg.period + cfg.phase) % 1 + 1) % 1;
-              // 潮汐位置从 -0.22 滑行至 1.22，保证起止端柔和渐入渐出
-              var center = -0.22 + cyc * 1.44;
-              setGradientWindow(a.stops, center, cfg.width);
-              setGradientWindow(a.spineStops, center, cfg.width * 0.72);
+            tripClock += dt;
+            clearStateOverlays();
+            if (tripClock < 0) return;
 
-              var edgeVis = Math.sin(Math.min(1, Math.max(0, cyc)) * Math.PI);
-              var branchJitter = cfg.isBranch ? 0.55 + 0.45 * Math.sin(t * 5.2 + i * 1.7) : 1.0;
-              var waveOp = (cfg.isBranch ? 0.72 + 0.24 * branchJitter : 0.88) * (0.35 + 0.65 * edgeVis);
-
-              // 底弧让出适度动态余量，本体与波峰层叠加形成饱满涌动感
-              var midPulse = Math.exp(-Math.pow((center - 0.5) / 0.38, 2));
-              a.basePath.setAttribute("stroke-opacity", (a.baseOp * 0.68 + 0.14 * midPulse).toFixed(3));
-              a.basePath.setAttribute("stroke-width", (a.baseSw + 0.28 * midPulse).toFixed(2));
-              a.wavePath.setAttribute("opacity", waveOp.toFixed(3));
-              a.spinePath.setAttribute("opacity", (waveOp * (cfg.isBranch ? 0.75 : 0.9)).toFixed(3));
-
-              // 累计起止节点的吞吐涌动信号
-              var outStrength = Math.exp(-Math.pow((center - 0.05) / 0.22, 2));
-              var inStrength = Math.exp(-Math.pow((center - 0.95) / 0.22, 2));
-              var weight = cfg.isBranch ? 0.65 : 1.0;
-              nodeFlux[a.from] += outStrength * weight;
-              nodeFlux[a.to] += inStrength * weight;
+            var trip = getTripForRound(roundIdx);
+            if (tripClock >= trip.duration) {
+              tripClock -= trip.duration;
+              roundIdx = (roundIdx % 8) + 1;
+              trip = getTripForRound(roundIdx);
             }
 
-            // 2. S1..S5 节点随吞吐波峰微呼吸（严格限制在 r ± 0.45px）
-            for (var j = 0; j < nodeEls.length; j++) {
-              var nItem = nodeEls[j];
-              var nid = nItem.data.id;
-              var flux = Math.min(1, nodeFlux[nid] || 0);
-              var ambientBreathe = 0.28 * Math.sin(t * 1.55 + j * 1.15);
-              var deltaR = Math.max(-0.45, Math.min(0.45, -0.15 + 0.6 * flux + 0.18 * ambientBreathe));
-              var curR = nItem.data.r + deltaR;
-              nItem.coreCircle.setAttribute("r", curR.toFixed(2));
-              if (nItem.ringCircle) {
-                nItem.ringCircle.setAttribute("r", (curR + 4.5 + 0.2 * flux).toFixed(2));
-                nItem.ringCircle.setAttribute("stroke-opacity", (nItem.baseRingOp + 0.22 * flux).toFixed(3));
-              }
+            for (var i = 0; i < trip.segments.length; i++) {
+              drawSegmentTrace(trip.segments[i], tripClock);
             }
-
-            // 3. 极简 3 粒纤细示踪微粒：仅在 S2→S5→S3 异常环路与 3·Exit 尾部缓慢隐现消散
-            // 微粒 0 & 1：沿 S2 → S5 → S3 双段异常环路流转
-            for (var m = 0; m < 2; m++) {
-              var loopPeriod = 6.4;
-              var loopU = ((t / loopPeriod + m * 0.5) % 1 + 1) % 1;
-              var segKey = loopU < 0.5 ? "e-s2-s5" : "e-s5-s3";
-              var segU = loopU < 0.5 ? loopU / 0.5 : (loopU - 0.5) / 0.5;
-              var gLoop = curveGeoms[segKey];
-              var ptLoop = quadPoint(gLoop.s, gLoop.q, gLoop.e, segU);
-              var fadeLoop = Math.sin(segU * Math.PI);
-              var pLoop = traceParticles[m];
-              pLoop.setAttribute("cx", ptLoop.x.toFixed(2));
-              pLoop.setAttribute("cy", ptLoop.y.toFixed(2));
-              pLoop.setAttribute("r", "1.25");
-              pLoop.setAttribute("fill", ACCENT);
-              pLoop.setAttribute("opacity", (0.58 * fadeLoop).toFixed(3));
+            for (var j = 0; j < trip.pulses.length; j++) {
+              drawNodePulse(trip.pulses[j], tripClock);
             }
-
-            // 微粒 2：沿 3 · Exit 尾部缓慢逃逸消散
-            var exitU = ((t / 4.2 + 0.22) % 1 + 1) % 1;
-            var gExit = curveGeoms["exit"];
-            var ptExit = quadPoint(gExit.s, gExit.q, gExit.e, exitU);
-            var fadeExit = Math.min(1, exitU / 0.16) * Math.max(0, 1 - Math.max(0, (exitU - 0.28) / 0.72));
-            var pExit = traceParticles[2];
-            pExit.setAttribute("cx", ptExit.x.toFixed(2));
-            pExit.setAttribute("cy", ptExit.y.toFixed(2));
-            pExit.setAttribute("r", (1.2 - 0.45 * exitU).toFixed(2));
-            pExit.setAttribute("fill", ACCENT);
-            pExit.setAttribute("opacity", (0.55 * fadeExit).toFixed(3));
           },
           resetStateMotion
         );
       })();
 
       /* ======================================================================
-         Fig. 6.2 · 蜂群图 Beeswarm（确定性碰撞避让，viewBox="0 0 820 270"）
+         Fig. 6.2 · 蜂群图 Beeswarm（样本落入成型静置 5s，viewBox="0 0 820 270"）
          ====================================================================== */
       (function renderBeeswarm() {
         var svg = document.getElementById("cat6-svg-swarm");
         var readout = document.getElementById("cat6-swarm-readout");
         if (!svg || !readout) return;
-
-        // 确定性伪随机数生成器 Mulberry32
-        function mulberry32(seed) {
-          var a = seed >>> 0;
-          return function () {
-            a |= 0;
-            a = (a + 0x6d2b79f5) | 0;
-            var t = Math.imul(a ^ (a >>> 15), 1 | a);
-            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-          };
-        }
 
         var rng = mulberry32(20260602);
         function normalish() {
@@ -1000,7 +1066,7 @@
         var bP95 = quantile(groupBSamples, 0.95);
 
         var defaultReadout =
-          "悬停任意散点查看单样本数值 · P95 由 <span class=\"cat6-em\">" +
+          '悬停任意散点查看单样本数值 · P95 由 <span class="cat6-em">' +
           aP95.toLocaleString("en-US") +
           "</span> 收敛至 <strong>" +
           bP95.toLocaleString("en-US") +
@@ -1080,16 +1146,16 @@
         var placedA = placeBeeswarm(groupASamples, row1Y, r, 1.1);
         var placedB = placeBeeswarm(groupBSamples, row2Y, r, 1.1);
 
-        // 纵向发丝参考网格（0 - 4000，每 500 刻度）
-        for (var t = 0; t <= 4000; t += 500) {
-          var tx = xScale(t);
+        // 纵向发丝参考网格（0 - 4000，每 500 刻度，绝对静止）
+        for (var tick = 0; tick <= 4000; tick += 500) {
+          var tx = xScale(tick);
           svg.appendChild(
             el("line", {
               x1: tx,
               y1: 28,
               x2: tx,
               y2: 236,
-              stroke: t === 0 ? HAIR : HAIR_LIGHT,
+              stroke: tick === 0 ? HAIR : HAIR_LIGHT,
               "stroke-width": 0.75
             })
           );
@@ -1099,20 +1165,21 @@
               {
                 x: tx,
                 y: 254,
-                "text-anchor": t === 0 ? "start" : t === 4000 ? "end" : "middle",
+                "text-anchor": tick === 0 ? "start" : tick === 4000 ? "end" : "middle",
                 fill: INK3,
                 "font-size": 10.5,
                 "font-family": MONO
               },
-              String(t)
+              String(tick)
             )
           );
         }
 
-        // 下行尾部区间归零标尺（2600 - 3800）
+        // 下行尾部区间归零标尺（2600 - 3800，伴随成型揭晓）
         var z0 = xScale(2600);
         var z1 = xScale(3800);
-        svg.appendChild(
+        var zeroTailGroup = el("g", { opacity: 1 });
+        zeroTailGroup.appendChild(
           el("line", {
             x1: z0,
             y1: row2Y,
@@ -1124,7 +1191,7 @@
             "stroke-dasharray": "3 3"
           })
         );
-        svg.appendChild(
+        zeroTailGroup.appendChild(
           el("line", {
             x1: z0,
             y1: row2Y - 4,
@@ -1135,7 +1202,7 @@
             "stroke-width": 0.9
           })
         );
-        svg.appendChild(
+        zeroTailGroup.appendChild(
           el("line", {
             x1: z1,
             y1: row2Y - 4,
@@ -1146,7 +1213,7 @@
             "stroke-width": 0.9
           })
         );
-        svg.appendChild(
+        zeroTailGroup.appendChild(
           el(
             "text",
             {
@@ -1160,8 +1227,9 @@
             "Tail = 0/50"
           )
         );
+        svg.appendChild(zeroTailGroup);
 
-        // 两条水平基线 + 直标统计刻度
+        // 两条水平基线 + 统计刻度组（P50 / P95 随点群落位同步浮现）
         function drawRowChrome(y, title, p50, p95, p95Accent) {
           svg.appendChild(
             el("line", {
@@ -1187,9 +1255,11 @@
               title
             )
           );
-          // P50 标尺
+
+          // P50 标尺组
+          var p50G = el("g", { opacity: 1 });
           var x50 = xScale(p50);
-          svg.appendChild(
+          p50G.appendChild(
             el("line", {
               x1: x50,
               y1: y - 28,
@@ -1200,7 +1270,7 @@
               "stroke-dasharray": "2 2"
             })
           );
-          svg.appendChild(
+          p50G.appendChild(
             el(
               "text",
               {
@@ -1214,9 +1284,12 @@
               "P50 " + p50
             )
           );
-          // P95 标尺
+          svg.appendChild(p50G);
+
+          // P95 标尺组
+          var p95G = el("g", { opacity: 1 });
           var x95 = xScale(p95);
-          svg.appendChild(
+          p95G.appendChild(
             el("line", {
               x1: x95,
               y1: y - 28,
@@ -1227,7 +1300,7 @@
               "stroke-width": 0.95
             })
           );
-          svg.appendChild(
+          p95G.appendChild(
             el(
               "text",
               {
@@ -1241,10 +1314,13 @@
               "P95 " + p95
             )
           );
+          svg.appendChild(p95G);
+
+          return { p50G: p50G, p95G: p95G };
         }
 
-        drawRowChrome(row1Y, "Group A (Uncontrolled, n=50)", aP50, aP95, true);
-        drawRowChrome(row2Y, "Group B (Bounded, n=50)", bP50, bP95, false);
+        var chromeA = drawRowChrome(row1Y, "Group A (Uncontrolled, n=50)", aP50, aP95, true);
+        var chromeB = drawRowChrome(row2Y, "Group B (Bounded, n=50)", bP50, bP95, false);
 
         // 悬停辅助准星线与点内注记
         var guideLine = el("line", {
@@ -1283,73 +1359,64 @@
         var hoveredItem = null;
 
         function updateFocusOverlay(item) {
-          guideLine.setAttribute("x1", item.curX.toFixed(2));
-          guideLine.setAttribute("x2", item.curX.toFixed(2));
-          focusRing.setAttribute("cx", item.curX.toFixed(2));
-          focusRing.setAttribute("cy", item.curY.toFixed(2));
+          guideLine.setAttribute("x1", item.baseX.toFixed(2));
+          guideLine.setAttribute("x2", item.baseX.toFixed(2));
+          focusRing.setAttribute("cx", item.baseX.toFixed(2));
+          focusRing.setAttribute("cy", item.baseY.toFixed(2));
         }
 
         function drawDots(list, rowBaseY, rowGroupIdx) {
-          var groupItems = [];
           list.forEach(function (pt, localIdx) {
             var fill = pt.tail ? ACCENT : pt.secondary ? "rgba(10,10,10,0.48)" : INK;
+            var baseOpacity = pt.tail ? 0.92 : 0.84;
             var c = el("circle", {
               class: "cat6-dot",
               cx: pt.x.toFixed(2),
               cy: pt.y.toFixed(2),
               r: r,
               fill: fill,
-              "fill-opacity": pt.tail ? 0.92 : 0.84
+              "fill-opacity": baseOpacity
             });
 
-            // 确定性 Lissajous 动力学参数（核心稳态区极微慢颤 ±0.45px，长尾离群点高活络跳脱 ±1.45px）
-            var h1 = ((pt.idx * 0.6180339887 + rowGroupIdx * 0.371) % 1 + 1) % 1;
-            var h2 = ((pt.idx * 0.7548776662 + localIdx * 0.193) % 1 + 1) % 1;
-            var h3 = ((pt.idx * 0.5698402909 + pt.val * 0.0013) % 1 + 1) % 1;
-            var isTail = !!pt.tail;
-            var maxAmp = isTail ? 1.24 + h1 * 0.20 : 0.32 + h1 * 0.11;
-            var wx = isTail ? 1.85 + h2 * 0.85 : 0.68 + h2 * 0.32;
-            var wy = isTail ? wx * 1.618034 : wx * 1.414214;
+            // 沿水平数值轴从左到右错相展开，右侧长尾压轴甩出落定
+            var normX = clamp01((pt.x - x0) / (x1 - x0));
+            var jitter = (((pt.idx * 7 + localIdx * 3 + rowGroupIdx * 5) % 9) / 9) * 0.12;
+            var delay = normX * 0.88 + jitter; // 落在 [0, ~1.00s] 内，加 0.80s 落位在 2.10s 前全员精准落定
 
             var item = {
               el: c,
               pt: pt,
               baseX: pt.x,
               baseY: pt.y,
-              curX: pt.x,
-              curY: pt.y,
               rowBaseY: rowBaseY,
-              isTail: isTail,
-              maxAmp: maxAmp,
-              wx: wx,
-              wy: wy,
-              px: h1 * Math.PI * 2,
-              py: h2 * Math.PI * 2,
-              p2: h3 * Math.PI * 2
+              baseOpacity: baseOpacity,
+              delay: delay
             };
 
             c.addEventListener("mouseenter", function () {
               hoveredItem = item;
+              // 悬停即锁定 100% 完整成型静置态
+              renderSwarmSettled();
               updateFocusOverlay(item);
               guideLine.setAttribute("visibility", "visible");
               focusRing.setAttribute("stroke", pt.tail ? ACCENT : INK);
               focusRing.setAttribute("visibility", "visible");
 
-              var clampedX = Math.max(85, Math.min(740, item.curX));
+              var clampedX = Math.max(85, Math.min(740, item.baseX));
               focusText.setAttribute("x", clampedX.toFixed(1));
               focusText.setAttribute("fill", pt.tail ? ACCENT : INK);
               focusText.textContent = "#" + (pt.idx < 10 ? "0" + pt.idx : pt.idx) + " · " + pt.val;
               focusText.setAttribute("visibility", "visible");
 
-              c.setAttribute("r", r + 1.4);
+              c.setAttribute("r", (r + 1.4).toFixed(2));
               readout.innerHTML =
                 "样本 <strong>#" +
                 (pt.idx < 10 ? "0" + pt.idx : pt.idx) +
                 "</strong> · " +
                 pt.group +
-                " · <span class=\"" +
+                ' · <span class="' +
                 (pt.tail ? "cat6-em" : "") +
-                "\"><strong>" +
+                '"><strong>' +
                 pt.val.toLocaleString("en-US") +
                 "</strong></span>";
             });
@@ -1360,132 +1427,106 @@
               focusRing.setAttribute("visibility", "hidden");
               focusText.setAttribute("visibility", "hidden");
               readout.innerHTML = defaultReadout;
+              // 离开后保持在静置段，平滑衔接节奏
+              if (swarmClock < 2.1 || swarmClock > 6.8) {
+                swarmClock = 2.4;
+              }
             });
             svg.appendChild(c);
-            groupItems.push(item);
             swarmItems.push(item);
           });
-          return groupItems;
         }
 
-        var itemsA = drawDots(placedA, row1Y, 0);
-        var itemsB = drawDots(placedB, row2Y, 1);
+        drawDots(placedA, row1Y, 0);
+        drawDots(placedB, row2Y, 1);
 
-        // 预建同组局部近邻索引对，用于每帧高效安全间距夹紧（保证绝不碰撞重叠）
-        function buildNeighborPairs(items) {
-          var pairs = [];
-          for (var i = 0; i < items.length; i++) {
-            for (var j = i + 1; j < items.length; j++) {
-              var dx = items[i].baseX - items[j].baseX;
-              var dy = items[i].baseY - items[j].baseY;
-              if (dx * dx + dy * dy < 12 * 12) {
-                pairs.push([items[i], items[j]]);
-              }
-            }
+        // 完整定格印刷态（100 颗点 100% 精确落位，所有标尺清晰呈现）
+        function renderSwarmSettled() {
+          for (var k = 0; k < swarmItems.length; k++) {
+            var it = swarmItems[k];
+            it.el.setAttribute("cx", it.baseX.toFixed(2));
+            it.el.setAttribute("cy", it.baseY.toFixed(2));
+            it.el.setAttribute("r", hoveredItem === it ? (r + 1.4).toFixed(2) : r);
+            it.el.setAttribute("fill-opacity", it.baseOpacity);
           }
-          return pairs;
+          chromeA.p50G.setAttribute("opacity", "1");
+          chromeB.p50G.setAttribute("opacity", "1");
+          chromeA.p95G.setAttribute("opacity", "1");
+          chromeB.p95G.setAttribute("opacity", "1");
+          zeroTailGroup.setAttribute("opacity", "1");
         }
 
-        var allNeighborPairs = buildNeighborPairs(itemsA).concat(buildNeighborPairs(itemsB));
-        var safeDist = r * 2 + 0.45;
-        var minBoundX = x0 + r;
-        var maxBoundX = x1 - r;
+        // 叙事时间轴（总周期 7.9s）：
+        // 0.00 - 0.30s : 静谧起势（水平基准线安静就位）
+        // 0.30 - 2.10s : 100 颗点以错相 easeOutQuint 从各自基准线平滑展开落定至零碰撞坐标
+        // 2.10 - 7.10s : 彻底静止 5.0s（100 颗点与标尺一动不动，精准可读）
+        // 7.10 - 7.90s : 柔和淡回重演
+        var SWARM_CYCLE = 7.9;
+        var swarmClock = 0;
 
-        function clampSwarmItem(item) {
-          var dx = item.curX - item.baseX;
-          var dy = item.curY - item.baseY;
-          var d = Math.hypot(dx, dy);
-          if (d > item.maxAmp && d > 1e-6) {
-            var s = item.maxAmp / d;
-            item.curX = item.baseX + dx * s;
-            item.curY = item.baseY + dy * s;
+        function renderSwarmPhase(nowT) {
+          if (nowT >= 2.1 && nowT <= 7.1) {
+            renderSwarmSettled();
+            return;
           }
-          if (item.curX < minBoundX) item.curX = minBoundX;
-          if (item.curX > maxBoundX) item.curX = maxBoundX;
-          var minY = Math.max(36, item.rowBaseY - 30);
-          var maxY = Math.min(232, item.rowBaseY + 30);
-          if (item.curY < minY) item.curY = minY;
-          if (item.curY > maxY) item.curY = maxY;
+
+          var fadeOut = nowT > 7.1 ? 1 - easeOutCubic((nowT - 7.1) / 0.8) : 1;
+          var retract = nowT > 7.1 ? easeOutCubic((nowT - 7.1) / 0.8) : 0;
+
+          for (var k = 0; k < swarmItems.length; k++) {
+            var it = swarmItems[k];
+            var p = easeOutQuint((nowT - 0.3 - it.delay) / 0.8);
+            var pVis = easeOutCubic((nowT - 0.3 - it.delay) / 0.35);
+            var curY = it.rowBaseY + (it.baseY - it.rowBaseY) * p * (1 - 0.35 * retract);
+            var curR = (0.55 + (r - 0.55) * pVis) * (0.65 + 0.35 * fadeOut);
+            var curOp = it.baseOpacity * pVis * fadeOut;
+
+            it.el.setAttribute("cx", it.baseX.toFixed(2));
+            it.el.setAttribute("cy", curY.toFixed(2));
+            it.el.setAttribute("r", Math.max(0.3, curR).toFixed(2));
+            it.el.setAttribute("fill-opacity", Math.max(0, curOp).toFixed(3));
+          }
+
+          var p50Op = easeOutCubic((nowT - 1.1) / 0.42) * fadeOut;
+          var p95BOp = easeOutCubic((nowT - 1.35) / 0.42) * fadeOut;
+          var p95AOp = easeOutCubic((nowT - 1.62) / 0.45) * fadeOut;
+          var tailZeroOp = easeOutCubic((nowT - 1.72) / 0.38) * fadeOut;
+
+          chromeA.p50G.setAttribute("opacity", Math.max(0, p50Op).toFixed(3));
+          chromeB.p50G.setAttribute("opacity", Math.max(0, p50Op).toFixed(3));
+          chromeB.p95G.setAttribute("opacity", Math.max(0, p95BOp).toFixed(3));
+          chromeA.p95G.setAttribute("opacity", Math.max(0, p95AOp).toFixed(3));
+          zeroTailGroup.setAttribute("opacity", Math.max(0, tailZeroOp).toFixed(3));
         }
 
         function resetSwarmMotion() {
-          for (var i = 0; i < swarmItems.length; i++) {
-            var it = swarmItems[i];
-            it.curX = it.baseX;
-            it.curY = it.baseY;
-            it.el.setAttribute("cx", it.baseX.toFixed(2));
-            it.el.setAttribute("cy", it.baseY.toFixed(2));
-          }
-          if (hoveredItem) updateFocusOverlay(hoveredItem);
+          renderSwarmSettled();
+          swarmClock = 2.1;
         }
 
         bindAmbientMotion(
           svg,
-          function (t) {
-            // 1. 计算 Lissajous 平衡锚点微漂移
-            for (var i = 0; i < swarmItems.length; i++) {
-              var it = swarmItems[i];
-              if (hoveredItem === it) continue;
-              var nx, ny;
-              if (it.isTail) {
-                nx = 0.78 * Math.sin(it.wx * t + it.px) + 0.22 * Math.sin(it.wx * 2.13 * t + it.p2);
-                ny = 0.76 * Math.sin(it.wy * t + it.py) + 0.24 * Math.cos(it.wy * 1.87 * t + it.p2);
-              } else {
-                nx = Math.sin(it.wx * t + it.px);
-                ny = Math.sin(it.wy * t + it.py);
-              }
-              it.curX = it.baseX + it.maxAmp * nx;
-              it.curY = it.baseY + it.maxAmp * ny;
-              clampSwarmItem(it);
+          function (_t, dt, justEntered) {
+            if (justEntered) {
+              swarmClock = 0;
             }
-
-            // 2. 两轮近邻碰撞排斥夹紧，保障绝对无重叠
-            for (var iter = 0; iter < 2; iter++) {
-              for (var p = 0; p < allNeighborPairs.length; p++) {
-                var a = allNeighborPairs[p][0];
-                var b = allNeighborPairs[p][1];
-                var dx = b.curX - a.curX;
-                var dy = b.curY - a.curY;
-                var dist = Math.hypot(dx, dy);
-                if (dist < safeDist && dist > 1e-5) {
-                  var push = (safeDist - dist) * 0.52;
-                  var ux = dx / dist;
-                  var uy = dy / dist;
-                  if (hoveredItem !== a) {
-                    a.curX -= ux * push;
-                    a.curY -= uy * push;
-                    clampSwarmItem(a);
-                  }
-                  if (hoveredItem !== b) {
-                    b.curX += ux * push;
-                    b.curY += uy * push;
-                    clampSwarmItem(b);
-                  }
-                }
-              }
-            }
-
-            // 3. 写入真实圆点圆心坐标
-            for (var k = 0; k < swarmItems.length; k++) {
-              var item = swarmItems[k];
-              item.el.setAttribute("cx", item.curX.toFixed(2));
-              item.el.setAttribute("cy", item.curY.toFixed(2));
-            }
-            if (hoveredItem) updateFocusOverlay(hoveredItem);
+            if (hoveredItem) return;
+            swarmClock = (swarmClock + dt) % SWARM_CYCLE;
+            renderSwarmPhase(swarmClock);
           },
           resetSwarmMotion
         );
       })();
 
       /* ======================================================================
-         Fig. 6.3 · 置信带 Confidence Band（viewBox="0 0 820 270"）
+         Fig. 6.3 · 置信带 Confidence Band（固定边界蒙特卡洛实时抽样残影，viewBox="0 0 820 270"）
          ====================================================================== */
       (function renderConfidenceBand() {
         var svg = document.getElementById("cat6-svg-band");
         var readout = document.getElementById("cat6-band-readout");
         if (!svg || !readout) return;
 
-        // 30 天序列（Condition A ~78% ±22%，Condition B ~96% ±2%）
+        // 30 天序列（Condition A ~78% ±22%，Condition B ~96% ±2%）——上下边界与均值永久静止
         var days = [];
         var condAMeans = [
           76.2, 80.5, 74.8, 79.1, 82.4, 77.6, 75.3, 81.2, 69.5, 75.8,
@@ -1516,12 +1557,12 @@
           var bH = condBHalves[d];
           days.push({
             day: d + 1,
-            aLo: +(Math.max(40, aM - aH)).toFixed(1),
+            aLo: +Math.max(40, aM - aH).toFixed(1),
             aMean: aM,
-            aHi: +(Math.min(99.5, aM + aH)).toFixed(1),
+            aHi: +Math.min(99.5, aM + aH).toFixed(1),
             bLo: +(bM - bH).toFixed(1),
             bMean: bM,
-            bHi: +(Math.min(99.8, bM + bH)).toFixed(1)
+            bHi: +Math.min(99.8, bM + bH).toFixed(1)
           });
         }
 
@@ -1610,10 +1651,10 @@
           );
         });
 
-        // 平滑三次贝塞尔包络路径（严格通过所有每日边界点）与折线路径
+        // 平滑三次贝塞尔包络与曲线路径
         function smoothLinePath(pts) {
           if (pts.length < 2) return "";
-          var d = "M " + pts[0].x.toFixed(1) + " " + pts[0].y.toFixed(1);
+          var path = "M " + pts[0].x.toFixed(1) + " " + pts[0].y.toFixed(1);
           for (var i = 0; i < pts.length - 1; i++) {
             var p0 = pts[i > 0 ? i - 1 : i];
             var p1 = pts[i];
@@ -1623,7 +1664,7 @@
             var cp1y = p1.y + (p2.y - p0.y) / 6;
             var cp2x = p2.x - (p3.x - p1.x) / 6;
             var cp2y = p2.y - (p3.y - p1.y) / 6;
-            d +=
+            path +=
               " C " +
               cp1x.toFixed(1) +
               " " +
@@ -1637,7 +1678,7 @@
               " " +
               p2.y.toFixed(1);
           }
-          return d;
+          return path;
         }
 
         function smoothBandPath(hiPts, loPts) {
@@ -1682,182 +1723,187 @@
           );
         }
 
-        // 预存基准像素坐标与每日跨度权重
-        var baseA = days.map(function (d) {
-          return {
-            x: xDay(d.day),
-            yHi: yPct(d.aHi),
-            yMean: yPct(d.aMean),
-            yLo: yPct(d.aLo),
-            spanWeight: (d.aHi - d.aLo) / 42.6
-          };
+        var staticAHi = days.map(function (item) {
+          return { x: xDay(item.day), y: yPct(item.aHi) };
         });
-        var baseB = days.map(function (d) {
-          return {
-            x: xDay(d.day),
-            yHi: yPct(d.bHi),
-            yMean: yPct(d.bMean),
-            yLo: yPct(d.bLo),
-            spanWeight: (d.bHi - d.bLo) / 4.0
-          };
+        var staticAMean = days.map(function (item) {
+          return { x: xDay(item.day), y: yPct(item.aMean) };
         });
-
-        function extractPts(baseArr, key) {
-          return baseArr.map(function (b) {
-            return { x: b.x, y: b[key] };
-          });
-        }
-
-        var staticAHi = extractPts(baseA, "yHi");
-        var staticAMean = extractPts(baseA, "yMean");
-        var staticALo = extractPts(baseA, "yLo");
-        var staticBHi = extractPts(baseB, "yHi");
-        var staticBMean = extractPts(baseB, "yMean");
-        var staticBLo = extractPts(baseB, "yLo");
-
-        // 1) Condition A：宽灰带 + 上下平滑边界虚线 + 灰均值折线
-        var aBandEl = el("path", {
-          d: smoothBandPath(staticAHi, staticALo),
-          fill: "rgba(10, 10, 10, 0.085)"
+        var staticALo = days.map(function (item) {
+          return { x: xDay(item.day), y: yPct(item.aLo) };
         });
-        var aHiEl = el("path", {
-          d: smoothLinePath(staticAHi),
-          fill: "none",
-          stroke: "rgba(10, 10, 10, 0.30)",
-          "stroke-width": 0.8,
-          "stroke-dasharray": "2.5 2.5"
+        var staticBHi = days.map(function (item) {
+          return { x: xDay(item.day), y: yPct(item.bHi) };
         });
-        var aLoEl = el("path", {
-          d: smoothLinePath(staticALo),
-          fill: "none",
-          stroke: "rgba(10, 10, 10, 0.30)",
-          "stroke-width": 0.8,
-          "stroke-dasharray": "2.5 2.5"
+        var staticBMean = days.map(function (item) {
+          return { x: xDay(item.day), y: yPct(item.bMean) };
         });
-        var aMeanEl = el("path", {
-          d: polyLinePath(staticAMean),
-          fill: "none",
-          stroke: "rgba(10, 10, 10, 0.56)",
-          "stroke-width": 1.25
-        });
-        svg.appendChild(aBandEl);
-        svg.appendChild(aHiEl);
-        svg.appendChild(aLoEl);
-        svg.appendChild(aMeanEl);
-
-        var aDotEls = baseA.map(function (b) {
-          var c = el("circle", {
-            cx: b.x.toFixed(1),
-            cy: b.yMean.toFixed(1),
-            r: 1.9,
-            fill: "#ffffff",
-            stroke: "rgba(10, 10, 10, 0.55)",
-            "stroke-width": 0.9
-          });
-          svg.appendChild(c);
-          return c;
+        var staticBLo = days.map(function (item) {
+          return { x: xDay(item.day), y: yPct(item.bLo) };
         });
 
-        // 2) Condition B：窄陶土橙包络带 + 墨黑细实线
-        var bBandEl = el("path", {
-          d: smoothBandPath(staticBHi, staticBLo),
-          fill: "rgba(194, 83, 42, 0.22)"
-        });
-        var bHiEl = el("path", {
-          d: smoothLinePath(staticBHi),
-          fill: "none",
-          stroke: ACCENT,
-          "stroke-opacity": 0.65,
-          "stroke-width": 0.75
-        });
-        var bLoEl = el("path", {
-          d: smoothLinePath(staticBLo),
-          fill: "none",
-          stroke: ACCENT,
-          "stroke-opacity": 0.65,
-          "stroke-width": 0.75
-        });
-        var bMeanEl = el("path", {
-          d: polyLinePath(staticBMean),
-          fill: "none",
-          stroke: INK,
-          "stroke-width": 1.6
-        });
-        svg.appendChild(bBandEl);
-        svg.appendChild(bHiEl);
-        svg.appendChild(bLoEl);
-        svg.appendChild(bMeanEl);
+        // 1) 静态填充包络与边界（100% 绝对静止）
+        svg.appendChild(
+          el("path", {
+            d: smoothBandPath(staticAHi, staticALo),
+            fill: "rgba(10, 10, 10, 0.075)"
+          })
+        );
+        svg.appendChild(
+          el("path", {
+            d: smoothLinePath(staticAHi),
+            fill: "none",
+            stroke: "rgba(10, 10, 10, 0.28)",
+            "stroke-width": 0.8,
+            "stroke-dasharray": "2.5 2.5"
+          })
+        );
+        svg.appendChild(
+          el("path", {
+            d: smoothLinePath(staticALo),
+            fill: "none",
+            stroke: "rgba(10, 10, 10, 0.28)",
+            "stroke-width": 0.8,
+            "stroke-dasharray": "2.5 2.5"
+          })
+        );
 
-        var bDotEls = baseB.map(function (b) {
-          var c = el("circle", {
-            cx: b.x.toFixed(1),
-            cy: b.yMean.toFixed(1),
-            r: 1.8,
-            fill: INK
-          });
-          svg.appendChild(c);
-          return c;
+        svg.appendChild(
+          el("path", {
+            d: smoothBandPath(staticBHi, staticBLo),
+            fill: "rgba(194, 83, 42, 0.18)"
+          })
+        );
+        svg.appendChild(
+          el("path", {
+            d: smoothLinePath(staticBHi),
+            fill: "none",
+            stroke: ACCENT,
+            "stroke-opacity": 0.62,
+            "stroke-width": 0.75
+          })
+        );
+        svg.appendChild(
+          el("path", {
+            d: smoothLinePath(staticBLo),
+            fill: "none",
+            stroke: ACCENT,
+            "stroke-opacity": 0.62,
+            "stroke-width": 0.75
+          })
+        );
+
+        // 2) 蒙特卡洛实时抽样残影层（位于包络带之上、静态均值折线之下）
+        var trailsLayer = el("g", { class: "eg-ambient-only", "pointer-events": "none" });
+        svg.appendChild(trailsLayer);
+
+        // 3) 静态均值折线与节点（永远清晰稳固置顶）
+        svg.appendChild(
+          el("path", {
+            d: polyLinePath(staticAMean),
+            fill: "none",
+            stroke: "rgba(10, 10, 10, 0.44)",
+            "stroke-width": 1.15,
+            "stroke-dasharray": "4 3"
+          })
+        );
+        staticAMean.forEach(function (pt) {
+          svg.appendChild(
+            el("circle", {
+              cx: pt.x.toFixed(1),
+              cy: pt.y.toFixed(1),
+              r: 1.75,
+              fill: "#ffffff",
+              stroke: "rgba(10, 10, 10, 0.48)",
+              "stroke-width": 0.85
+            })
+          );
         });
 
-        // 第 19 天处标示区间上下边界跨度
+        svg.appendChild(
+          el("path", {
+            d: polyLinePath(staticBMean),
+            fill: "none",
+            stroke: INK,
+            "stroke-width": 1.5
+          })
+        );
+        staticBMean.forEach(function (pt) {
+          svg.appendChild(
+            el("circle", {
+              cx: pt.x.toFixed(1),
+              cy: pt.y.toFixed(1),
+              r: 1.65,
+              fill: INK
+            })
+          );
+        });
+
+        // 第 19 天处标示区间上下边界跨度（静止）
         var d19 = days[18];
         var x19 = xDay(19);
-        var d19Line = el("line", {
-          x1: x19,
-          y1: yPct(d19.aHi),
-          x2: x19,
-          y2: yPct(d19.aLo),
-          stroke: INK2,
-          "stroke-width": 0.8
-        });
-        var d19CapHi = el("line", {
-          x1: x19 - 3,
-          y1: yPct(d19.aHi),
-          x2: x19 + 3,
-          y2: yPct(d19.aHi),
-          stroke: INK2,
-          "stroke-width": 0.8
-        });
-        var d19CapLo = el("line", {
-          x1: x19 - 3,
-          y1: yPct(d19.aLo),
-          x2: x19 + 3,
-          y2: yPct(d19.aLo),
-          stroke: INK2,
-          "stroke-width": 0.8
-        });
-        var d19Text = el(
-          "text",
-          {
-            x: x19 + 6,
-            y: yPct(d19.aLo) - 4,
-            fill: INK2,
-            "font-size": 10.5,
-            "font-family": MONO
-          },
-          "Min 46%"
+        svg.appendChild(
+          el("line", {
+            x1: x19,
+            y1: yPct(d19.aHi),
+            x2: x19,
+            y2: yPct(d19.aLo),
+            stroke: INK2,
+            "stroke-width": 0.8
+          })
         );
-        svg.appendChild(d19Line);
-        svg.appendChild(d19CapHi);
-        svg.appendChild(d19CapLo);
-        svg.appendChild(d19Text);
+        svg.appendChild(
+          el("line", {
+            x1: x19 - 3,
+            y1: yPct(d19.aHi),
+            x2: x19 + 3,
+            y2: yPct(d19.aHi),
+            stroke: INK2,
+            "stroke-width": 0.8
+          })
+        );
+        svg.appendChild(
+          el("line", {
+            x1: x19 - 3,
+            y1: yPct(d19.aLo),
+            x2: x19 + 3,
+            y2: yPct(d19.aLo),
+            stroke: INK2,
+            "stroke-width": 0.8
+          })
+        );
+        svg.appendChild(
+          el(
+            "text",
+            {
+              x: x19 + 6,
+              y: yPct(d19.aLo) - 4,
+              fill: INK2,
+              "font-size": 10.5,
+              "font-family": MONO
+            },
+            "Min 46%"
+          )
+        );
 
-        // 右端直接紧贴线条标注（无需图例框）
+        // 右端直接紧贴线条标注（绝对静止）
         var last = days[29];
         var yBEnd = yPct(last.bMean);
         var yAEnd = yPct(last.aMean);
 
-        var labelBTitle = el(
-          "text",
-          {
-            x: x1 + 10,
-            y: yBEnd - 1,
-            fill: INK,
-            "font-size": 12,
-            "font-weight": 500,
-            "font-family": MONO
-          },
-          "Condition B"
+        svg.appendChild(
+          el(
+            "text",
+            {
+              x: x1 + 10,
+              y: yBEnd - 1,
+              fill: INK,
+              "font-size": 12,
+              "font-weight": 500,
+              "font-family": MONO
+            },
+            "Condition B"
+          )
         );
         var labelBNum = el(
           "text",
@@ -1871,33 +1917,34 @@
           "96% "
         );
         labelBNum.appendChild(el("tspan", { fill: ACCENT }, "±2%"));
-        svg.appendChild(labelBTitle);
         svg.appendChild(labelBNum);
 
-        var labelATitle = el(
-          "text",
-          {
-            x: x1 + 10,
-            y: yAEnd - 1,
-            fill: INK2,
-            "font-size": 12,
-            "font-family": MONO
-          },
-          "Condition A"
+        svg.appendChild(
+          el(
+            "text",
+            {
+              x: x1 + 10,
+              y: yAEnd - 1,
+              fill: INK2,
+              "font-size": 12,
+              "font-family": MONO
+            },
+            "Condition A"
+          )
         );
-        var labelANum = el(
-          "text",
-          {
-            x: x1 + 10,
-            y: yAEnd + 14,
-            fill: INK3,
-            "font-size": 11,
-            "font-family": MONO
-          },
-          "78% ±22%"
+        svg.appendChild(
+          el(
+            "text",
+            {
+              x: x1 + 10,
+              y: yAEnd + 14,
+              fill: INK3,
+              "font-size": 11,
+              "font-family": MONO
+            },
+            "78% ±22%"
+          )
         );
-        svg.appendChild(labelATitle);
-        svg.appendChild(labelANum);
 
         // 交互游标线与点位高亮（仅在用户悬停探索时显现）
         var cursorLine = el("line", {
@@ -1926,14 +1973,6 @@
         svg.appendChild(dotB);
         svg.appendChild(dayLabel);
 
-        var liveAMeanY = staticAMean.map(function (p) {
-          return p.y;
-        });
-        var liveBMeanY = staticBMean.map(function (p) {
-          return p.y;
-        });
-        var hoverIdx = -1;
-
         var defaultReadout =
           '在图表区横向移动查看每日区间 · 带宽由 <strong>±22%</strong> 收窄至 <span class="cat6-em">±2%</span>（11×）';
 
@@ -1947,19 +1986,108 @@
         });
         svg.appendChild(hitRect);
 
-        function syncHoverDots() {
-          if (hoverIdx < 0) return;
-          dotB.setAttribute("cy", liveBMeanY[hoverIdx].toFixed(1));
-          dotA.setAttribute("cy", liveAMeanY[hoverIdx].toFixed(1));
+        // 蒙特卡洛实时抽样残影引擎（对齐 Specimen 03）
+        var MAX_TRAILS = 5;
+        var INTERVAL = 1.45;
+        var DRAW_DUR = 0.78;
+        var OPACITY_STEPS_A = [0.55, 0.28, 0.14, 0.07, 0.03];
+        var OPACITY_STEPS_B = [0.72, 0.36, 0.18, 0.09, 0.04];
+
+        var rngSample = mulberry32(99173);
+        var trails = [];
+        var elapsed = INTERVAL;
+        var hovering = false;
+
+        function randNorm() {
+          var u1 = Math.max(1e-6, rngSample());
+          var u2 = rngSample();
+          var z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+          return Math.max(-0.96, Math.min(0.96, z * 0.48));
+        }
+
+        function spawnSample() {
+          var ptsA = [];
+          var ptsB = [];
+          var driftA = randNorm() * 0.6;
+          var driftB = randNorm() * 0.5;
+
+          for (var i = 0; i < days.length; i++) {
+            var item = days[i];
+            driftA = Math.max(-0.95, Math.min(0.95, driftA * 0.58 + randNorm() * 0.78));
+            driftB = Math.max(-0.92, Math.min(0.92, driftB * 0.55 + randNorm() * 0.7));
+            var halfA = (item.aHi - item.aLo) * 0.5;
+            var midA = (item.aHi + item.aLo) * 0.5;
+            var halfB = (item.bHi - item.bLo) * 0.5;
+            var midB = (item.bHi + item.bLo) * 0.5;
+            ptsA.push({ x: xDay(item.day), y: yPct(midA + driftA * halfA) });
+            ptsB.push({ x: xDay(item.day), y: yPct(midB + driftB * halfB) });
+          }
+
+          var pathA = el("path", {
+            d: smoothLinePath(ptsA),
+            fill: "none",
+            stroke: INK,
+            "stroke-width": 0.95,
+            "stroke-opacity": OPACITY_STEPS_A[0]
+          });
+          var pathB = el("path", {
+            d: smoothLinePath(ptsB),
+            fill: "none",
+            stroke: ACCENT,
+            "stroke-width": 1.05,
+            "stroke-opacity": OPACITY_STEPS_B[0]
+          });
+          trailsLayer.appendChild(pathA);
+          trailsLayer.appendChild(pathB);
+
+          var lenA = safePathLen(pathA, 680);
+          var lenB = safePathLen(pathB, 640);
+          pathA.setAttribute("stroke-dasharray", lenA.toFixed(1) + " " + lenA.toFixed(1));
+          pathA.setAttribute("stroke-dashoffset", lenA.toFixed(1));
+          pathB.setAttribute("stroke-dasharray", lenB.toFixed(1) + " " + lenB.toFixed(1));
+          pathB.setAttribute("stroke-dashoffset", lenB.toFixed(1));
+
+          trails.unshift({ pathA: pathA, lenA: lenA, pathB: pathB, lenB: lenB, age: 0 });
+          while (trails.length > MAX_TRAILS) {
+            var old = trails.pop();
+            if (old.pathA.parentNode) old.pathA.parentNode.removeChild(old.pathA);
+            if (old.pathB.parentNode) old.pathB.parentNode.removeChild(old.pathB);
+          }
+        }
+
+        function updateTrails(dt) {
+          var dim = hovering ? 0.32 : 1;
+          for (var i = 0; i < trails.length; i++) {
+            var tr = trails[i];
+            if (!hovering) {
+              tr.age += dt;
+            }
+            var p = easeOutCubic(tr.age / DRAW_DUR);
+            tr.pathA.setAttribute("stroke-dashoffset", (tr.lenA * (1 - p)).toFixed(1));
+            tr.pathB.setAttribute("stroke-dashoffset", (tr.lenB * (1 - p)).toFixed(1));
+            var opA = (OPACITY_STEPS_A[i] !== undefined ? OPACITY_STEPS_A[i] : 0.03) * dim;
+            var opB = (OPACITY_STEPS_B[i] !== undefined ? OPACITY_STEPS_B[i] : 0.04) * dim;
+            tr.pathA.setAttribute("stroke-opacity", opA.toFixed(3));
+            tr.pathB.setAttribute("stroke-opacity", opB.toFixed(3));
+          }
+        }
+
+        function clearTrails() {
+          for (var i = 0; i < trails.length; i++) {
+            if (trails[i].pathA.parentNode) trails[i].pathA.parentNode.removeChild(trails[i].pathA);
+            if (trails[i].pathB.parentNode) trails[i].pathB.parentNode.removeChild(trails[i].pathB);
+          }
+          trails = [];
+          elapsed = INTERVAL;
         }
 
         hitRect.addEventListener("mousemove", function (evt) {
+          hovering = true;
           var rect = svg.getBoundingClientRect();
           if (!rect.width) return;
           var svgX = ((evt.clientX - rect.left) / rect.width) * 820;
           var ratio = Math.max(0, Math.min(1, (svgX - x0) / (x1 - x0)));
           var idx = Math.round(ratio * 29);
-          hoverIdx = idx;
           var item = days[idx];
           var cx = xDay(item.day);
 
@@ -1968,11 +2096,12 @@
           cursorLine.setAttribute("visibility", "visible");
 
           dotB.setAttribute("cx", cx.toFixed(1));
+          dotB.setAttribute("cy", yPct(item.bMean).toFixed(1));
           dotB.setAttribute("visibility", "visible");
 
           dotA.setAttribute("cx", cx.toFixed(1));
+          dotA.setAttribute("cy", yPct(item.aMean).toFixed(1));
           dotA.setAttribute("visibility", "visible");
-          syncHoverDots();
 
           dayLabel.setAttribute("x", Math.max(x0 + 20, Math.min(x1 - 20, cx)).toFixed(1));
           dayLabel.textContent = "Day " + item.day;
@@ -1983,7 +2112,7 @@
             item.day +
             "</strong> · Condition B <strong>" +
             item.bMean +
-            "%</strong> <span class=\"cat6-em\">[" +
+            '%</strong> <span class="cat6-em">[' +
             item.bLo +
             "–" +
             item.bHi +
@@ -1994,124 +2123,38 @@
             "–" +
             item.aHi +
             "%]";
+
+          updateTrails(0);
         });
 
         hitRect.addEventListener("mouseleave", function () {
-          hoverIdx = -1;
+          hovering = false;
           cursorLine.setAttribute("visibility", "hidden");
           dotB.setAttribute("visibility", "hidden");
           dotA.setAttribute("visibility", "hidden");
           dayLabel.setAttribute("visibility", "hidden");
           readout.innerHTML = defaultReadout;
+          updateTrails(0);
         });
 
-        function applyEnvelopeFrame(aHiPts, aMeanPts, aLoPts, bHiPts, bMeanPts, bLoPts) {
-          aBandEl.setAttribute("d", smoothBandPath(aHiPts, aLoPts));
-          aHiEl.setAttribute("d", smoothLinePath(aHiPts));
-          aLoEl.setAttribute("d", smoothLinePath(aLoPts));
-          aMeanEl.setAttribute("d", polyLinePath(aMeanPts));
-
-          bBandEl.setAttribute("d", smoothBandPath(bHiPts, bLoPts));
-          bHiEl.setAttribute("d", smoothLinePath(bHiPts));
-          bLoEl.setAttribute("d", smoothLinePath(bLoPts));
-          bMeanEl.setAttribute("d", polyLinePath(bMeanPts));
-
-          for (var i = 0; i < 30; i++) {
-            aDotEls[i].setAttribute("cy", aMeanPts[i].y.toFixed(1));
-            bDotEls[i].setAttribute("cy", bMeanPts[i].y.toFixed(1));
-            liveAMeanY[i] = aMeanPts[i].y;
-            liveBMeanY[i] = bMeanPts[i].y;
-          }
-
-          var y19Hi = aHiPts[18].y;
-          var y19Lo = aLoPts[18].y;
-          d19Line.setAttribute("y1", y19Hi.toFixed(1));
-          d19Line.setAttribute("y2", y19Lo.toFixed(1));
-          d19CapHi.setAttribute("y1", y19Hi.toFixed(1));
-          d19CapHi.setAttribute("y2", y19Hi.toFixed(1));
-          d19CapLo.setAttribute("y1", y19Lo.toFixed(1));
-          d19CapLo.setAttribute("y2", y19Lo.toFixed(1));
-          d19Text.setAttribute("y", (y19Lo - 4).toFixed(1));
-
-          var yA30 = aMeanPts[29].y;
-          var yB30 = bMeanPts[29].y;
-          labelBTitle.setAttribute("y", (yB30 - 1).toFixed(1));
-          labelBNum.setAttribute("y", (yB30 + 14).toFixed(1));
-          labelATitle.setAttribute("y", (yA30 - 1).toFixed(1));
-          labelANum.setAttribute("y", (yA30 + 14).toFixed(1));
-
-          syncHoverDots();
-        }
-
         function resetBandMotion() {
-          applyEnvelopeFrame(staticAHi, staticAMean, staticALo, staticBHi, staticBMean, staticBLo);
-        }
-
-        function clamp(v, lo, hi) {
-          return v < lo ? lo : v > hi ? hi : v;
+          clearTrails();
         }
 
         bindAmbientMotion(
           svg,
-          function (t) {
-            var aHiPts = new Array(30);
-            var aMeanPts = new Array(30);
-            var aLoPts = new Array(30);
-            var bHiPts = new Array(30);
-            var bMeanPts = new Array(30);
-            var bLoPts = new Array(30);
-
-            var TWO_PI = Math.PI * 2;
-            for (var i = 0; i < 30; i++) {
-              var ba = baseA[i];
-              var bb = baseB[i];
-
-              // Condition A：0.6–1.4 Hz 多谐波乘以极低频空间慢风包络，幅度正比于当日真实 ±span（均值摆动 ~±3.5–4.5px）
-              var slowEnv =
-                0.72 +
-                0.28 *
-                  (0.65 * Math.sin(TWO_PI * 0.13 * t - i * 0.22) +
-                    0.35 * Math.cos(TWO_PI * 0.08 * t + i * 0.17));
-              var hHi =
-                0.56 * Math.sin(TWO_PI * 0.64 * t - i * 0.34) +
-                0.36 * Math.sin(TWO_PI * 0.96 * t - i * 0.51 + 1.05) +
-                0.22 * Math.sin(TWO_PI * 1.32 * t - i * 0.69 + 2.25);
-              var hLo =
-                0.56 * Math.sin(TWO_PI * 0.64 * t - i * 0.34 + 0.92) +
-                0.36 * Math.sin(TWO_PI * 0.96 * t - i * 0.51 + 2.02) +
-                0.22 * Math.sin(TWO_PI * 1.32 * t - i * 0.69 + 3.18);
-              var hMean =
-                0.62 * Math.sin(TWO_PI * 0.62 * t - i * 0.30 + 0.42) +
-                0.48 * Math.sin(TWO_PI * 0.93 * t - i * 0.47 + 1.48);
-
-              var ampA = 7.4 * ba.spanWeight * slowEnv;
-              var ampAMean = 3.2 * ba.spanWeight * slowEnv;
-
-              var aHiY = clamp(ba.yHi + ampA * hHi, yTop + 1, yBot - 16);
-              var aMeanY = clamp(ba.yMean + ampAMean * hMean, aHiY + 4, yBot - 6);
-              var aLoY = clamp(ba.yLo + ampA * hLo, aMeanY + 4, yBot - 1);
-
-              aHiPts[i] = { x: ba.x, y: aHiY };
-              aMeanPts[i] = { x: ba.x, y: aMeanY };
-              aLoPts[i] = { x: ba.x, y: aLoY };
-
-              // Condition B：极高确定性，振幅严格压制在 < ±0.45px（近乎稳如水平钢丝）
-              var ampB = Math.min(0.40, 0.34 * bb.spanWeight);
-              var bWave =
-                0.62 * Math.sin(TWO_PI * 0.68 * t - i * 0.29 + 0.8) +
-                0.38 * Math.sin(TWO_PI * 1.08 * t - i * 0.44 + 2.1);
-              var bMeanWave = 0.7 * Math.sin(TWO_PI * 0.65 * t - i * 0.27 + 0.3);
-
-              var bHiY = clamp(bb.yHi + ampB * bWave, yTop + 0.5, yBot - 6);
-              var bMeanY = clamp(bb.yMean + ampB * 0.65 * bMeanWave, bHiY + 1.4, yBot - 3);
-              var bLoY = clamp(bb.yLo - ampB * 0.85 * bWave, bMeanY + 1.4, yBot - 1);
-
-              bHiPts[i] = { x: bb.x, y: bHiY };
-              bMeanPts[i] = { x: bb.x, y: bMeanY };
-              bLoPts[i] = { x: bb.x, y: bLoY };
+          function (_t, dt, justEntered) {
+            if (justEntered && trails.length === 0) {
+              elapsed = INTERVAL;
             }
-
-            applyEnvelopeFrame(aHiPts, aMeanPts, aLoPts, bHiPts, bMeanPts, bLoPts);
+            if (!hovering) {
+              elapsed += dt;
+              if (elapsed >= INTERVAL) {
+                elapsed = 0;
+                spawnSample();
+              }
+            }
+            updateTrails(dt);
           },
           resetBandMotion
         );

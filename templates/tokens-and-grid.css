@@ -1,4 +1,4 @@
-/* Neo-Swiss & Tufte Data-Ink Design Tokens, Grid, and Organic Motion */
+/* Neo-Swiss & Tufte Data-Ink Design Tokens, Grid, and Narrative Motion */
 :root {
       --ink: #0a0a0a;
       --ink-2: rgba(10, 10, 10, 0.62);
@@ -355,32 +355,8 @@
     }
 
     /* ======================================================================
-       Ambient Semantic Motion (Data-Ink compliant, ultra-low amplitude)
+       Narrative Motion Controls (Restrained Pacing, Zero Jitter)
        ====================================================================== */
-    @keyframes egAmbientFlow {
-      from { stroke-dashoffset: 48; }
-      to { stroke-dashoffset: 0; }
-    }
-    @keyframes egAmbientFlowRev {
-      from { stroke-dashoffset: 0; }
-      to { stroke-dashoffset: 48; }
-    }
-    @keyframes egAmbientPulse {
-      0%, 100% { opacity: 0.38; transform: scale(1); }
-      50% { opacity: 0.92; transform: scale(1.12); }
-    }
-    @keyframes egAmbientBreathe {
-      0%, 100% { opacity: 0.28; }
-      50% { opacity: 0.78; }
-    }
-    @keyframes egAmbientOrbitCw {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
-    @keyframes egAmbientOrbitCcw {
-      from { transform: rotate(360deg); }
-      to { transform: rotate(0deg); }
-    }
     .top-right {
       display: flex;
       align-items: baseline;
@@ -428,16 +404,9 @@
     html.motion-off svg *::after {
       animation-play-state: paused !important;
     }
-    html.motion-off .eg-ambient-only {
-      opacity: 0 !important;
-      transition: opacity 0.25s ease;
-    }
     @media (prefers-reduced-motion: reduce) {
       svg * {
         animation: none !important;
         transition: none !important;
-      }
-      .eg-ambient-only {
-        display: none !important;
       }
     }

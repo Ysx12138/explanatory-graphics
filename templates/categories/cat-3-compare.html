@@ -119,11 +119,13 @@
       margin-left: -0.5em;
     }
     #cat-3 .cat3-slope-item,
-    #cat-3 .cat3-db-row,
+    #cat-3 .cat3-db-row {
+      cursor: pointer;
+      transition: opacity 0.18s ease;
+    }
     #cat-3 .cat3-sm-bar,
     #cat-3 .cat3-waffle-dot {
       cursor: pointer;
-      transition: opacity 0.18s ease;
     }
     html.motion-off #cat-3 .eg-ambient-only {
       opacity: 0 !important;
@@ -249,7 +251,28 @@
         return v < lo ? lo : (v > hi ? hi : v);
       }
 
-      function bindAmbientMotion(svgEl, stepFn, resetFn) {
+      function clamp01(v) {
+        return v < 0 ? 0 : (v > 1 ? 1 : v);
+      }
+
+      function easeOutCubic(x) {
+        x = clamp01(x);
+        var inv = 1 - x;
+        return 1 - inv * inv * inv;
+      }
+
+      function easeOutQuint(x) {
+        x = clamp01(x);
+        var inv = 1 - x;
+        return 1 - inv * inv * inv * inv * inv;
+      }
+
+      function easeInOutQuart(x) {
+        x = clamp01(x);
+        return x < 0.5 ? 8 * x * x * x * x : 1 - Math.pow(-2 * x + 2, 4) / 2;
+      }
+
+      function bindNarrativeMotion(svgEl, stepFn, resetFn) {
         if (!svgEl || typeof stepFn !== "function") return;
         var bound = false;
 
@@ -277,7 +300,9 @@
           var html = document.documentElement;
           var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
           var visible = true;
+          var justEntered = true;
           var rafId = null;
+          var lastNow = performance.now();
 
           function canRun() {
             return !html.classList.contains("motion-off") && !(mq && mq.matches) && !document.hidden;
@@ -289,13 +314,20 @@
               if (!canRun()) callReset();
               return;
             }
-            stepFn(now * 0.001);
+            var dt = clamp((now - lastNow) * 0.001, 0, 0.05);
+            lastNow = now;
+            var enteredNow = justEntered;
+            justEntered = false;
+            stepFn(now * 0.001, dt, enteredNow);
             rafId = requestAnimationFrame(tick);
           }
 
           function sync() {
             if (canRun() && visible) {
-              if (rafId === null) rafId = requestAnimationFrame(tick);
+              if (rafId === null) {
+                lastNow = performance.now();
+                rafId = requestAnimationFrame(tick);
+              }
             } else {
               if (rafId !== null) {
                 cancelAnimationFrame(rafId);
@@ -306,12 +338,19 @@
           }
 
           if (typeof IntersectionObserver !== "undefined") {
+            visible = false;
             var io = new IntersectionObserver(function (list) {
               for (var i = 0; i < list.length; i++) {
-                if (list[i].target === svgEl) visible = list[i].isIntersecting;
+                if (list[i].target === svgEl) {
+                  var wasVis = visible;
+                  visible = list[i].isIntersecting;
+                  if (!wasVis && visible) {
+                    justEntered = true;
+                  }
+                }
               }
               sync();
-            }, { rootMargin: "160px 0px" });
+            }, { rootMargin: "120px 0px", threshold: 0.15 });
             io.observe(svgEl);
           }
 
@@ -334,7 +373,7 @@
 
       /* =========================================================
          Fig. 3.1 · Slope graph (viewBox="0 0 820 290")
-         Axis Tension Tilt & Directional Gradient
+         Before Horizontal Baseline -> Morph to After Slope -> Hold 5.0s
          ========================================================= */
       (function renderSlope() {
         var svg = document.getElementById("cat3-svg-1");
@@ -345,9 +384,6 @@
         var xR = 570;
         var yTop = 50;
         var yBot = 254;
-
-        var defs = el("defs");
-        svg.appendChild(defs);
 
         svg.appendChild(el("text", {
           x: xL, y: 26, "text-anchor": "middle",
@@ -388,9 +424,6 @@
             yL: 168,
             yR: 64,
             accent: false,
-            tiltPeriod: 7.4,
-            glossPeriod: 5.8,
-            glossPhase: 0.0,
             note: "Metric A：48% → 99%（+51pp），正向大幅抬升"
           },
           {
@@ -402,9 +435,6 @@
             yL: 132,
             yR: 96,
             accent: false,
-            tiltPeriod: 8.1,
-            glossPeriod: 6.3,
-            glossPhase: 1.4,
             note: "Metric B：61% → 98%（+37pp），高位稳步收敛"
           },
           {
@@ -416,9 +446,6 @@
             yL: 84,
             yR: 246,
             accent: true,
-            tiltPeriod: 6.7,
-            glossPeriod: 5.2,
-            glossPhase: 0.7,
             note: "Metric C：42 → 6（-86%），反向陡降焦点指标"
           },
           {
@@ -430,9 +457,6 @@
             yL: 208,
             yR: 146,
             accent: false,
-            tiltPeriod: 7.8,
-            glossPeriod: 6.7,
-            glossPhase: 2.3,
             note: "Metric D：2 → 12（×6.0），绝对规模成倍扩张"
           },
           {
@@ -444,9 +468,6 @@
             yL: 244,
             yR: 202,
             accent: false,
-            tiltPeriod: 8.5,
-            glossPeriod: 7.1,
-            glossPhase: 3.1,
             note: "Metric E：1 → 2（+100%），离散计数翻倍"
           }
         ];
@@ -454,30 +475,63 @@
         var groups = [];
         var hoveredId = null;
 
+        // Timeline: 8.2s total
+        // 0.00 - 1.00 : Before horizontal baseline
+        // 1.00 - 2.30 : easeOutQuint morph to After slopes + right labels appear
+        // 2.30 - 7.30 : COMPLETELY STILL (5.0s resting print state)
+        // 7.30 - 8.20 : smooth return to Before horizontal baseline
+        var CYCLE = 8.2;
+        var localT = 0;
+        var isSettled = false;
+
+        function applySlopeState(morphP, labelOp) {
+          var lblOpStr = clamp01(labelOp).toFixed(3);
+          for (var i = 0; i < groups.length; i++) {
+            var it = groups[i];
+            var curY = it.m.yL + (it.m.yR - it.m.yL) * morphP;
+            var yStr = curY.toFixed(2);
+            it.hit.setAttribute("y2", yStr);
+            it.line.setAttribute("y2", yStr);
+            it.dotR.setAttribute("cy", yStr);
+            it.lblR.setAttribute("y", (curY + 4).toFixed(2));
+            it.lblR.setAttribute("opacity", lblOpStr);
+          }
+        }
+
+        function renderSlopeAt(t) {
+          if (t < 1.0) {
+            isSettled = false;
+            applySlopeState(0, 0);
+          } else if (t < 2.3) {
+            isSettled = false;
+            var p = easeOutQuint((t - 1.0) / 1.3);
+            var lblOp = easeOutCubic((t - 1.65) / 0.65);
+            applySlopeState(p, lblOp);
+          } else if (t < 7.3) {
+            if (!isSettled) {
+              applySlopeState(1, 1);
+              isSettled = true;
+            }
+          } else {
+            isSettled = false;
+            var uBack = (t - 7.3) / 0.9;
+            var pBack = 1 - easeInOutQuart(uBack);
+            var lblBack = 1 - easeOutCubic((t - 7.3) / 0.35);
+            applySlopeState(pBack, lblBack);
+          }
+        }
+
+        function resetSlopeMotion() {
+          isSettled = false;
+          applySlopeState(1, 1);
+          isSettled = true;
+        }
+
         metrics.forEach(function (m) {
           var g = el("g", { class: "cat3-slope-item", tabindex: "0" });
           var strokeColor = m.accent ? ACCENT : INK;
           var baseWidth = m.accent ? 1.85 : 1.15;
           var baseOpacity = m.accent ? 1 : 0.78;
-          var gradId = "cat3-slope-grad-" + m.id;
-
-          var grad = el("linearGradient", {
-            id: gradId,
-            gradientUnits: "userSpaceOnUse",
-            x1: xL, y1: m.yL, x2: xR, y2: m.yR
-          });
-          var glossColor = m.accent ? "#ffffff" : "#ffffff";
-          var s0 = el("stop", { offset: "0%", "stop-color": glossColor, "stop-opacity": "0" });
-          var s1 = el("stop", { offset: "0%", "stop-color": glossColor, "stop-opacity": "0" });
-          var s2 = el("stop", { offset: "8%", "stop-color": glossColor, "stop-opacity": m.accent ? "0.46" : "0.52" });
-          var s3 = el("stop", { offset: "20%", "stop-color": glossColor, "stop-opacity": "0" });
-          var s4 = el("stop", { offset: "100%", "stop-color": glossColor, "stop-opacity": "0" });
-          grad.appendChild(s0);
-          grad.appendChild(s1);
-          grad.appendChild(s2);
-          grad.appendChild(s3);
-          grad.appendChild(s4);
-          defs.appendChild(grad);
 
           var hit = el("line", {
             x1: xL, y1: m.yL, x2: xR, y2: m.yR,
@@ -488,15 +542,6 @@
             stroke: strokeColor,
             "stroke-width": baseWidth,
             "stroke-opacity": baseOpacity
-          });
-          var glossLine = el("line", {
-            x1: xL, y1: m.yL, x2: xR, y2: m.yR,
-            stroke: "url(#" + gradId + ")",
-            "stroke-width": baseWidth,
-            "stroke-linecap": "round",
-            opacity: "0",
-            class: "eg-ambient-only",
-            "pointer-events": "none"
           });
           var dotL = el("circle", {
             cx: xL, cy: m.yL, r: m.accent ? 3.8 : 3.1,
@@ -535,53 +580,35 @@
 
           g.appendChild(hit);
           g.appendChild(line);
-          g.appendChild(glossLine);
           g.appendChild(dotL);
           g.appendChild(dotR);
           g.appendChild(lblL);
           g.appendChild(lblR);
           svg.appendChild(g);
 
-          var itemObj = {
-            g: g, hit: hit, line: line, glossLine: glossLine, grad: grad,
-            s1: s1, s2: s2, s3: s3,
+          groups.push({
+            g: g, hit: hit, line: line,
             dotL: dotL, dotR: dotR, lblR: lblR, m: m, baseW: baseWidth
-          };
-          groups.push(itemObj);
-
-          function applySlopeOffset(it, dy) {
-            var yr = it.m.yR + dy;
-            var yrStr = yr.toFixed(2);
-            it.hit.setAttribute("y2", yrStr);
-            it.line.setAttribute("y2", yrStr);
-            it.glossLine.setAttribute("y2", yrStr);
-            it.grad.setAttribute("y2", yrStr);
-            it.dotR.setAttribute("cy", yrStr);
-            it.lblR.setAttribute("y", (yr + 4).toFixed(2));
-          }
+          });
 
           function activate() {
             hoveredId = m.id;
+            localT = 3.0;
+            resetSlopeMotion();
             groups.forEach(function (item) {
               var active = item.m.id === m.id;
               item.g.setAttribute("opacity", active ? "1" : "0.18");
               item.line.setAttribute("stroke-width", active ? (item.m.accent ? 2.6 : 2.1) : item.baseW);
-              item.glossLine.setAttribute("stroke-width", active ? (item.m.accent ? 2.6 : 2.1) : item.baseW);
               item.dotR.setAttribute("r", active ? 5 : (item.m.accent ? 4.2 : 3.3));
-              if (active) {
-                applySlopeOffset(item, 0);
-                item.glossLine.setAttribute("opacity", "0");
-              }
             });
             if (readout) readout.textContent = m.note;
           }
 
-          function reset() {
+          function resetHover() {
             hoveredId = null;
             groups.forEach(function (item) {
               item.g.setAttribute("opacity", "1");
               item.line.setAttribute("stroke-width", item.baseW);
-              item.glossLine.setAttribute("stroke-width", item.baseW);
               item.dotR.setAttribute("r", item.m.accent ? 4.2 : 3.3);
             });
             if (readout) readout.textContent = "悬停任意斜线或端点，高亮查看该指标的起止数值与变化幅度。";
@@ -589,8 +616,8 @@
 
           g.addEventListener("mouseenter", activate);
           g.addEventListener("focus", activate);
-          g.addEventListener("mouseleave", reset);
-          g.addEventListener("blur", reset);
+          g.addEventListener("mouseleave", resetHover);
+          g.addEventListener("blur", resetHover);
         });
 
         svg.appendChild(el("text", {
@@ -598,68 +625,25 @@
           "font-size": 10.5, fill: INK_3
         }, "注：百分比按 0–100% 映射，反向指标与离散计数按独立量纲对齐斜率方向"));
 
-        function setItemStatic(it) {
-          var yr = it.m.yR;
-          it.hit.setAttribute("y2", yr);
-          it.line.setAttribute("y2", yr);
-          it.glossLine.setAttribute("y2", yr);
-          it.grad.setAttribute("y2", yr);
-          it.dotR.setAttribute("cy", yr);
-          it.lblR.setAttribute("y", yr + 4);
-          it.glossLine.setAttribute("opacity", "0");
-        }
+        // Paint full static print state immediately
+        resetSlopeMotion();
 
-        function resetSlopeMotion() {
-          for (var i = 0; i < groups.length; i++) {
-            setItemStatic(groups[i]);
+        bindNarrativeMotion(svg, function (t, dt, justEntered) {
+          if (hoveredId !== null) return;
+          var safeDt = (typeof dt === "number" && isFinite(dt)) ? clamp(dt, 0, 0.05) : 0.016;
+          if (justEntered) {
+            localT = 0;
+            isSettled = false;
+          } else {
+            localT = (localT + safeDt) % CYCLE;
           }
-        }
-
-        bindAmbientMotion(svg, function (t) {
-          for (var i = 0; i < groups.length; i++) {
-            var it = groups[i];
-            if (hoveredId === it.m.id) {
-              setItemStatic(it);
-              continue;
-            }
-            // Positive slope (yR < yL): dir = -1 (rises slightly first); Negative slope (yR > yL): dir = +1 (sinks gently)
-            var dir = it.m.yR < it.m.yL ? -1 : 1;
-            var tiltWave = Math.sin((t * 2 * Math.PI) / it.m.tiltPeriod);
-            var dy = dir * 1.8 * tiltWave;
-            var yr = it.m.yR + dy;
-            var yrStr = yr.toFixed(2);
-
-            it.hit.setAttribute("y2", yrStr);
-            it.line.setAttribute("y2", yrStr);
-            it.glossLine.setAttribute("y2", yrStr);
-            it.grad.setAttribute("y2", yrStr);
-            it.dotR.setAttribute("cy", yrStr);
-            it.lblR.setAttribute("y", (yr + 4).toFixed(2));
-
-            // Directional one-way gradient gloss from Before -> After
-            var gCycle = ((t + it.m.glossPhase) % it.m.glossPeriod + it.m.glossPeriod) % it.m.glossPeriod;
-            var sweepDur = it.m.glossPeriod * 0.72;
-            if (gCycle < sweepDur) {
-              var u = gCycle / sweepDur;
-              var center = -18 + u * 136; // sweep -18% .. 118%
-              var p1 = clamp(center - 16, 0, 100);
-              var p2 = clamp(center, 0, 100);
-              var p3 = clamp(center + 16, 0, 100);
-              var env = u < 0.12 ? u / 0.12 : (u > 0.88 ? (1 - u) / 0.12 : 1);
-              it.s1.setAttribute("offset", p1.toFixed(1) + "%");
-              it.s2.setAttribute("offset", p2.toFixed(1) + "%");
-              it.s3.setAttribute("offset", p3.toFixed(1) + "%");
-              it.glossLine.setAttribute("opacity", clamp(env, 0, 1).toFixed(3));
-            } else {
-              it.glossLine.setAttribute("opacity", "0");
-            }
-          }
+          renderSlopeAt(localT);
         }, resetSlopeMotion);
       })();
 
       /* =========================================================
          Fig. 3.2 · Dumbbell (viewBox="0 0 820 260")
-         Mechanical Caliper Expansion (91% -> 100%)
+         Baseline Hollow Origin -> Pull Out True Span -> Hold 5.0s
          ========================================================= */
       (function renderDumbbell() {
         var svg = document.getElementById("cat3-svg-2");
@@ -745,6 +729,65 @@
         var ys = [80, 122, 164, 206];
         var hoveredName = null;
 
+        // Timeline: 8.1s total
+        // 0.00 - 1.00 : Baseline hollow origin
+        // 1.00 - 2.20 : easeOutQuint pull out true span + right values & +delta reveal
+        // 2.20 - 7.20 : COMPLETELY STILL (5.0s resting print state)
+        // 7.20 - 8.10 : smooth retract to Baseline hollow origin
+        var CYCLE = 8.1;
+        var localT = 0;
+        var isSettled = false;
+
+        function applyDumbbellState(pullP, dotOp, highOp, spanOp) {
+          var dotOpStr = clamp01(dotOp).toFixed(3);
+          var highOpStr = clamp01(highOp).toFixed(3);
+          var spanOpStr = clamp01(spanOp).toFixed(3);
+          for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            var curX2 = r.x1 + (r.x2 - r.x1) * pullP;
+            var xStr = curX2.toFixed(2);
+            r.bar.setAttribute("x2", xStr);
+            r.cHigh.setAttribute("cx", xStr);
+            r.cHigh.setAttribute("opacity", dotOpStr);
+            r.lblHigh.setAttribute("x", xStr);
+            r.lblHigh.setAttribute("opacity", highOpStr);
+            r.lblSpan.setAttribute("opacity", spanOpStr);
+          }
+        }
+
+        function renderDumbbellAt(t) {
+          if (t < 1.0) {
+            isSettled = false;
+            applyDumbbellState(0, 0, 0, 0);
+          } else if (t < 2.2) {
+            isSettled = false;
+            var p = easeOutQuint((t - 1.0) / 1.2);
+            var dotOp = easeOutCubic((t - 1.0) / 0.16);
+            var highOp = easeOutCubic((t - 1.35) / 0.55);
+            var spanOp = easeOutCubic((t - 1.55) / 0.65);
+            applyDumbbellState(p, dotOp, highOp, spanOp);
+          } else if (t < 7.2) {
+            if (!isSettled) {
+              applyDumbbellState(1, 1, 1, 1);
+              isSettled = true;
+            }
+          } else {
+            isSettled = false;
+            var uBack = (t - 7.2) / 0.9;
+            var pBack = 1 - easeInOutQuart(uBack);
+            var highBack = 1 - easeOutCubic((t - 7.2) / 0.35);
+            var spanBack = 1 - easeOutCubic((t - 7.2) / 0.35);
+            var dotBack = 1 - easeOutCubic((t - 7.82) / 0.28);
+            applyDumbbellState(pBack, dotBack, highBack, spanBack);
+          }
+        }
+
+        function resetDumbbellMotion() {
+          isSettled = false;
+          applyDumbbellState(1, 1, 1, 1);
+          isSettled = true;
+        }
+
         cases.forEach(function (t, idx) {
           var y = ys[idx];
           var x1 = px(t.low);
@@ -769,14 +812,6 @@
             fill: t.accent ? ACCENT : INK
           }, t.name));
 
-          // Caliper target tick at 100% real distance (visible subtly when caliper retracts)
-          var targetTick = el("line", {
-            x1: x2, y1: y - 6, x2: x2, y2: y + 6,
-            stroke: color, "stroke-width": 0.75, "stroke-opacity": 0,
-            class: "eg-ambient-only", "pointer-events": "none"
-          });
-          g.appendChild(targetTick);
-
           var bar = el("line", {
             x1: x1, y1: y, x2: x2, y2: y,
             stroke: color,
@@ -795,14 +830,6 @@
           g.appendChild(cLow);
           g.appendChild(cHigh);
 
-          // Moving caliper jaw hairline attached to right endpoint during expansion
-          var jawTick = el("line", {
-            x1: x2, y1: y - 7.5, x2: x2, y2: y + 7.5,
-            stroke: color, "stroke-width": 0.75, "stroke-opacity": 0,
-            class: "eg-ambient-only", "pointer-events": "none"
-          });
-          g.appendChild(jawTick);
-
           g.appendChild(el("text", {
             x: x1, y: y - 10, "text-anchor": "middle",
             "font-family": MONO, "font-size": 11, fill: t.accent ? ACCENT : INK_2
@@ -814,44 +841,33 @@
           }, t.high + "%");
           g.appendChild(lblHigh);
 
-          g.appendChild(el("text", {
+          var lblSpan = el("text", {
             x: 744, y: y + 4, "text-anchor": "start",
             "font-family": MONO, "font-size": 12,
             "font-weight": t.accent ? 500 : 400,
             fill: t.accent ? ACCENT : INK_2
-          }, t.span));
+          }, t.span);
+          g.appendChild(lblSpan);
 
           svg.appendChild(g);
-          var rowObj = {
-            g: g, bar: bar, cHigh: cHigh, lblHigh: lblHigh,
-            targetTick: targetTick, jawTick: jawTick,
-            t: t, x1: x1, x2: x2, spanVal: t.high - t.low
-          };
-          rows.push(rowObj);
-
-          function setRowPos(r, curX2, movingAmount) {
-            var xStr = curX2.toFixed(2);
-            r.bar.setAttribute("x2", xStr);
-            r.cHigh.setAttribute("cx", xStr);
-            r.lblHigh.setAttribute("x", xStr);
-            r.jawTick.setAttribute("x1", xStr);
-            r.jawTick.setAttribute("x2", xStr);
-            r.jawTick.setAttribute("stroke-opacity", (movingAmount * 0.42).toFixed(3));
-            r.targetTick.setAttribute("stroke-opacity", (movingAmount * 0.24).toFixed(3));
-          }
+          rows.push({
+            g: g, bar: bar, cHigh: cHigh, lblHigh: lblHigh, lblSpan: lblSpan,
+            t: t, x1: x1, x2: x2
+          });
 
           function activate() {
             hoveredName = t.name;
+            localT = 2.8;
+            resetDumbbellMotion();
             rows.forEach(function (r) {
               var on = r.t.name === t.name;
               r.g.setAttribute("opacity", on ? "1" : "0.24");
               r.bar.setAttribute("stroke-width", on ? 3 : (r.t.accent ? 2.4 : 1.75));
-              if (on) setRowPos(r, r.x2, 0);
             });
             if (readout) readout.textContent = t.note;
           }
 
-          function reset() {
+          function resetHover() {
             hoveredName = null;
             rows.forEach(function (r) {
               r.g.setAttribute("opacity", "1");
@@ -862,8 +878,8 @@
 
           g.addEventListener("mouseenter", activate);
           g.addEventListener("focus", activate);
-          g.addEventListener("mouseleave", reset);
-          g.addEventListener("blur", reset);
+          g.addEventListener("mouseleave", resetHover);
+          g.addEventListener("blur", resetHover);
         });
 
         svg.appendChild(el("text", {
@@ -871,79 +887,25 @@
           "font-size": 10.5, fill: INK_3
         }, "刻度：0–100% 统一标尺下的两组对照分值与百分点跨度（每组样本 n = 100）"));
 
-        function setStaticRow(r) {
-          r.bar.setAttribute("x2", r.x2);
-          r.cHigh.setAttribute("cx", r.x2);
-          r.lblHigh.setAttribute("x", r.x2);
-          r.jawTick.setAttribute("x1", r.x2);
-          r.jawTick.setAttribute("x2", r.x2);
-          r.jawTick.setAttribute("stroke-opacity", "0");
-          r.targetTick.setAttribute("stroke-opacity", "0");
-        }
+        // Paint full static print state immediately
+        resetDumbbellMotion();
 
-        function resetDumbbellMotion() {
-          for (var i = 0; i < rows.length; i++) {
-            setStaticRow(rows[i]);
+        bindNarrativeMotion(svg, function (t, dt, justEntered) {
+          if (hoveredName !== null) return;
+          var safeDt = (typeof dt === "number" && isFinite(dt)) ? clamp(dt, 0, 0.05) : 0.016;
+          if (justEntered) {
+            localT = 0;
+            isSettled = false;
+          } else {
+            localT = (localT + safeDt) % CYCLE;
           }
-        }
-
-        function easeInOutSine(u) {
-          return 0.5 - 0.5 * Math.cos(Math.PI * u);
-        }
-
-        function easeOutQuart(u) {
-          var inv = 1 - u;
-          return 1 - inv * inv * inv * inv;
-        }
-
-        bindAmbientMotion(svg, function (t) {
-          var period = 8.5;
-          var localT = (t % period + period) % period;
-          var holdStart = 1.4;
-          var retractEnd = 2.7;
-
-          for (var i = 0; i < rows.length; i++) {
-            var r = rows[i];
-            if (hoveredName === r.t.name) {
-              setStaticRow(r);
-              continue;
-            }
-
-            // Longer span takes longer & feels more tensile (+62pp vs +28pp)
-            var expandDur = 1.25 + (r.spanVal / 62) * 2.25;
-            var expandEnd = retractEnd + expandDur;
-            var frac = 1.0;
-
-            if (localT < holdStart) {
-              frac = 1.0;
-            } else if (localT < retractEnd) {
-              var uRet = (localT - holdStart) / (retractEnd - holdStart);
-              frac = 1.0 - 0.09 * easeInOutSine(uRet);
-            } else if (localT < expandEnd) {
-              var uExp = (localT - retractEnd) / expandDur;
-              frac = 0.91 + 0.09 * easeOutQuart(uExp);
-            } else {
-              frac = 1.0;
-            }
-
-            var curX2 = r.x1 + (r.x2 - r.x1) * frac;
-            var movingAmount = clamp((1 - frac) / 0.09, 0, 1);
-            var xStr = curX2.toFixed(2);
-
-            r.bar.setAttribute("x2", xStr);
-            r.cHigh.setAttribute("cx", xStr);
-            r.lblHigh.setAttribute("x", xStr);
-            r.jawTick.setAttribute("x1", xStr);
-            r.jawTick.setAttribute("x2", xStr);
-            r.jawTick.setAttribute("stroke-opacity", (movingAmount * 0.48).toFixed(3));
-            r.targetTick.setAttribute("stroke-opacity", (movingAmount * 0.28).toFixed(3));
-          }
+          renderDumbbellAt(localT);
         }, resetDumbbellMotion);
       })();
 
       /* =========================================================
          Fig. 3.3 · Small multiples (viewBox="0 0 820 270")
-         4-Channel Live Oscilloscope Traces
+         4-Channel Synchronized Uniform ClipPath Trace (#1 -> #24) -> Hold 5.0s
          ========================================================= */
       (function renderSmallMultiples() {
         var svg = document.getElementById("cat3-svg-3");
@@ -1027,6 +989,65 @@
         var channels = [];
         var hoveredPanel = -1;
 
+        // Timeline: 7.9s total
+        // 0.00 - 0.30 : quiet lead-in (axes & threshold ready)
+        // 0.30 - 2.10 : uniform synchronized clipPath draw from #1 to #24
+        // 2.10 - 7.10 : COMPLETELY STILL (5.0s resting print state)
+        // 7.10 - 7.90 : gentle fade back to restart
+        var CYCLE = 7.9;
+        var localT = 0;
+        var isSettled = false;
+
+        function applySmallMultiplesState(revealFrac, contentOp, noteOp) {
+          var frac = clamp01(revealFrac);
+          var opStr = clamp01(contentOp).toFixed(3);
+          var noteOpStr = clamp01(noteOp).toFixed(3);
+          var clipW = ((panelW + 6) * frac).toFixed(2);
+
+          for (var i = 0; i < channels.length; i++) {
+            var ch = channels[i];
+            ch.revealRect.setAttribute("width", clipW);
+            ch.contentGroup.setAttribute("opacity", opStr);
+
+            var revealX = ch.x0 - 2 + (panelW + 6) * frac;
+            for (var m = 0; m < ch.spikeMarkers.length; m++) {
+              var sm = ch.spikeMarkers[m];
+              var spikeP = clamp01((revealX - (sm.cx - 2)) / 10);
+              sm.dot.setAttribute("opacity", (easeOutCubic(spikeP) * contentOp).toFixed(3));
+            }
+            if (ch.anomalyNote) {
+              ch.anomalyNote.setAttribute("opacity", noteOpStr);
+            }
+          }
+        }
+
+        function renderSmallMultiplesAt(t) {
+          if (t < 0.3) {
+            isSettled = false;
+            applySmallMultiplesState(0, 1, 0);
+          } else if (t < 2.1) {
+            isSettled = false;
+            var u = clamp01((t - 0.3) / 1.8);
+            var noteOp = easeOutCubic((t - 1.72) / 0.38);
+            applySmallMultiplesState(u, 1, noteOp);
+          } else if (t < 7.1) {
+            if (!isSettled) {
+              applySmallMultiplesState(1, 1, 1);
+              isSettled = true;
+            }
+          } else {
+            isSettled = false;
+            var fade = 1 - easeOutCubic((t - 7.1) / 0.8);
+            applySmallMultiplesState(1, fade, fade);
+          }
+        }
+
+        function resetSmallMultiplesMotion() {
+          isSettled = false;
+          applySmallMultiplesState(1, 1, 1);
+          isSettled = true;
+        }
+
         seriesList.forEach(function (series, sIdx) {
           var x0 = panelXs[sIdx];
 
@@ -1049,7 +1070,30 @@
             stroke: HAIR, "stroke-width": 0.75, "stroke-dasharray": "2,3"
           }));
 
-          // Clip regions for splitting trace neatly at threshold line
+          // Build exact static 24-sample trace & area path once
+          var samples = series.samples;
+          var n = samples.length;
+          var startY = baseY - heights[samples[0]];
+          var endY = baseY - heights[samples[n - 1]];
+          var dLine = "M " + x0.toFixed(2) + " " + startY.toFixed(2);
+          for (var r = 0; r < n; r++) {
+            var rx = x0 + r * 7 + 3.25;
+            var ry = baseY - heights[samples[r]];
+            dLine += " L " + rx.toFixed(2) + " " + ry.toFixed(2);
+          }
+          dLine += " L " + (x0 + panelW).toFixed(2) + " " + endY.toFixed(2);
+          var dArea = dLine + " L " + (x0 + panelW).toFixed(2) + " " + baseY + " L " + x0.toFixed(2) + " " + baseY + " Z";
+
+          // Horizontal synchronized reveal clipPath
+          var revealClipId = "cat3-sm-reveal-" + sIdx;
+          var revealClip = el("clipPath", { id: revealClipId });
+          var revealRect = el("rect", {
+            x: x0 - 2, y: baseY - 122, width: panelW + 6, height: 126
+          });
+          revealClip.appendChild(revealRect);
+          defs.appendChild(revealClip);
+
+          // Threshold vertical split clipPaths
           var clipBelowId = "cat3-sm-below-" + sIdx;
           var clipBelow = el("clipPath", { id: clipBelowId });
           clipBelow.appendChild(el("rect", {
@@ -1057,21 +1101,21 @@
           }));
           defs.appendChild(clipBelow);
 
+          var contentGroup = el("g", { "clip-path": "url(#" + revealClipId + ")" });
+
           var areaBelow = el("path", {
-            d: "", fill: "rgba(10, 10, 10, 0.055)",
+            d: dArea, fill: "rgba(10, 10, 10, 0.055)",
             "clip-path": series.hasAnomaly ? "url(#" + clipBelowId + ")" : "none"
           });
           var traceBelow = el("path", {
-            d: "", fill: "none",
+            d: dLine, fill: "none",
             stroke: INK, "stroke-width": 1.2, "stroke-opacity": 0.82,
             "stroke-linejoin": "round", "stroke-linecap": "round",
             "clip-path": series.hasAnomaly ? "url(#" + clipBelowId + ")" : "none"
           });
-          svg.appendChild(areaBelow);
-          svg.appendChild(traceBelow);
+          contentGroup.appendChild(areaBelow);
+          contentGroup.appendChild(traceBelow);
 
-          var areaAbove = null;
-          var traceAbove = null;
           if (series.hasAnomaly) {
             var clipAboveId = "cat3-sm-above-" + sIdx;
             var clipAbove = el("clipPath", { id: clipAboveId });
@@ -1080,22 +1124,23 @@
             }));
             defs.appendChild(clipAbove);
 
-            areaAbove = el("path", {
-              d: "", fill: "rgba(194, 83, 42, 0.14)",
+            var areaAbove = el("path", {
+              d: dArea, fill: "rgba(194, 83, 42, 0.14)",
               "clip-path": "url(#" + clipAboveId + ")"
             });
-            traceAbove = el("path", {
-              d: "", fill: "none",
+            var traceAbove = el("path", {
+              d: dLine, fill: "none",
               stroke: ACCENT, "stroke-width": 1.65,
               "stroke-linejoin": "round", "stroke-linecap": "round",
               "clip-path": "url(#" + clipAboveId + ")"
             });
-            svg.appendChild(areaAbove);
-            svg.appendChild(traceAbove);
+            contentGroup.appendChild(areaAbove);
+            contentGroup.appendChild(traceAbove);
           }
 
+          svg.appendChild(contentGroup);
+
           var spikeMarkers = [];
-          var barTargets = [];
 
           // 24 sample ticks + hover hit columns
           series.samples.forEach(function (code, rIdx) {
@@ -1109,7 +1154,6 @@
               x: cx - 3.5, y: baseY - 108, width: 7, height: 112, fill: "transparent"
             }));
 
-            // Subtle baseline sample tick
             var tick = el("line", {
               x1: cx, y1: baseY - 3, x2: cx, y2: baseY,
               stroke: isSpike ? ACCENT : INK_3,
@@ -1118,7 +1162,6 @@
             });
             g.appendChild(tick);
 
-            // Hover crosshair & dot (hidden until hovered)
             var hoverGuide = el("line", {
               x1: cx, y1: baseY - 106, x2: cx, y2: baseY,
               stroke: isSpike ? ACCENT : INK,
@@ -1133,49 +1176,41 @@
             g.appendChild(hoverGuide);
             g.appendChild(hoverDot);
 
-            var peakDot = null;
             if (isSpike) {
-              peakDot = el("circle", {
-                cx: cx, cy: cy, r: 2.1, fill: ACCENT
+              var peakDot = el("circle", {
+                cx: cx, cy: cy, r: 2.2, fill: ACCENT
               });
               g.appendChild(peakDot);
-              spikeMarkers.push({ rIdx: rIdx, dot: peakDot, baseH: h, peakOrder: spikeMarkers.length });
+              spikeMarkers.push({ cx: cx, dot: peakDot });
             }
 
-            g.addEventListener("mouseenter", function () {
+            function enterBar() {
               hoveredPanel = sIdx;
+              localT = 2.8;
+              resetSmallMultiplesMotion();
               hoverGuide.setAttribute("stroke-opacity", "0.45");
-              hoverDot.setAttribute("cy", (baseY - h).toFixed(2));
+              hoverDot.setAttribute("cy", cy.toFixed(2));
               hoverDot.setAttribute("opacity", "1");
               if (readout) {
                 readout.textContent = series.name + " · #" + (rIdx + 1) + "：" + statusText[code];
               }
-            });
-            g.addEventListener("focus", function () {
-              hoveredPanel = sIdx;
-              hoverGuide.setAttribute("stroke-opacity", "0.45");
-              hoverDot.setAttribute("cy", (baseY - h).toFixed(2));
-              hoverDot.setAttribute("opacity", "1");
-              if (readout) {
-                readout.textContent = series.name + " · #" + (rIdx + 1) + "：" + statusText[code];
-              }
-            });
-            g.addEventListener("mouseleave", function () {
+            }
+
+            function leaveBar() {
               hoveredPanel = -1;
               hoverGuide.setAttribute("stroke-opacity", "0");
               hoverDot.setAttribute("opacity", "0");
               if (readout) {
                 readout.textContent = "悬停任意小图中的单次采样竖条，查看对应序列与样本编号。";
               }
-            });
-            g.addEventListener("blur", function () {
-              hoveredPanel = -1;
-              hoverGuide.setAttribute("stroke-opacity", "0");
-              hoverDot.setAttribute("opacity", "0");
-            });
+            }
+
+            g.addEventListener("mouseenter", enterBar);
+            g.addEventListener("focus", enterBar);
+            g.addEventListener("mouseleave", leaveBar);
+            g.addEventListener("blur", leaveBar);
 
             svg.appendChild(g);
-            barTargets.push({ code: code, hoverDot: hoverDot });
           });
 
           svg.appendChild(el("text", {
@@ -1186,117 +1221,44 @@
             "font-family": MONO, "font-size": 10.5, fill: INK_3
           }, "#24"));
 
+          var anomalyNote = null;
           if (series.hasAnomaly) {
-            svg.appendChild(el("text", {
+            anomalyNote = el("text", {
               x: x0 + panelW / 2, y: baseY + 34, "text-anchor": "middle",
               "font-size": 11, fill: ACCENT
-            }, "↑ 5 处异常尖峰突破阈值"));
+            }, "↑ 5 处异常尖峰突破阈值");
+            svg.appendChild(anomalyNote);
           }
 
           channels.push({
             sIdx: sIdx,
             x0: x0,
-            series: series,
-            areaBelow: areaBelow,
-            traceBelow: traceBelow,
-            areaAbove: areaAbove,
-            traceAbove: traceAbove,
-            spikeMarkers: spikeMarkers
+            revealRect: revealRect,
+            contentGroup: contentGroup,
+            spikeMarkers: spikeMarkers,
+            anomalyNote: anomalyNote
           });
         });
 
-        function buildOscilloscopePaths(ch, t, isStatic) {
-          var samples = ch.series.samples;
-          var x0 = ch.x0;
-          var n = samples.length;
-          var pts = [];
-          var rawH = [];
+        // Paint full static print state immediately
+        resetSmallMultiplesMotion();
 
-          for (var r = 0; r < n; r++) {
-            var code = samples[r];
-            var baseH = heights[code];
-            var h = baseH;
-
-            if (!isStatic) {
-              if (code >= 3) {
-                // 5 terracotta spikes surge sharply above threshold asynchronously
-                var pOrd = 0;
-                for (var k = 0; k < ch.spikeMarkers.length; k++) {
-                  if (ch.spikeMarkers[k].rIdx === r) { pOrd = k; break; }
-                }
-                var surge = 4.5 * Math.sin(t * 1.45 + pOrd * 1.37) + 2.2 * Math.sin(t * 2.55 + pOrd * 0.72);
-                h = clamp(baseH + surge, 64, 110);
-              } else {
-                // Calm live ripple around baseline keeping mean & trend invariant
-                var amp = code === 0 ? 2.1 : (code === 1 ? 3.2 : 3.6);
-                var wave = Math.sin(t * 1.65 - r * 0.68 + ch.sIdx * 1.4) * 0.65
-                         + Math.sin(t * 0.92 + r * 1.15 - ch.sIdx * 0.8) * 0.35;
-                h = clamp(baseH + amp * wave, 3, 48);
-              }
-            }
-            rawH.push(h);
+        bindNarrativeMotion(svg, function (t, dt, justEntered) {
+          if (hoveredPanel >= 0) return;
+          var safeDt = (typeof dt === "number" && isFinite(dt)) ? clamp(dt, 0, 0.05) : 0.016;
+          if (justEntered) {
+            localT = 0;
+            isSettled = false;
+          } else {
+            localT = (localT + safeDt) % CYCLE;
           }
-
-          // Interpolate 1 midpoint between adjacent samples with subtle traveling carrier wave
-          for (var r2 = 0; r2 < n; r2++) {
-            var rx = x0 + r2 * 7 + 3.25;
-            pts.push([rx, baseY - rawH[r2]]);
-
-            if (r2 < n - 1) {
-              var nextX = x0 + (r2 + 1) * 7 + 3.25;
-              var midX = (rx + nextX) * 0.5;
-              var midH = (rawH[r2] + rawH[r2 + 1]) * 0.5;
-              if (!isStatic && samples[r2] < 3 && samples[r2 + 1] < 3) {
-                var ripple = 1.15 * Math.sin(t * 2.35 - r2 * 0.95 + ch.sIdx * 1.1);
-                midH = clamp(midH + ripple, 3, 48);
-              }
-              pts.push([midX, baseY - midH]);
-            }
-          }
-
-          // Extend cleanly to panel left/right edges
-          var startY = pts[0][1];
-          var endY = pts[pts.length - 1][1];
-          var dLine = "M " + x0.toFixed(2) + " " + startY.toFixed(2);
-          for (var j = 0; j < pts.length; j++) {
-            dLine += " L " + pts[j][0].toFixed(2) + " " + pts[j][1].toFixed(2);
-          }
-          dLine += " L " + (x0 + panelW).toFixed(2) + " " + endY.toFixed(2);
-
-          var dArea = dLine + " L " + (x0 + panelW).toFixed(2) + " " + baseY + " L " + x0.toFixed(2) + " " + baseY + " Z";
-
-          ch.traceBelow.setAttribute("d", dLine);
-          ch.areaBelow.setAttribute("d", dArea);
-          if (ch.traceAbove && ch.areaAbove) {
-            ch.traceAbove.setAttribute("d", dLine);
-            ch.areaAbove.setAttribute("d", dArea);
-          }
-
-          for (var m = 0; m < ch.spikeMarkers.length; m++) {
-            var sm = ch.spikeMarkers[m];
-            sm.dot.setAttribute("cy", (baseY - rawH[sm.rIdx]).toFixed(2));
-          }
-        }
-
-        function resetOscilloscopes() {
-          for (var i = 0; i < channels.length; i++) {
-            buildOscilloscopePaths(channels[i], 0, true);
-          }
-        }
-
-        // Initialize static t=0 traces immediately
-        resetOscilloscopes();
-
-        bindAmbientMotion(svg, function (t) {
-          for (var i = 0; i < channels.length; i++) {
-            buildOscilloscopePaths(channels[i], t, hoveredPanel === i);
-          }
-        }, resetOscilloscopes);
+          renderSmallMultiplesAt(localT);
+        }, resetSmallMultiplesMotion);
       })();
 
       /* =========================================================
          Fig. 3.4 · Unit / Waffle Matrix (viewBox="0 0 820 270")
-         Stochastic Disorder (Left) vs Coherent Plane Wave (Right)
+         Sequential 100-Cell Detection (#1 -> #100) + Settled Counters -> Hold 5.0s
          ========================================================= */
       (function renderWaffle() {
         var svg = document.getElementById("cat3-svg-4");
@@ -1308,15 +1270,145 @@
           stroke: HAIR, "stroke-width": 1
         }));
 
-        var disorderDots = [];
-        var waveSquares = [];
-        var missingFrame = null;
-        var hoveredIdxA = -1;
-        var hoveredIdxB = -1;
+        // Deterministic scattered 46 highlighted indices across 0..99 (exact count = 46)
+        var highlightIndices = [
+          0, 3, 5, 8,
+          11, 12, 16, 18, 19,
+          21, 24, 26, 29,
+          30, 32, 35, 37, 38,
+          41, 43, 45, 48, 49,
+          50, 54, 56, 57,
+          61, 62, 65, 68, 69,
+          70, 73, 75, 76, 79,
+          82, 84, 87, 88,
+          90, 91, 94, 96, 98
+        ];
+        var highlightMap = {};
+        for (var hIdx = 0; hIdx < highlightIndices.length; hIdx++) {
+          highlightMap[highlightIndices[hIdx]] = true;
+        }
 
-        function hash01(seed) {
-          var s = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
-          return s - Math.floor(s);
+        var cellsA = [];
+        var cellsB = [];
+        var missingCell = null;
+        var heroNumA = null;
+        var heroNumB = null;
+        var hoveredKey = null;
+
+        // Timeline: 7.8s total
+        // 0.00 - 0.30 : faint 10x10 outlines ready
+        // 0.30 - 2.00 : synchronized sequential detection #1 -> #100 + live counters settle to 46% / 99%
+        // 2.00 - 7.00 : COMPLETELY STILL (5.0s resting print state)
+        // 7.00 - 7.80 : gentle fade back to faint grid outlines
+        var CYCLE = 7.8;
+        var localT = 0;
+        var isSettled = false;
+
+        function applyWaffleState(scanPos, fadeMult, finalStatic) {
+          var countA = 0;
+          var countB = 0;
+
+          for (var i = 0; i < cellsA.length; i++) {
+            var ca = cellsA[i];
+            if (finalStatic) {
+              ca.node.setAttribute("r", ca.r.toFixed(2));
+              ca.node.setAttribute("opacity", "1");
+              if (ca.isHighlight) countA++;
+            } else {
+              var rawA = scanPos - ca.idx;
+              if (rawA <= 0) {
+                ca.node.setAttribute("r", (ca.r * 0.78).toFixed(2));
+                ca.node.setAttribute("opacity", "0");
+              } else {
+                var pA = easeOutCubic(clamp01(rawA / 3.2));
+                var rA = ca.r * (0.78 + 0.22 * pA);
+                ca.node.setAttribute("r", rA.toFixed(2));
+                ca.node.setAttribute("opacity", (pA * fadeMult).toFixed(3));
+                if (ca.isHighlight) countA++;
+              }
+            }
+          }
+
+          for (var j = 0; j < cellsB.length; j++) {
+            var cb = cellsB[j];
+            if (finalStatic) {
+              cb.node.setAttribute("x", (cb.cx - cb.size * 0.5).toFixed(2));
+              cb.node.setAttribute("y", (cb.cy - cb.size * 0.5).toFixed(2));
+              cb.node.setAttribute("width", cb.size.toFixed(2));
+              cb.node.setAttribute("height", cb.size.toFixed(2));
+              cb.node.setAttribute("opacity", "1");
+              countB++;
+            } else {
+              var rawB = scanPos - cb.idx;
+              if (rawB <= 0) {
+                var sz0 = cb.size * 0.78;
+                cb.node.setAttribute("x", (cb.cx - sz0 * 0.5).toFixed(2));
+                cb.node.setAttribute("y", (cb.cy - sz0 * 0.5).toFixed(2));
+                cb.node.setAttribute("width", sz0.toFixed(2));
+                cb.node.setAttribute("height", sz0.toFixed(2));
+                cb.node.setAttribute("opacity", "0");
+              } else {
+                var pB = easeOutCubic(clamp01(rawB / 3.2));
+                var sz = cb.size * (0.78 + 0.22 * pB);
+                cb.node.setAttribute("x", (cb.cx - sz * 0.5).toFixed(2));
+                cb.node.setAttribute("y", (cb.cy - sz * 0.5).toFixed(2));
+                cb.node.setAttribute("width", sz.toFixed(2));
+                cb.node.setAttribute("height", sz.toFixed(2));
+                cb.node.setAttribute("opacity", (pB * fadeMult).toFixed(3));
+                countB++;
+              }
+            }
+          }
+
+          if (missingCell) {
+            if (finalStatic) {
+              missingCell.fillNode.setAttribute("opacity", "1");
+              missingCell.borderNode.setAttribute("opacity", "1");
+            } else {
+              var rawM = scanPos - missingCell.idx;
+              var pM = rawM <= 0 ? 0 : easeOutCubic(clamp01(rawM / 3.2));
+              var mOp = (pM * fadeMult).toFixed(3);
+              missingCell.fillNode.setAttribute("opacity", mOp);
+              missingCell.borderNode.setAttribute("opacity", mOp);
+            }
+          }
+
+          var numOp = finalStatic ? "1" : clamp(0.28 + 0.72 * fadeMult, 0.22, 1).toFixed(3);
+          if (heroNumA) {
+            heroNumA.textContent = (finalStatic ? 46 : countA) + "%";
+            heroNumA.setAttribute("opacity", numOp);
+          }
+          if (heroNumB) {
+            heroNumB.textContent = (finalStatic ? 99 : countB) + "%";
+            heroNumB.setAttribute("opacity", numOp);
+          }
+        }
+
+        function renderWaffleAt(t) {
+          if (t < 0.3) {
+            isSettled = false;
+            applyWaffleState(0, 0, false);
+          } else if (t < 2.0) {
+            isSettled = false;
+            var u = clamp01((t - 0.3) / 1.7);
+            // Sweep scanPos from 0 to 103.5 so the 100th cell (idx=99) finishes cleanly by t=2.0s
+            applyWaffleState(u * 103.5, 1, false);
+          } else if (t < 7.0) {
+            if (!isSettled) {
+              applyWaffleState(104, 1, true);
+              isSettled = true;
+            }
+          } else {
+            isSettled = false;
+            var fade = 1 - easeOutCubic((t - 7.0) / 0.8);
+            applyWaffleState(104, fade, false);
+          }
+        }
+
+        function resetWaffleMotion() {
+          isSettled = false;
+          applyWaffleState(104, 1, true);
+          isSettled = true;
         }
 
         function buildMatrix(opts) {
@@ -1330,11 +1422,14 @@
 
           var statX = opts.x0 + 9 * step + 28;
 
-          svg.appendChild(el("text", {
+          var heroText = el("text", {
             x: statX, y: 84,
             "font-family": SERIF_EN, "font-size": 52, "font-weight": 300,
             fill: opts.heroColor
-          }, opts.heroNum));
+          }, opts.heroNum);
+          svg.appendChild(heroText);
+          if (opts.groupKey === "A") heroNumA = heroText;
+          if (opts.groupKey === "B") heroNumB = heroText;
 
           svg.appendChild(el("text", {
             x: statX, y: 106, "font-family": MONO, "font-size": 11.5, fill: opts.heroColor
@@ -1371,46 +1466,74 @@
             var st = opts.classify(i);
 
             if (opts.shape === "square") {
+              // Persistent faint base grid outline
+              svg.appendChild(el("rect", {
+                x: (cx - sqSize * 0.5).toFixed(2),
+                y: (cy - sqSize * 0.5).toFixed(2),
+                width: sqSize,
+                height: sqSize,
+                fill: "none",
+                stroke: "rgba(10,10,10,0.12)",
+                "stroke-width": 0.75,
+                "pointer-events": "none"
+              }));
+
               if (st.missing) {
                 var hitRect = el("rect", {
-                  x: cx - 6, y: cy - 6, width: 12, height: 12,
-                  fill: "rgba(10,10,10,0.06)",
+                  x: cx - 6.5, y: cy - 6.5, width: 13, height: 13,
+                  fill: "transparent",
                   class: "cat3-waffle-dot", tabindex: "0"
                 });
-                var half = sqSize * 0.5;
-                var topL = el("line", { x1: cx - half, y1: cy - half, x2: cx + half, y2: cy - half, stroke: INK, "stroke-width": 1.1, "stroke-opacity": 0.55, "pointer-events": "none" });
-                var rightL = el("line", { x1: cx + half, y1: cy - half, x2: cx + half, y2: cy + half, stroke: INK, "stroke-width": 1.1, "stroke-opacity": 0.55, "pointer-events": "none" });
-                var botL = el("line", { x1: cx + half, y1: cy + half, x2: cx - half, y2: cy + half, stroke: INK, "stroke-width": 1.1, "stroke-opacity": 0.55, "pointer-events": "none" });
-                var leftL = el("line", { x1: cx - half, y1: cy + half, x2: cx - half, y2: cy - half, stroke: INK, "stroke-width": 1.1, "stroke-opacity": 0.55, "pointer-events": "none" });
+                var fillNode = el("rect", {
+                  x: (cx - sqSize * 0.5).toFixed(2),
+                  y: (cy - sqSize * 0.5).toFixed(2),
+                  width: sqSize,
+                  height: sqSize,
+                  fill: "rgba(10,10,10,0.06)",
+                  "pointer-events": "none"
+                });
+                var borderNode = el("rect", {
+                  x: (cx - sqSize * 0.5).toFixed(2),
+                  y: (cy - sqSize * 0.5).toFixed(2),
+                  width: sqSize,
+                  height: sqSize,
+                  fill: "none",
+                  stroke: INK,
+                  "stroke-width": 1.1,
+                  "stroke-opacity": 0.55,
+                  "pointer-events": "none"
+                });
 
+                svg.appendChild(fillNode);
+                svg.appendChild(borderNode);
                 svg.appendChild(hitRect);
-                svg.appendChild(topL);
-                svg.appendChild(rightL);
-                svg.appendChild(botL);
-                svg.appendChild(leftL);
 
-                missingFrame = {
-                  idx: i, cx: cx, cy: cy, half: half,
-                  hitRect: hitRect,
-                  edges: [topL, rightL, botL, leftL]
+                missingCell = {
+                  idx: i, cx: cx, cy: cy,
+                  fillNode: fillNode, borderNode: borderNode, hitRect: hitRect
                 };
 
-                (function (idx, info, hNode) {
+                (function (idx, info, fNode, bNode, hNode) {
                   function show() {
-                    hoveredIdxB = idx;
-                    hNode.setAttribute("fill", "rgba(10,10,10,0.16)");
+                    hoveredKey = "B-" + idx;
+                    localT = 2.6;
+                    resetWaffleMotion();
+                    fNode.setAttribute("fill", "rgba(10,10,10,0.18)");
+                    bNode.setAttribute("stroke-opacity", "0.92");
                     if (readout) readout.textContent = info.detail(idx + 1);
                   }
                   function hide() {
-                    hoveredIdxB = -1;
-                    hNode.setAttribute("fill", "rgba(10,10,10,0.06)");
+                    hoveredKey = null;
+                    fNode.setAttribute("fill", "rgba(10,10,10,0.06)");
+                    bNode.setAttribute("stroke-opacity", "0.55");
+                    if (readout) readout.textContent = "悬停或轻点任意矩阵圆点，查看单枚样本单元的分组与状态。";
                   }
                   hNode.addEventListener("mouseenter", show);
                   hNode.addEventListener("focus", show);
                   hNode.addEventListener("click", show);
                   hNode.addEventListener("mouseleave", hide);
                   hNode.addEventListener("blur", hide);
-                })(i, st, hitRect);
+                })(i, st, fillNode, borderNode, hitRect);
               } else {
                 var sq = el("rect", {
                   x: (cx - sqSize * 0.5).toFixed(2),
@@ -1424,7 +1547,9 @@
 
                 (function (idx, info, sNode, baseCx, baseCy) {
                   function show() {
-                    hoveredIdxB = idx;
+                    hoveredKey = "B-" + idx;
+                    localT = 2.6;
+                    resetWaffleMotion();
                     var hoverSz = 11.8;
                     sNode.setAttribute("x", (baseCx - hoverSz * 0.5).toFixed(2));
                     sNode.setAttribute("y", (baseCy - hoverSz * 0.5).toFixed(2));
@@ -1434,11 +1559,12 @@
                     if (readout) readout.textContent = info.detail(idx + 1);
                   }
                   function hide() {
-                    hoveredIdxB = -1;
+                    hoveredKey = null;
                     sNode.setAttribute("x", (baseCx - sqSize * 0.5).toFixed(2));
                     sNode.setAttribute("y", (baseCy - sqSize * 0.5).toFixed(2));
                     sNode.setAttribute("width", sqSize);
                     sNode.setAttribute("height", sqSize);
+                    if (readout) readout.textContent = "悬停或轻点任意矩阵圆点，查看单枚样本单元的分组与状态。";
                   }
                   sNode.addEventListener("mouseenter", show);
                   sNode.addEventListener("focus", show);
@@ -1448,59 +1574,54 @@
                 })(i, st, sq, cx, cy);
 
                 svg.appendChild(sq);
-                waveSquares.push({
-                  idx: i, row: row, col: col, cx: cx, cy: cy, size: sqSize, node: sq
+                cellsB.push({
+                  idx: i, cx: cx, cy: cy, size: sqSize, node: sq
                 });
               }
             } else {
+              // Persistent faint base grid outline
+              svg.appendChild(el("circle", {
+                cx: cx, cy: cy, r: r,
+                fill: "none",
+                stroke: "rgba(10,10,10,0.12)",
+                "stroke-width": 0.75,
+                "pointer-events": "none"
+              }));
+
               var dot = el("circle", {
                 cx: cx, cy: cy, r: r,
                 fill: st.fill,
-                stroke: st.stroke || "none",
-                "stroke-width": st.stroke ? 1.15 : 0,
                 class: "cat3-waffle-dot",
                 tabindex: "0"
               });
 
-              (function (idx, info, dNode, baseCx, baseCy) {
+              (function (idx, info, dNode) {
                 function show() {
-                  hoveredIdxA = idx;
-                  dNode.setAttribute("cx", baseCx);
-                  dNode.setAttribute("cy", baseCy);
+                  hoveredKey = "A-" + idx;
+                  localT = 2.6;
+                  resetWaffleMotion();
                   dNode.setAttribute("r", "6.6");
                   dNode.setAttribute("opacity", "1");
                   if (readout) readout.textContent = info.detail(idx + 1);
                 }
                 function hide() {
-                  hoveredIdxA = -1;
+                  hoveredKey = null;
                   dNode.setAttribute("r", String(r));
+                  if (readout) readout.textContent = "悬停或轻点任意矩阵圆点，查看单枚样本单元的分组与状态。";
                 }
                 dNode.addEventListener("mouseenter", show);
                 dNode.addEventListener("focus", show);
                 dNode.addEventListener("click", show);
                 dNode.addEventListener("mouseleave", hide);
                 dNode.addEventListener("blur", hide);
-              })(i, st, dot, cx, cy);
+              })(i, st, dot);
 
               svg.appendChild(dot);
-
-              if (st.disorder) {
-                disorderDots.push({
-                  idx: i,
-                  cx: cx,
-                  cy: cy,
-                  r: r,
-                  node: dot,
-                  fScale: 1.55 + hash01(i * 3 + 1) * 2.45,
-                  pScale: hash01(i * 3 + 2) * Math.PI * 2,
-                  fDriftX: 1.15 + hash01(i * 5 + 3) * 1.9,
-                  pDriftX: hash01(i * 5 + 4) * Math.PI * 2,
-                  fDriftY: 1.25 + hash01(i * 7 + 5) * 1.85,
-                  pDriftY: hash01(i * 7 + 6) * Math.PI * 2,
-                  fFlick: 1.9 + hash01(i * 11 + 7) * 2.7,
-                  pFlick: hash01(i * 11 + 8) * Math.PI * 2
-                });
-              }
+              cellsA.push({
+                idx: i, cx: cx, cy: cy, r: r,
+                isHighlight: !!st.highlight,
+                node: dot
+              });
             }
           }
 
@@ -1510,8 +1631,9 @@
           }, opts.footer));
         }
 
-        // Left cohort: Group A (n=100) · 46 stochastic terracotta dots + 54 quiet baseline
+        // Left cohort: Group A (n=100) · 46 scattered terracotta dots + 54 quiet baseline
         buildMatrix({
+          groupKey: "A",
           title: "Group A (n=100)",
           shape: "circle",
           x0: 26,
@@ -1533,26 +1655,28 @@
             }
           ],
           classify: function (i) {
-            if (i < 46) {
+            if (highlightMap[i]) {
               return {
                 fill: ACCENT,
-                disorder: true,
+                highlight: true,
                 detail: function (n) {
-                  return "Group A (n=100) · 单元 #" + n + "：陶土橙高亮单元（前 46%）";
+                  return "Group A (n=100) · 单元 #" + n + "：陶土橙高亮单元（46 highlighted 之一）";
                 }
               };
             }
             return {
               fill: "rgba(10,10,10,0.18)",
+              highlight: false,
               detail: function (n) {
-                return "Group A (n=100) · 单元 #" + n + "：浅灰基准单元（余 54%）";
+                return "Group A (n=100) · 单元 #" + n + "：浅灰基准单元（54 baseline 之一）";
               }
             };
           }
         });
 
-        // Right cohort: Group B (n=100) · 99 coherent solid squares + 1 isolated hollow cell
+        // Right cohort: Group B (n=100) · 99 solid squares + 1 muted outline cell
         buildMatrix({
+          groupKey: "B",
           title: "Group B (n=100)",
           shape: "square",
           x0: 444,
@@ -1592,93 +1716,19 @@
           }
         });
 
-        function applyMissingFrame(inset, op) {
-          if (!missingFrame) return;
-          var h = missingFrame.half - inset;
-          var xL = (missingFrame.cx - h).toFixed(2);
-          var xR = (missingFrame.cx + h).toFixed(2);
-          var yT = (missingFrame.cy - h).toFixed(2);
-          var yB = (missingFrame.cy + h).toFixed(2);
-          var opStr = op.toFixed(3);
-          var edges = missingFrame.edges;
+        // Paint full static print state immediately
+        resetWaffleMotion();
 
-          edges[0].setAttribute("x1", xL); edges[0].setAttribute("y1", yT);
-          edges[0].setAttribute("x2", xR); edges[0].setAttribute("y2", yT);
-
-          edges[1].setAttribute("x1", xR); edges[1].setAttribute("y1", yT);
-          edges[1].setAttribute("x2", xR); edges[1].setAttribute("y2", yB);
-
-          edges[2].setAttribute("x1", xR); edges[2].setAttribute("y1", yB);
-          edges[2].setAttribute("x2", xL); edges[2].setAttribute("y2", yB);
-
-          edges[3].setAttribute("x1", xL); edges[3].setAttribute("y1", yB);
-          edges[3].setAttribute("x2", xL); edges[3].setAttribute("y2", yT);
-
-          for (var e = 0; e < 4; e++) {
-            edges[e].setAttribute("stroke-opacity", opStr);
+        bindNarrativeMotion(svg, function (t, dt, justEntered) {
+          if (hoveredKey !== null) return;
+          var safeDt = (typeof dt === "number" && isFinite(dt)) ? clamp(dt, 0, 0.05) : 0.016;
+          if (justEntered) {
+            localT = 0;
+            isSettled = false;
+          } else {
+            localT = (localT + safeDt) % CYCLE;
           }
-        }
-
-        function resetWaffleMotion() {
-          for (var i = 0; i < disorderDots.length; i++) {
-            var d = disorderDots[i];
-            d.node.setAttribute("cx", d.cx);
-            d.node.setAttribute("cy", d.cy);
-            d.node.setAttribute("r", d.r);
-            d.node.setAttribute("opacity", "1");
-          }
-          for (var j = 0; j < waveSquares.length; j++) {
-            var q = waveSquares[j];
-            q.node.setAttribute("x", (q.cx - q.size * 0.5).toFixed(2));
-            q.node.setAttribute("y", (q.cy - q.size * 0.5).toFixed(2));
-            q.node.setAttribute("width", q.size);
-            q.node.setAttribute("height", q.size);
-            q.node.setAttribute("opacity", "1");
-          }
-          applyMissingFrame(0, 0.55);
-        }
-
-        bindAmbientMotion(svg, function (t) {
-          // Left: 46 terracotta dots — stochastic asynchronous thermal noise (scale 0.90–1.06)
-          for (var i = 0; i < disorderDots.length; i++) {
-            var d = disorderDots[i];
-            if (hoveredIdxA === d.idx) continue;
-
-            var scale = 0.98 + 0.08 * Math.sin(t * d.fScale + d.pScale);
-            var dx = 0.55 * Math.sin(t * d.fDriftX + d.pDriftX);
-            var dy = 0.55 * Math.cos(t * d.fDriftY + d.pDriftY);
-            var op = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(t * d.fFlick + d.pFlick));
-
-            d.node.setAttribute("cx", (d.cx + dx).toFixed(2));
-            d.node.setAttribute("cy", (d.cy + dy).toFixed(2));
-            d.node.setAttribute("r", (d.r * scale).toFixed(2));
-            d.node.setAttribute("opacity", op.toFixed(3));
-          }
-
-          // Right: 99 black squares — coherent diagonal plane wave (x + y - v*t)
-          for (var j = 0; j < waveSquares.length; j++) {
-            var q = waveSquares[j];
-            if (hoveredIdxB === q.idx) continue;
-
-            var phase = (q.col + q.row) * 0.48 - t * 2.1;
-            var wave = 0.5 + 0.5 * Math.sin(phase);
-            var smoothWave = wave * wave * (3 - 2 * wave);
-            var sc = 0.89 + 0.13 * smoothWave;
-            var sz = q.size * sc;
-            var opQ = 0.72 + 0.28 * smoothWave;
-
-            q.node.setAttribute("x", (q.cx - sz * 0.5).toFixed(2));
-            q.node.setAttribute("y", (q.cy - sz * 0.5).toFixed(2));
-            q.node.setAttribute("width", sz.toFixed(2));
-            q.node.setAttribute("height", sz.toFixed(2));
-            q.node.setAttribute("opacity", opQ.toFixed(3));
-          }
-
-          // Missing 100th cell: 4 edges subtly contract and flicker
-          var pulse = 0.5 - 0.5 * Math.cos(t * 2.4);
-          var inset = hoveredIdxB === 99 ? 0 : 1.05 * pulse;
-          var edgeOp = hoveredIdxB === 99 ? 0.92 : (0.36 + 0.56 * (1 - pulse));
-          applyMissingFrame(inset, edgeOp);
+          renderWaffleAt(localT);
         }, resetWaffleMotion);
       })();
     })();

@@ -334,15 +334,30 @@
         while (node && node.firstChild) node.removeChild(node.firstChild);
       }
 
-      function bindAmbientMotion(targetSvg, stepFn) {
+      function isMotionActive() {
+        if (window.__EG_MOTION__ && typeof window.__EG_MOTION__.isOn === "function") {
+          return !!window.__EG_MOTION__.isOn();
+        }
+        const html = document.documentElement;
+        const mq = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+        return !html.classList.contains("motion-off") && !(mq && mq.matches);
+      }
+
+      function bindAmbientMotion(targetSvg, stepFn, resetFn) {
         if (!targetSvg || typeof stepFn !== "function") return;
         let attached = false;
+
+        function safeReset() {
+          if (typeof resetFn === "function") {
+            try { resetFn(); } catch (e) {}
+          }
+        }
 
         function tryAttachHost() {
           if (attached) return true;
           if (window.__EG_MOTION__ && typeof window.__EG_MOTION__.observe === "function") {
             attached = true;
-            window.__EG_MOTION__.observe(targetSvg, stepFn);
+            window.__EG_MOTION__.observe(targetSvg, stepFn, resetFn);
             return true;
           }
           return false;
@@ -354,16 +369,17 @@
           if (tryAttachHost()) return;
           const html = document.documentElement;
           const mq = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
-          const isEnabled = () => !html.classList.contains("motion-off") && !(mq && mq.matches) && !document.hidden;
+          const isEnabled = () => !html.classList.contains("motion-off") && !(mq && mq.matches);
           let visible = true;
           let rafId = null;
 
           function ensureLoop() {
-            if (!isEnabled() || !visible) {
+            if (!isEnabled() || document.hidden || !visible) {
               if (rafId !== null) {
                 cancelAnimationFrame(rafId);
                 rafId = null;
               }
+              if (!isEnabled()) safeReset();
               return;
             }
             if (rafId === null) {
@@ -373,7 +389,10 @@
 
           function loop(now) {
             rafId = null;
-            if (!isEnabled() || !visible) return;
+            if (!isEnabled() || document.hidden || !visible) {
+              if (!isEnabled()) safeReset();
+              return;
+            }
             stepFn(now * 0.001);
             rafId = requestAnimationFrame(loop);
           }
@@ -397,6 +416,7 @@
           if (mq && mq.addEventListener) {
             mq.addEventListener("change", ensureLoop);
           }
+          if (!isEnabled()) safeReset();
           ensureLoop();
         }
 
@@ -408,7 +428,8 @@
       }
 
       /* =====================================================================
-         FIG 2.1 · 刻度时间轴 (viewBox="0 0 1232 220")
+         FIG 2.1 · 刻度时间轴 (Viscous Hatch Drift vs Escapement Lock)
+         viewBox="0 0 1232 220"
       ===================================================================== */
       (function initFig21() {
         const svg = document.getElementById("cat2-svg-1");
@@ -421,6 +442,7 @@
         const SPAN = 950; // 32 .. 982 => 400 t
         const X = (t) => X0 + (t / 400) * SPAN;
         const BASE = 136;
+        const HATCH_PERIOD = 6 * Math.SQRT2;
 
         const MODES = {
           modeA: {
@@ -458,48 +480,89 @@
 
         let currentMode = "modeA";
         let lastTimeSec = 0;
-        let ambientRefs = null;
+        let motionRefs = null;
+
+        function resetFig21() {
+          if (!motionRefs) return;
+          motionRefs.pat.setAttribute("patternTransform", "rotate(45)");
+          if (motionRefs.rightBoundLine) {
+            const rx = motionRefs.zx2.toFixed(2);
+            motionRefs.rightBoundLine.setAttribute("x1", rx);
+            motionRefs.rightBoundLine.setAttribute("x2", rx);
+            motionRefs.rightBoundLine.setAttribute("stroke-opacity", "0.75");
+          }
+          motionRefs.verifyTicks.forEach((tk) => {
+            tk.line.setAttribute("y2", tk.baseY2.toFixed(2));
+            tk.line.setAttribute("stroke-opacity", tk.baseOp.toFixed(3));
+          });
+          if (motionRefs.lockLine) {
+            motionRefs.lockLine.setAttribute("stroke-opacity", "0.85");
+            motionRefs.lockLine.setAttribute("stroke-width", "1.15");
+          }
+          if (motionRefs.lockTickBar) {
+            motionRefs.lockTickBar.setAttribute("x1", (motionRefs.lockX - 2.6).toFixed(2));
+            motionRefs.lockTickBar.setAttribute("x2", (motionRefs.lockX + 2.6).toFixed(2));
+            motionRefs.lockTickBar.setAttribute("stroke-opacity", "0.8");
+          }
+          if (motionRefs.endDot) {
+            motionRefs.endDot.setAttribute("r", motionRefs.endDotBaseR.toFixed(2));
+          }
+        }
 
         function updateFig21Ambient(tSec) {
           lastTimeSec = tSec;
-          if (!ambientRefs) return;
-          const period = 9;
-          const p = ((tSec % period) + period) % period / period; // 0..1
-          const tVal = p * 400;
-          const cx = X(tVal);
-
-          // Soft fade at start/end boundaries so loop wrap is seamless
-          const edgeFade = p < 0.03 ? p / 0.03 : p > 0.96 ? (1 - p) / 0.04 : 1;
-
-          ambientRefs.cursorLine.setAttribute("x1", cx.toFixed(2));
-          ambientRefs.cursorLine.setAttribute("x2", cx.toFixed(2));
-          ambientRefs.topDot.setAttribute("cx", cx.toFixed(2));
+          if (!motionRefs) return;
 
           if (currentMode === "modeA") {
-            const inLag = tVal >= 114 && tVal <= 400;
-            const lagFade = inLag ? Math.min(1, (tVal - 114) / 14) : 0;
-            ambientRefs.cursorLine.setAttribute("stroke", inLag ? ACCENT : INK);
-            ambientRefs.cursorLine.setAttribute("stroke-opacity", ((inLag ? 0.56 : 0.30) * edgeFade).toFixed(3));
-            ambientRefs.topDot.setAttribute("opacity", (0.76 * lagFade * edgeFade).toFixed(3));
-            ambientRefs.endRing.setAttribute("opacity", "0");
-          } else {
-            // Mode B: steady glide across 114-236 verification zone, soft pulse at t=236 endpoint
-            const inVerify = tVal >= 114 && tVal <= 236;
-            const distEnd = Math.abs(tVal - 236);
-            const nearEnd = distEnd <= 16 ? Math.cos((distEnd / 16) * (Math.PI / 2)) : 0;
-            const isPast = tVal > 236;
-            ambientRefs.topDot.setAttribute("opacity", "0");
+            // Viscous hatch drift: slow monotonic rightward creep with viscous pulse
+            const raw = tSec * 2.55 + 0.34 * Math.sin(tSec * 1.15);
+            const dx = ((raw % HATCH_PERIOD) + HATCH_PERIOD) % HATCH_PERIOD;
+            motionRefs.pat.setAttribute("patternTransform", "translate(" + dx.toFixed(3) + ", 0) rotate(45)");
 
-            if (nearEnd > 0.05) {
-              ambientRefs.cursorLine.setAttribute("stroke", ACCENT);
-              ambientRefs.cursorLine.setAttribute("stroke-opacity", ((0.42 + 0.36 * nearEnd) * edgeFade).toFixed(3));
-              ambientRefs.endRing.setAttribute("r", (3.5 + 4.2 * (1 - nearEnd * 0.5)).toFixed(2));
-              ambientRefs.endRing.setAttribute("opacity", (0.58 * nearEnd).toFixed(3));
-            } else {
-              ambientRefs.cursorLine.setAttribute("stroke", INK);
-              const baseOp = inVerify ? 0.42 : isPast ? 0.16 : 0.30;
-              ambientRefs.cursorLine.setAttribute("stroke-opacity", (baseOp * edgeFade).toFixed(3));
-              ambientRefs.endRing.setAttribute("opacity", "0");
+            // Right boundary vertical tension tremor (±0.6px)
+            if (motionRefs.rightBoundLine) {
+              const tremor = 0.6 * (0.64 * Math.sin(tSec * 2.8) + 0.36 * Math.sin(tSec * 5.1 + 0.85));
+              const bx = (motionRefs.zx2 + tremor).toFixed(2);
+              const op = 0.56 + 0.28 * (0.5 + 0.5 * Math.sin(tSec * 2.8));
+              motionRefs.rightBoundLine.setAttribute("x1", bx);
+              motionRefs.rightBoundLine.setAttribute("x2", bx);
+              motionRefs.rightBoundLine.setAttribute("stroke-opacity", op.toFixed(3));
+            }
+          } else {
+            // Mode B: static hatch, escapement tick rhythm inside 114-236 t + mechanical lock at 236 t
+            motionRefs.pat.setAttribute("patternTransform", "rotate(45)");
+            const count = motionRefs.verifyTicks.length;
+            const beatRate = 1.6;
+            const beat = tSec * beatRate;
+            const activeIdx = ((Math.floor(beat) % count) + count) % count;
+            const frac = beat - Math.floor(beat);
+            const impulse = Math.exp(-frac * 5.4);
+
+            motionRefs.verifyTicks.forEach((tk, idx) => {
+              let k = 0;
+              if (idx === activeIdx) {
+                k = impulse;
+              } else if (idx === (activeIdx + count - 1) % count) {
+                k = 0.28 * Math.exp(-frac * 3.8);
+              }
+              tk.line.setAttribute("y2", (tk.baseY2 + 1.45 * k).toFixed(2));
+              tk.line.setAttribute("stroke-opacity", Math.min(0.95, tk.baseOp + 0.52 * k).toFixed(3));
+            });
+
+            // Escapement lock breathing at t = 236
+            const lockBreath = 0.5 - 0.5 * Math.cos(tSec * Math.PI * beatRate);
+            if (motionRefs.lockLine) {
+              motionRefs.lockLine.setAttribute("stroke-opacity", (0.76 + 0.24 * lockBreath).toFixed(3));
+              motionRefs.lockLine.setAttribute("stroke-width", (1.1 + 0.35 * lockBreath).toFixed(2));
+            }
+            if (motionRefs.lockTickBar) {
+              const spanHalf = 2.4 + 0.45 * lockBreath;
+              motionRefs.lockTickBar.setAttribute("x1", (motionRefs.lockX - spanHalf).toFixed(2));
+              motionRefs.lockTickBar.setAttribute("x2", (motionRefs.lockX + spanHalf).toFixed(2));
+              motionRefs.lockTickBar.setAttribute("stroke-opacity", (0.7 + 0.25 * lockBreath).toFixed(3));
+            }
+            if (motionRefs.endDot) {
+              motionRefs.endDot.setAttribute("r", (motionRefs.endDotBaseR + 0.32 * lockBreath).toFixed(2));
             }
           }
         }
@@ -543,6 +606,16 @@
             stroke: ACCENT, "stroke-width": 0.75, "stroke-opacity": 0.65
           }, svg);
 
+          let rightBoundLine = null;
+          if (currentMode === "modeA") {
+            rightBoundLine = svgEl("line", {
+              x1: zx2, y1: BASE - 11, x2: zx2, y2: BASE + 11,
+              stroke: ACCENT,
+              "stroke-width": 0.9,
+              "stroke-opacity": 0.75
+            }, svg);
+          }
+
           const zoneTxt = svgEl("text", {
             x: zx1,
             y: BASE + 58,
@@ -560,23 +633,30 @@
           svgEl("line", {
             x1: X(cfg.solidEnd), y1: BASE, x2: X(400), y2: BASE,
             stroke: INK_42, "stroke-width": 1,
-            "stroke-dasharray": mode === "modeA" ? "3 4" : "none"
+            "stroke-dasharray": currentMode === "modeA" ? "3 4" : "none"
           }, svg);
 
           // Precision ticks: every 10, mid 50, major 100
+          const verifyTicks = [];
           for (let t = 0; t <= 400; t += 10) {
             const isMajor = t % 100 === 0;
             const isMid = t % 50 === 0;
             const x = X(t);
-            svgEl("line", {
+            const baseY2 = BASE + (isMajor ? 12 : isMid ? 7 : 4);
+            const baseOp = isMajor ? 0.85 : isMid ? 0.42 : 0.2;
+            const tickLine = svgEl("line", {
               x1: x,
               y1: BASE,
               x2: x,
-              y2: BASE + (isMajor ? 12 : isMid ? 7 : 4),
+              y2: baseY2,
               stroke: INK,
-              "stroke-opacity": isMajor ? 0.85 : isMid ? 0.42 : 0.2,
+              "stroke-opacity": baseOp,
               "stroke-width": isMajor ? 1 : 0.75
             }, svg);
+
+            if (t > 114 && t < 236) {
+              verifyTicks.push({ t, line: tickLine, baseY2, baseOp });
+            }
 
             if (isMajor) {
               const lbl = svgEl("text", {
@@ -591,7 +671,28 @@
             }
           }
 
+          // Mechanical escapement lock marker at t = 236 in Mode B
+          let lockLine = null;
+          let lockTickBar = null;
+          const lockX = X(236);
+          if (currentMode === "modeB") {
+            lockLine = svgEl("line", {
+              x1: lockX, y1: BASE - 11, x2: lockX, y2: BASE + 13,
+              stroke: ACCENT,
+              "stroke-width": 1.15,
+              "stroke-opacity": 0.85
+            }, svg);
+            lockTickBar = svgEl("line", {
+              x1: lockX - 2.6, y1: BASE + 13, x2: lockX + 2.6, y2: BASE + 13,
+              stroke: ACCENT,
+              "stroke-width": 1.0,
+              "stroke-opacity": 0.8
+            }, svg);
+          }
+
           // Events
+          let endDot = null;
+          let endDotBaseR = 3.5;
           cfg.events.forEach((ev) => {
             const x = X(ev.t);
             const yTop = ev.row === 0 ? 22 : 70;
@@ -605,10 +706,15 @@
               "stroke-width": ev.accent ? 1.1 : 0.85,
               "stroke-opacity": ev.accent ? 0.95 : 0.45
             }, svg);
-            svgEl("circle", {
-              cx: x, cy: BASE, r: ev.accent ? 3.5 : 2.6,
+            const dotR = ev.accent ? 3.5 : 2.6;
+            const dot = svgEl("circle", {
+              cx: x, cy: BASE, r: dotR,
               fill: col
             }, svg);
+            if (ev.t === 236) {
+              endDot = dot;
+              endDotBaseR = dotR;
+            }
 
             const tTitle = svgEl("text", {
               x: tx, y: yTop + 11,
@@ -660,35 +766,22 @@
           if (lede) lede.innerHTML = cfg.lede;
           if (cap) cap.innerHTML = cfg.cap;
 
-          // Independent ambient semantic motion layer
-          const ambientG = svgEl("g", {
-            class: "eg-ambient-only",
-            "pointer-events": "none"
-          }, svg);
-
-          const cursorLine = svgEl("line", {
-            x1: X(0), y1: BASE - 26, x2: X(0), y2: BASE + 22,
-            stroke: INK,
-            "stroke-width": 0.75,
-            "stroke-opacity": 0
-          }, ambientG);
-
-          const topDot = svgEl("circle", {
-            cx: X(0), cy: BASE - 26, r: 1.85,
-            fill: ACCENT,
-            opacity: 0
-          }, ambientG);
-
-          const endRing = svgEl("circle", {
-            cx: X(236), cy: BASE, r: 4.5,
-            fill: "none",
-            stroke: ACCENT,
-            "stroke-width": 0.85,
-            opacity: 0
-          }, ambientG);
-
-          ambientRefs = { cursorLine, topDot, endRing };
-          updateFig21Ambient(lastTimeSec);
+          motionRefs = {
+            pat,
+            zx2,
+            rightBoundLine,
+            verifyTicks,
+            lockLine,
+            lockTickBar,
+            lockX,
+            endDot,
+            endDotBaseR
+          };
+          if (isMotionActive()) {
+            updateFig21Ambient(lastTimeSec);
+          } else {
+            resetFig21();
+          }
         }
 
         if (tabs) {
@@ -705,11 +798,12 @@
           });
         }
         draw("modeA");
-        bindAmbientMotion(svg, updateFig21Ambient);
+        bindAmbientMotion(svg, updateFig21Ambient, resetFig21);
       })();
 
       /* =====================================================================
-         FIG 2.2 · 泳道图 Swimlane (viewBox="0 0 820 270")
+         FIG 2.2 · 泳道图 Swimlane (Track-Specific Material Flow)
+         viewBox="0 0 820 270"
       ===================================================================== */
       (function initFig22() {
         const svg = document.getElementById("cat2-svg-2");
@@ -719,23 +813,12 @@
         const X1 = 788;
         const SPAN = X1 - X0; // 640px for 400 t
         const X = (t) => X0 + (t / 400) * SPAN;
+        const HATCH_PERIOD = 6 * Math.SQRT2;
 
         const lanes = [
-          {
-            name: "Track A",
-            sub: "Channel 01",
-            y: 66
-          },
-          {
-            name: "Track B",
-            sub: "Channel 02",
-            y: 138
-          },
-          {
-            name: "Track C",
-            sub: "Channel 03",
-            y: 210
-          }
+          { name: "Track A", sub: "Channel 01", y: 66 },
+          { name: "Track B", sub: "Channel 02", y: 138 },
+          { name: "Track C", sub: "Channel 03", y: 210 }
         ];
 
         const defs = svgEl("defs", {}, svg);
@@ -773,16 +856,21 @@
           tl.textContent = t === 400 ? "400 t" : String(t);
         }
 
-        // Key alignment guides: 114 t & 204 t
-        [114, 204].forEach((t) => {
-          svgEl("line", {
-            x1: X(t), y1: 30, x2: X(t), y2: 236,
-            stroke: t === 114 ? ACCENT : INK_42,
-            "stroke-width": 0.75,
-            "stroke-opacity": t === 114 ? 0.5 : 0.65,
-            "stroke-dasharray": "3 3"
-          }, svg);
-        });
+        // Key alignment guides: 114 t (handoff dashed line) & 204 t
+        const handoffLine = svgEl("line", {
+          x1: X(114), y1: 30, x2: X(114), y2: 236,
+          stroke: ACCENT,
+          "stroke-width": 0.85,
+          "stroke-opacity": 0.5,
+          "stroke-dasharray": "3 3"
+        }, svg);
+        svgEl("line", {
+          x1: X(204), y1: 30, x2: X(204), y2: 236,
+          stroke: INK_42,
+          "stroke-width": 0.75,
+          "stroke-opacity": 0.65,
+          "stroke-dasharray": "3 3"
+        }, svg);
 
         // Lane baselines & left labels
         lanes.forEach((ln) => {
@@ -824,12 +912,13 @@
           svgEl("circle", { cx: xB, cy: y, r: 2.3, fill: INK, "fill-opacity": opacity }, svg);
         }
 
-        // Helper for hollow-endpoint wait span
+        // Helper for hollow-endpoint wait span (returns line ref for tension motion)
+        const waitLines = [];
         function drawWaitSpan(y, tA, tB) {
           const xA = X(tA), xB = X(tB);
-          svgEl("line", {
+          const wl = svgEl("line", {
             x1: xA, y1: y, x2: xB, y2: y,
-            stroke: INK_42, "stroke-width": 1, "stroke-dasharray": "3 3"
+            stroke: INK, "stroke-opacity": 0.42, "stroke-width": 1, "stroke-dasharray": "3 3"
           }, svg);
           svgEl("circle", {
             cx: xA, cy: y, r: 2.6, fill: "#ffffff", stroke: INK_62, "stroke-width": 1
@@ -837,6 +926,7 @@
           svgEl("circle", {
             cx: xB, cy: y, r: 2.6, fill: "#ffffff", stroke: INK_62, "stroke-width": 1
           }, svg);
+          waitLines.push(wl);
         }
 
         // --- Lane 1: Track A (y = 66) ---
@@ -948,64 +1038,101 @@
           statusReadout.setAttribute("fill", INK_62);
         });
 
-        // Independent ambient semantic motion layer (Fig 2.2)
+        // Native track-specific material motion layer (horizontal internal ripples for active spans)
         const ambientG2 = svgEl("g", {
           class: "eg-ambient-only",
           "pointer-events": "none"
         }, svg);
 
-        const syncLine = svgEl("line", {
-          x1: X(0), y1: 30, x2: X(0), y2: 242,
-          stroke: INK,
-          "stroke-width": 0.65,
-          "stroke-opacity": 0.24
-        }, ambientG2);
+        const activeRipples = [
+          {
+            line: svgEl("line", {
+              x1: X(18) + 3, y1: y1, x2: X(114) - 3, y2: y1,
+              stroke: INK,
+              "stroke-width": 0.75,
+              "stroke-opacity": 0.42,
+              "stroke-dasharray": "11 19",
+              "stroke-linecap": "round"
+            }, ambientG2),
+            period: 30,
+            speed: 22
+          },
+          {
+            line: svgEl("line", {
+              x1: X(114) + 3, y1: y2, x2: X(178) - 3, y2: y2,
+              stroke: INK,
+              "stroke-width": 0.75,
+              "stroke-opacity": 0.4,
+              "stroke-dasharray": "10 18",
+              "stroke-linecap": "round"
+            }, ambientG2),
+            period: 28,
+            speed: 22
+          },
+          {
+            line: svgEl("line", {
+              x1: X(178) + 1, y1: y2, x2: X(204) - 3, y2: y2,
+              stroke: INK,
+              "stroke-width": 0.7,
+              "stroke-opacity": 0.28,
+              "stroke-dasharray": "6 14",
+              "stroke-linecap": "round"
+            }, ambientG2),
+            period: 20,
+            speed: 18
+          }
+        ];
 
-        const handoffFlash = svgEl("line", {
-          x1: X(114), y1: 30, x2: X(114), y2: 236,
-          stroke: ACCENT,
-          "stroke-width": 1.05,
-          "stroke-dasharray": "3 3",
-          "stroke-opacity": 0
-        }, ambientG2);
-
-        const handoffDots = [y1, y2, y3].map((ly) =>
-          svgEl("circle", {
-            cx: X(114), cy: ly, r: 2.1,
-            fill: ACCENT,
-            opacity: 0
-          }, ambientG2)
-        );
+        function resetFig22() {
+          pat.setAttribute("patternTransform", "rotate(45)");
+          handoffLine.setAttribute("stroke-opacity", "0.5");
+          handoffLine.setAttribute("stroke-width", "0.85");
+          handoffLine.setAttribute("stroke-dasharray", "3 3");
+          handoffLine.setAttribute("stroke-dashoffset", "0");
+          waitLines.forEach((wl) => {
+            wl.setAttribute("stroke-opacity", "0.42");
+            wl.setAttribute("stroke-dashoffset", "0");
+          });
+          activeRipples.forEach((rp) => {
+            rp.line.setAttribute("stroke-dashoffset", "0");
+          });
+        }
 
         bindAmbientMotion(svg, (tSec) => {
-          const period = 10;
-          const p = ((tSec % period) + period) % period / period;
-          const tVal = p * 400;
-          const cx = X(tVal);
-          const edgeFade = p < 0.03 ? p / 0.03 : p > 0.96 ? (1 - p) / 0.04 : 1;
-
-          syncLine.setAttribute("x1", cx.toFixed(2));
-          syncLine.setAttribute("x2", cx.toFixed(2));
-          syncLine.setAttribute("stroke-opacity", (0.24 * edgeFade).toFixed(3));
-
-          // Brief terracotta highlight on vertical handoff dashed line when crossing into the wait/stall boundary (t=114..136)
-          let flash = 0;
-          if (tVal >= 108 && tVal <= 142) {
-            const dist = Math.abs(tVal - 118);
-            if (dist <= 16) {
-              flash = Math.cos((dist / 16) * (Math.PI / 2));
-              flash = flash * flash;
-            }
-          }
-          handoffFlash.setAttribute("stroke-opacity", (0.76 * flash).toFixed(3));
-          handoffDots.forEach((dot) => {
-            dot.setAttribute("opacity", (0.68 * flash).toFixed(3));
+          // 1) Active execution internal horizontal wave ripples flowing rightward
+          activeRipples.forEach((rp) => {
+            const offset = rp.period - (((tSec * rp.speed) % rp.period + rp.period) % rp.period);
+            rp.line.setAttribute("stroke-dashoffset", offset.toFixed(2));
           });
-        });
+
+          // 2) Stalled hatched zone: slow viscous churning drift in place
+          const rawHatch = tSec * 2.1 + 0.28 * Math.sin(tSec * 0.95);
+          const dxHatch = ((rawHatch % HATCH_PERIOD) + HATCH_PERIOD) % HATCH_PERIOD;
+          pat.setAttribute("patternTransform", "translate(" + dxHatch.toFixed(3) + ", 0) rotate(45)");
+
+          // 3) Handoff dashed line & sync wait spans: tension stretch & micro-tremor under blocking duration
+          const slowTension = 0.5 + 0.5 * Math.sin(tSec * 1.45);
+          const microTremor = Math.sin(tSec * 6.4) * 0.12;
+          const handoffOp = Math.max(0.28, Math.min(0.84, 0.36 + 0.42 * slowTension + microTremor * 0.4));
+          const dashOn = (2.6 + 1.35 * slowTension).toFixed(2);
+          const dashOff = (3.4 - 0.8 * slowTension).toFixed(2);
+          handoffLine.setAttribute("stroke-opacity", handoffOp.toFixed(3));
+          handoffLine.setAttribute("stroke-width", (0.8 + 0.25 * slowTension).toFixed(2));
+          handoffLine.setAttribute("stroke-dasharray", dashOn + " " + dashOff);
+          handoffLine.setAttribute("stroke-dashoffset", (Math.sin(tSec * 2.1) * 1.15).toFixed(2));
+
+          waitLines.forEach((wl, idx) => {
+            const phase = tSec * 1.45 - idx * 0.55;
+            const wTension = 0.5 + 0.5 * Math.sin(phase);
+            wl.setAttribute("stroke-opacity", (0.34 + 0.16 * wTension).toFixed(3));
+            wl.setAttribute("stroke-dashoffset", (Math.sin(phase) * 1.1).toFixed(2));
+          });
+        }, resetFig22);
       })();
 
       /* =====================================================================
-         FIG 2.3 · 条形码图 Barcode Strip (viewBox="0 0 820 220")
+         FIG 2.3 · 条形码图 Barcode Strip (Density Spectrum Resonance)
+         viewBox="0 0 820 220"
       ===================================================================== */
       (function initFig23() {
         const svg = document.getElementById("cat2-svg-3");
@@ -1030,6 +1157,8 @@
           56: { val: 33, note: "尾段偏移脉冲：序列末尾保持高频触发状态" },
           59: { val: 31, note: "末端极值样本：全序列区间内最低常规读数" }
         };
+
+        const denseClusterIndices = [37, 41, 44, 49, 52, 56, 59];
 
         // Deterministic values for all 60 samples
         const samples = [];
@@ -1155,7 +1284,20 @@
             style: "cursor:pointer"
           }, hitsGroup);
 
-          barRefs.push({ d, line, dot, x, yTop });
+          // Precompute local density weight for harmonic spectrum resonance
+          let clusterDensity = 0;
+          if (d.idx >= 35) {
+            denseClusterIndices.forEach((k) => {
+              const dist = d.idx - k;
+              clusterDensity += Math.exp(-(dist * dist) / 14);
+            });
+          }
+          const densityNorm = Math.min(1, clusterDensity / 1.85);
+          const resAmp = d.idx >= 35
+            ? 1.5 + 1.7 * Math.min(1, 0.7 * densityNorm + 0.3 * ((d.idx - 35) / 25))
+            : 0.28 + 0.14 * (idx / 33);
+
+          barRefs.push({ d, line, dot, x, yTop, curYTop: yTop, resAmp });
 
           hit.addEventListener("mouseenter", () => setFocus(idx));
           hit.addEventListener("mouseleave", () => setFocus(40)); // default highlight Sample #41
@@ -1166,9 +1308,11 @@
           fill: "none", stroke: INK, "stroke-width": 1, opacity: 0, "pointer-events": "none"
         }, svg);
 
+        let focusIdx = 40;
         function setFocus(idx) {
           const item = barRefs[idx];
           if (!item) return;
+          focusIdx = idx;
           barRefs.forEach((b, k) => {
             const isSel = k === idx;
             const baseOp = b.d.highlighted ? 0.95 : 0.22 + (b.d.val / 100) * 0.65;
@@ -1176,7 +1320,7 @@
             b.line.setAttribute("stroke-width", isSel ? 3.2 : b.d.highlighted ? 2.4 : 2.1);
           });
           activeRing.setAttribute("cx", item.x);
-          activeRing.setAttribute("cy", item.yTop);
+          activeRing.setAttribute("cy", item.curYTop);
           activeRing.setAttribute("stroke", item.d.highlighted ? ACCENT : INK);
           activeRing.setAttribute("opacity", "1");
 
@@ -1188,71 +1332,53 @@
 
         setFocus(40); // Default to Sample #41 (index 40)
 
-        // Independent ambient semantic motion layer (Fig 2.3)
-        const ambientG3 = svgEl("g", {
-          class: "eg-ambient-only",
-          "pointer-events": "none"
-        }, svg);
-
-        const scanLine3 = svgEl("line", {
-          x1: X0, y1: 50, x2: X0, y2: Y_BASE + 2,
-          stroke: INK,
-          "stroke-width": 0.65,
-          "stroke-opacity": 0.18
-        }, ambientG3);
-
-        const clusterPulses = [];
-        barRefs.forEach((item, idx) => {
-          if (!item.d.highlighted) return;
-          const isDenseCluster = item.d.idx >= 35;
-          const dot = svgEl("circle", {
-            cx: item.x, cy: item.yTop, r: isDenseCluster ? 2.6 : 2.2,
-            fill: ACCENT,
-            opacity: 0
-          }, ambientG3);
-          const ring = svgEl("circle", {
-            cx: item.x, cy: item.yTop, r: 3.4,
-            fill: "none",
-            stroke: ACCENT,
-            "stroke-width": 0.75,
-            opacity: 0
-          }, ambientG3);
-          clusterPulses.push({ idx, isDenseCluster, dot, ring });
-        });
+        function resetFig23() {
+          barRefs.forEach((b) => {
+            b.curYTop = b.yTop;
+            b.line.setAttribute("y1", Y_BASE);
+            b.line.setAttribute("y2", b.yTop);
+            if (b.dot) b.dot.setAttribute("cy", b.yTop);
+          });
+          if (barRefs[focusIdx]) {
+            activeRing.setAttribute("cy", barRefs[focusIdx].yTop);
+          }
+        }
 
         bindAmbientMotion(svg, (tSec) => {
-          const period = 10;
-          const p = ((tSec % period) + period) % period / period;
-          const curIdx = p * (N - 1);
-          const sx = X0 + curIdx * STEP;
-          const edgeFade = p < 0.03 ? p / 0.03 : p > 0.96 ? (1 - p) / 0.04 : 1;
-          const inDense = curIdx >= 34;
-
-          scanLine3.setAttribute("x1", sx.toFixed(2));
-          scanLine3.setAttribute("x2", sx.toFixed(2));
-          scanLine3.setAttribute("stroke", inDense ? ACCENT : INK);
-          scanLine3.setAttribute("stroke-opacity", ((inDense ? 0.28 : 0.16) * edgeFade).toFixed(3));
-
-          clusterPulses.forEach((cp) => {
-            const dist = Math.abs(curIdx - cp.idx);
-            const win = cp.isDenseCluster ? 2.1 : 1.5;
-            if (dist <= win) {
-              const k = Math.cos((dist / win) * (Math.PI / 2));
-              const intensity = k * k;
-              const peakOp = cp.isDenseCluster ? 0.85 : 0.45;
-              cp.dot.setAttribute("opacity", (peakOp * intensity).toFixed(3));
-              cp.ring.setAttribute("r", (2.8 + 3.0 * (1 - k * 0.5)).toFixed(2));
-              cp.ring.setAttribute("opacity", ((cp.isDenseCluster ? 0.52 : 0.25) * intensity).toFixed(3));
+          barRefs.forEach((b, idx) => {
+            let dyTop, dyBot;
+            if (b.d.idx <= 34) {
+              // Sparse 1..34: calm long-period still-water breath
+              const calmWave = Math.sin(tSec * 0.85 + idx * 0.24);
+              dyTop = -calmWave * b.resAmp;
+              dyBot = calmWave * (b.resAmp * 0.22);
             } else {
-              cp.dot.setAttribute("opacity", "0");
-              cp.ring.setAttribute("opacity", "0");
+              // Dense burst 35..60: out-of-phase multi-harmonic longitudinal resonance (±1.5px..±3.2px)
+              const h1 = Math.sin(tSec * 2.9 + idx * 0.83);
+              const h2 = Math.sin(tSec * 4.7 - idx * 1.27);
+              const h3 = Math.sin(tSec * 7.3 + idx * 0.59);
+              const wave = 0.50 * h1 + 0.32 * h2 + 0.18 * h3;
+              dyTop = -wave * b.resAmp * 0.78;
+              dyBot = wave * b.resAmp * 0.22;
+            }
+            const nextY1 = Y_BASE + dyBot;
+            const nextY2 = b.yTop + dyTop;
+            b.curYTop = nextY2;
+            b.line.setAttribute("y1", nextY1.toFixed(2));
+            b.line.setAttribute("y2", nextY2.toFixed(2));
+            if (b.dot) {
+              b.dot.setAttribute("cy", nextY2.toFixed(2));
             }
           });
-        });
+          if (barRefs[focusIdx]) {
+            activeRing.setAttribute("cy", barRefs[focusIdx].curYTop.toFixed(2));
+          }
+        }, resetFig23);
       })();
 
       /* =====================================================================
-         FIG 2.4 · 衰减曲线 Decay Curve (viewBox="0 0 820 270")
+         FIG 2.4 · 衰减曲线 Decay Curve (Sawtooth Snap Tension & Drift)
+         viewBox="0 0 820 270"
       ===================================================================== */
       (function initFig24() {
         const svg = document.getElementById("cat2-svg-4");
@@ -1324,24 +1450,24 @@
             const peak = 96 - cycle * 0.9;
             if (pos === 15) {
               const dip = peak - 9.5;
-              resetPoints.push({ t, val: dip, isPre: true });
+              resetPoints.push({ t, val: dip, isPre: true, cycle, pos: 15 });
               val = peak;
-              resetPoints.push({ t, val, isReset: true, dip });
+              resetPoints.push({ t, val, isReset: true, dip, cycle, pos: 0 });
               continue;
             } else {
               val = peak - (pos / 15) * 9.5;
             }
           }
-          resetPoints.push({ t, val });
+          resetPoints.push({ t, val, cycle: t === 0 ? 0 : Math.floor((t - 1) / 15), pos: t === 0 ? 0 : ((t - 1) % 15) + 1 });
         }
 
         // Draw Baseline Decay dashed curve
-        let dBase = "";
+        let staticBaseD = "";
         for (let t = 0; t <= 60; t++) {
-          dBase += (t === 0 ? "M" : "L") + X(t).toFixed(1) + " " + Y(baselineAt(t)).toFixed(1) + " ";
+          staticBaseD += (t === 0 ? "M" : "L") + X(t).toFixed(1) + " " + Y(baselineAt(t)).toFixed(1) + " ";
         }
-        svgEl("path", {
-          d: dBase,
+        const basePath = svgEl("path", {
+          d: staticBaseD,
           fill: "none",
           stroke: INK_42,
           "stroke-width": 1.35,
@@ -1349,6 +1475,7 @@
         }, svg);
 
         // Draw terracotta vertical reset pulses at 15, 30, 45, 60
+        const pulseRefs = [];
         resetPoints.forEach((pt) => {
           if (!pt.isReset) return;
           const x = X(pt.t);
@@ -1358,23 +1485,39 @@
             x1: x, y1: Y_BOT, x2: x, y2: yDip,
             stroke: ACCENT, "stroke-width": 0.75, "stroke-opacity": 0.25, "stroke-dasharray": "2 3"
           }, svg);
-          svgEl("line", {
+          const pLine = svgEl("line", {
             x1: x, y1: yDip, x2: x, y2: yPeak,
             stroke: ACCENT, "stroke-width": 1.5
           }, svg);
-          svgEl("circle", {
+          const pDot = svgEl("circle", {
             cx: x, cy: yPeak, r: 2.8,
             fill: ACCENT
           }, svg);
+          pulseRefs.push({ cycle: pt.cycle, yPeak, yDip, pLine, pDot });
         });
 
+        // Soft recovery tension ripple paths along each slope segment
+        const ambientG4 = svgEl("g", {
+          class: "eg-ambient-only",
+          "pointer-events": "none"
+        }, svg);
+        const slopeRibbons = [0, 1, 2, 3].map(() =>
+          svgEl("path", {
+            d: "",
+            fill: "none",
+            stroke: ACCENT,
+            "stroke-width": 1.15,
+            "stroke-opacity": 0
+          }, ambientG4)
+        );
+
         // Draw Periodic Reset solid curve
-        let dReset = "";
+        let staticResetD = "";
         resetPoints.forEach((pt, idx) => {
-          dReset += (idx === 0 ? "M" : "L") + X(pt.t).toFixed(1) + " " + Y(pt.val).toFixed(1) + " ";
+          staticResetD += (idx === 0 ? "M" : "L") + X(pt.t).toFixed(1) + " " + Y(pt.val).toFixed(1) + " ";
         });
-        svgEl("path", {
-          d: dReset,
+        const resetPath = svgEl("path", {
+          d: staticResetD,
           fill: "none",
           stroke: INK,
           "stroke-width": 1.65
@@ -1383,7 +1526,7 @@
         // End dots & direct inline labels
         const yEndBase = Y(28);
         const yEndReset = Y(93.3);
-        svgEl("circle", { cx: X(60), cy: yEndBase, r: 2.6, fill: INK_42 }, svg);
+        const baseEndDot = svgEl("circle", { cx: X(60), cy: yEndBase, r: 2.6, fill: INK_42 }, svg);
 
         const lblReset1 = svgEl("text", {
           x: X(60) + 10, y: yEndReset - 2,
@@ -1466,100 +1609,114 @@
           hoverRead.textContent = "沿曲线移动查看任意时刻两曲线差值";
         });
 
-        // Independent ambient semantic motion layer (Fig 2.4)
-        const ambientG4 = svgEl("g", {
-          class: "eg-ambient-only",
-          "pointer-events": "none"
-        }, svg);
-
-        const baseBreathRing = svgEl("circle", {
-          cx: X(60), cy: yEndBase, r: 3.2,
-          fill: "none",
-          stroke: INK_62,
-          "stroke-width": 0.75,
-          opacity: 0.2
-        }, ambientG4);
-
-        const baseBreathDot = svgEl("circle", {
-          cx: X(60), cy: yEndBase, r: 2.8,
-          fill: INK_42,
-          opacity: 0.55
-        }, ambientG4);
-
-        const resetJumpRing = svgEl("circle", {
-          cx: X(0), cy: Y(98), r: 3.2,
-          fill: "none",
-          stroke: ACCENT,
-          "stroke-width": 0.85,
-          opacity: 0
-        }, ambientG4);
-
-        const resetDot = svgEl("circle", {
-          cx: X(0), cy: Y(98), r: 2.1,
-          fill: ACCENT,
-          opacity: 0.9
-        }, ambientG4);
+        function resetFig24() {
+          basePath.setAttribute("d", staticBaseD);
+          baseEndDot.setAttribute("cy", yEndBase.toFixed(2));
+          resetPath.setAttribute("d", staticResetD);
+          pulseRefs.forEach((pr) => {
+            pr.pLine.setAttribute("y1", pr.yDip.toFixed(2));
+            pr.pLine.setAttribute("y2", pr.yPeak.toFixed(2));
+            pr.pDot.setAttribute("cy", pr.yPeak.toFixed(2));
+          });
+          slopeRibbons.forEach((rb) => {
+            rb.setAttribute("d", "");
+            rb.setAttribute("stroke-opacity", "0");
+          });
+        }
 
         bindAmbientMotion(svg, (tSec) => {
-          // 1) Baseline decay endpoint (28%) gentle breathing
-          const breathPhase = ((tSec % 4) + 4) % 4 / 4; // 0..1 every 4s
-          const breathWave = 0.5 - 0.5 * Math.cos(breathPhase * Math.PI * 2);
-          baseBreathDot.setAttribute("r", (2.5 + 0.5 * breathWave).toFixed(2));
-          baseBreathDot.setAttribute("opacity", (0.38 + 0.28 * breathWave).toFixed(3));
-          baseBreathRing.setAttribute("r", (2.8 + 4.0 * breathPhase).toFixed(2));
-          baseBreathRing.setAttribute("opacity", (0.34 * (1 - breathPhase)).toFixed(3));
-
-          // 2) Periodic Reset tracer (r=2.1 terracotta dot, 8s period, glides & jumps at pulses)
-          const period = 8;
-          const p = ((tSec % period) + period) % period / period; // 0..1
-          const cycleFloat = p * 4;
-          const cycleIdx = Math.min(3, Math.floor(cycleFloat));
-          const u = cycleFloat - cycleIdx; // 0..1 within current 15-unit cycle
-          const peak = 96 - cycleIdx * 0.9;
-          const dip = peak - 9.5;
-          const glideSplit = 0.84;
-
-          let curT, curVal;
-          let jumpPulse = 0;
-          if (u < glideSplit) {
-            const frac = u / glideSplit;
-            const pos = frac * 15;
-            curT = cycleIdx * 15 + pos;
-            if (cycleIdx === 0 && pos < 1) {
-              const v1 = 96 - (1 / 15) * 9.5;
-              curVal = 98 + (v1 - 98) * pos;
-            } else {
-              curVal = peak - (pos / 15) * 9.5;
+          // 1) Baseline Decay curve: tail 28% (t > 43.2..60) slow instability drift (±1.8px)
+          let dBaseLive = "";
+          let lastBaseY = yEndBase;
+          for (let t = 0; t <= 60; t++) {
+            let yVal = Y(baselineAt(t));
+            if (t > 43.2) {
+              const u = (t - 43.2) / 16.8;
+              const env = u * u * (3 - 2 * u);
+              const drift = 1.8 * env * (0.62 * Math.sin(tSec * 0.78 - u * 2.4) + 0.38 * Math.sin(tSec * 1.42 + u * 1.8));
+              yVal += drift;
             }
-          } else {
-            const jumpFrac = (u - glideSplit) / (1 - glideSplit);
-            const easeOut = 1 - Math.pow(1 - jumpFrac, 2.2);
-            curT = (cycleIdx + 1) * 15;
-            curVal = dip + (peak - dip) * easeOut;
-            jumpPulse = Math.sin(Math.PI * jumpFrac);
+            if (t === 60) lastBaseY = yVal;
+            dBaseLive += (t === 0 ? "M" : "L") + X(t).toFixed(1) + " " + yVal.toFixed(2) + " ";
+          }
+          basePath.setAttribute("d", dBaseLive);
+          baseEndDot.setAttribute("cy", lastBaseY.toFixed(2));
+
+          // 2) Periodic Reset sawtooth: elastic snap tension at each vertical pull-back + recovery wave down slopes
+          const cyclePeriod = 4.6;
+          function snapState(cIdx) {
+            const p = (((tSec / cyclePeriod - cIdx * 0.14) % 1) + 1) % 1;
+            const win = 0.48;
+            let snap = 0;
+            let env = 0;
+            if (p < win) {
+              const s = p / win;
+              snap = Math.exp(-s * 5.0) * Math.sin(s * Math.PI * 2.5);
+              env = Math.sin(s * Math.PI);
+            }
+            return { p, snap, env };
           }
 
-          const edgeFade = p < 0.025 ? p / 0.025 : p > 0.97 ? (1 - p) / 0.03 : 1;
-          const cx = X(curT);
-          const cy = Y(curVal);
-          resetDot.setAttribute("cx", cx.toFixed(2));
-          resetDot.setAttribute("cy", cy.toFixed(2));
-          resetDot.setAttribute("opacity", (0.92 * edgeFade).toFixed(3));
+          const snaps = [0, 1, 2, 3].map(snapState);
+          const slopeSegs = [[], [], [], []];
+          let dResetLive = "";
 
-          if (jumpPulse > 0.02) {
-            const jFrac = (u - glideSplit) / (1 - glideSplit);
-            resetJumpRing.setAttribute("cx", cx.toFixed(2));
-            resetJumpRing.setAttribute("cy", cy.toFixed(2));
-            resetJumpRing.setAttribute("r", (2.4 + 3.8 * jFrac).toFixed(2));
-            resetJumpRing.setAttribute("opacity", (0.58 * (1 - jFrac) * edgeFade).toFixed(3));
-          } else {
-            resetJumpRing.setAttribute("opacity", "0");
-          }
-        });
+          resetPoints.forEach((pt, idx) => {
+            let dy = 0;
+            if (pt.isReset) {
+              const st = snaps[pt.cycle];
+              dy = -1.75 * st.snap - 0.25 * Math.sin(tSec * 1.3 + pt.cycle * 0.7);
+              const pr = pulseRefs[pt.cycle];
+              if (pr) {
+                const dipDy = -0.55 * st.snap;
+                pr.pLine.setAttribute("y1", (pr.yDip + dipDy).toFixed(2));
+                pr.pLine.setAttribute("y2", (pr.yPeak + dy).toFixed(2));
+                pr.pDot.setAttribute("cy", (pr.yPeak + dy).toFixed(2));
+              }
+              if (pt.cycle < 3) {
+                slopeSegs[pt.cycle + 1].push({ x: X(pt.t), y: Y(pt.val) + dy });
+              }
+            } else if (pt.isPre) {
+              const st = snaps[pt.cycle];
+              dy = -0.55 * st.snap;
+              slopeSegs[pt.cycle].push({ x: X(pt.t), y: Y(pt.val) + dy });
+            } else if (pt.t === 0) {
+              dy = -0.25 * Math.sin(tSec * 1.3);
+              slopeSegs[0].push({ x: X(0), y: Y(pt.val) + dy });
+            } else {
+              const segIdx = pt.cycle;
+              const pos = pt.pos; // 1..14
+              const prevSnap = segIdx > 0 ? snaps[segIdx - 1] : { p: ((tSec / cyclePeriod) % 1 + 1) % 1, snap: 0.22 * Math.sin(tSec * 1.6), env: 0.45 };
+              const headDy = segIdx > 0 ? (-1.75 * prevSnap.snap - 0.25 * Math.sin(tSec * 1.3 + (segIdx - 1) * 0.7)) : (-0.25 * Math.sin(tSec * 1.3));
+              const carry = Math.pow(1 - pos / 15, 1.75);
+              const ripple = Math.sin((pos / 15) * Math.PI * 1.6 - prevSnap.p * Math.PI * 3.2) * Math.exp(-pos * 0.12) * prevSnap.env;
+              dy = headDy * carry + 0.85 * ripple;
+              slopeSegs[segIdx].push({ x: X(pt.t), y: Y(pt.val) + dy });
+            }
+            const py = Y(pt.val) + dy;
+            dResetLive += (idx === 0 ? "M" : "L") + X(pt.t).toFixed(1) + " " + py.toFixed(2) + " ";
+          });
+
+          resetPath.setAttribute("d", dResetLive);
+
+          // Recovery tension wave softly shining down each slope after snap
+          slopeSegs.forEach((pts, segIdx) => {
+            const rb = slopeRibbons[segIdx];
+            if (!rb || pts.length < 2) return;
+            const st = segIdx > 0 ? snaps[segIdx - 1] : { env: 0.25 + 0.2 * Math.sin(tSec * 1.3) };
+            let rd = "";
+            pts.forEach((p, k) => {
+              rd += (k === 0 ? "M" : "L") + p.x.toFixed(1) + " " + p.y.toFixed(2) + " ";
+            });
+            rb.setAttribute("d", rd);
+            rb.setAttribute("stroke-opacity", (0.38 * Math.max(0, st.env)).toFixed(3));
+          });
+        }, resetFig24);
       })();
 
       /* =====================================================================
-         FIG 2.5 · 地层图 Strata (viewBox="0 0 820 260")
+         FIG 2.5 · 地层图 Strata (Geological Wave & Stratum Settling)
+         viewBox="0 0 820 260"
       ===================================================================== */
       (function initFig25() {
         const svg = document.getElementById("cat2-svg-5");
@@ -1573,6 +1730,10 @@
         const Y_BASE = 222;
         const Y_TOP = 32;
         const SCALE = (Y_BASE - Y_TOP) / 100;
+
+        // Layer wave amplitude ratios: Layer 04 (±2.0px) -> 0.55 -> 0.25 -> 0.0 (bedrock static)
+        const MAX_STRATA_AMP = 2.0;
+        const LAYER_AMP_RATIOS = [0.0, 0.25, 0.55, 1.0];
 
         // Stacked layer heights at T1..T4 (cumulative rises from 18 -> 40 -> 76 -> 96)
         const LAYERS = [
@@ -1641,6 +1802,52 @@
           return d;
         }
 
+        // Sample 25 continuous points along the exact original smoothCurve segments
+        const SUB_STEPS = 8;
+        const SAMPLE_COUNT = (MILESTONES.length - 1) * SUB_STEPS + 1; // 25
+        function sampleOriginalBoundary(vals) {
+          const anchors = vals.map((v, i) => ({ x: X0 + i * DX, y: Y_BASE - v * SCALE }));
+          const out = [];
+          for (let seg = 0; seg < anchors.length - 1; seg++) {
+            const p0 = anchors[seg];
+            const p3 = anchors[seg + 1];
+            const mx = (p0.x + p3.x) / 2;
+            const steps = seg === anchors.length - 2 ? SUB_STEPS : SUB_STEPS - 1;
+            for (let s = 0; s <= steps; s++) {
+              const u = s / SUB_STEPS;
+              const iu = 1 - u;
+              const b0 = iu * iu * iu;
+              const b1 = 3 * iu * iu * u;
+              const b2 = 3 * iu * u * u;
+              const b3 = u * u * u;
+              const x = b0 * p0.x + b1 * mx + b2 * mx + b3 * p3.x;
+              const y = b0 * p0.y + b1 * p0.y + b2 * p3.y + b3 * p3.y;
+              out.push({ x, y });
+            }
+          }
+          return out;
+        }
+
+        // Smooth C1 spline builder for dynamic wave-deformed points (with vertical overshoot clamping)
+        function splineSegmentPath(pts, reverse) {
+          const arr = reverse ? pts.slice().reverse() : pts;
+          let d = `${arr[0].x.toFixed(1)} ${arr[0].y.toFixed(2)}`;
+          for (let i = 0; i < arr.length - 1; i++) {
+            const p0 = arr[Math.max(0, i - 1)];
+            const p1 = arr[i];
+            const p2 = arr[i + 1];
+            const p3 = arr[Math.min(arr.length - 1, i + 2)];
+            const cp1x = p1.x + (p2.x - p0.x) / 6;
+            const cp2x = p2.x - (p3.x - p1.x) / 6;
+            const minY = Math.min(p1.y, p2.y) - 0.6;
+            const maxY = Math.max(p1.y, p2.y) + 0.6;
+            const cp1y = Math.max(minY, Math.min(maxY, p1.y + (p2.y - p0.y) / 6));
+            const cp2y = Math.max(minY, Math.min(maxY, p2.y - (p3.y - p1.y) / 6));
+            d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(2)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(2)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(2)}`;
+          }
+          return d;
+        }
+
         // X axis baseline & vertical milestone guides
         svgEl("line", {
           x1: X0, y1: Y_BASE, x2: X1, y2: Y_BASE,
@@ -1675,24 +1882,29 @@
         const strataGroup = svgEl("g", {}, svg);
         const labelGroup = svgEl("g", {}, svg);
         const layerElements = [];
+        const baseBoundaries = layerGeometry.map((lg) => sampleOriginalBoundary(lg.top));
+        const bottomZeroLine = Array.from({ length: SAMPLE_COUNT }, (_, k) => ({
+          x: baseBoundaries[0][k].x,
+          y: Y_BASE
+        }));
 
         // Draw layers bottom to top
         layerGeometry.forEach((lg, idx) => {
           const topPts = lg.top.map((v, i) => ({ x: X0 + i * DX, y: Y_BASE - v * SCALE }));
           const botPts = lg.bot.map((v, i) => ({ x: X0 + i * DX, y: Y_BASE - v * SCALE }));
 
-          const areaD = "M " + smoothCurve(topPts, false) + " L " + smoothCurve(botPts, true) + " Z";
-          const topD = "M " + smoothCurve(topPts, false);
+          const staticAreaD = "M " + smoothCurve(topPts, false) + " L " + smoothCurve(botPts, true) + " Z";
+          const staticTopD = "M " + smoothCurve(topPts, false);
 
           const area = svgEl("path", {
-            d: areaD,
+            d: staticAreaD,
             fill: lg.fill,
             stroke: "none",
             style: "cursor:pointer;transition:opacity 0.2s"
           }, strataGroup);
 
           const edge = svgEl("path", {
-            d: topD,
+            d: staticTopD,
             fill: "none",
             stroke: lg.stroke,
             "stroke-width": lg.isTop ? 1.85 : 0.95,
@@ -1733,18 +1945,32 @@
             "pointer-events": "none"
           }, labelGroup);
 
-          svgEl("circle", {
+          const leaderDot = svgEl("circle", {
             cx: targetX, cy: targetY, r: 2.2,
             fill: lg.isTop ? ACCENT : INK_62,
             "pointer-events": "none"
           }, labelGroup);
 
-          layerElements.push({ lg, area, edge, tTitle, leader });
+          layerElements.push({
+            lg,
+            idx,
+            area,
+            edge,
+            tTitle,
+            leader,
+            leaderDot,
+            slotY,
+            anchorSampleIdx: anchorIdx * SUB_STEPS,
+            targetX,
+            staticTargetY: targetY,
+            staticAreaD,
+            staticTopD
+          });
         });
 
         // Endpoint marker on top boundary at T4
         const topFinalY = Y_BASE - layerGeometry[3].top[MILESTONES.length - 1] * SCALE;
-        svgEl("circle", {
+        const topEndDot = svgEl("circle", {
           cx: X1, cy: topFinalY, r: 3.2,
           fill: ACCENT
         }, strataGroup);
@@ -1782,95 +2008,67 @@
           });
         });
 
-        // Independent ambient semantic motion layer (Fig 2.5)
-        const ambientG5 = svgEl("g", {
-          class: "eg-ambient-only",
-          "pointer-events": "none"
-        }, svg);
-
-        const strataMotionRefs = layerElements.map((item) => {
-          const d = item.edge.getAttribute("d");
-          const strokeCol = item.lg.isTop ? ACCENT : INK;
-
-          const glowBase = svgEl("path", {
-            d,
-            fill: "none",
-            stroke: strokeCol,
-            "stroke-width": item.lg.isTop ? 2.15 : 1.4,
-            "stroke-opacity": 0
-          }, ambientG5);
-
-          const glowSweep = svgEl("path", {
-            d,
-            fill: "none",
-            stroke: strokeCol,
-            "stroke-width": item.lg.isTop ? 2.4 : 1.75,
-            "stroke-linecap": "round",
-            "stroke-opacity": 0
-          }, ambientG5);
-
-          let totalLen = 0;
-          try {
-            totalLen = glowSweep.getTotalLength();
-          } catch (e) {
-            totalLen = X1 - X0;
-          }
-          const segLen = Math.max(40, totalLen * 0.34);
-          glowSweep.setAttribute("stroke-dasharray", `${segLen.toFixed(1)} ${(totalLen * 2 + 20).toFixed(1)}`);
-          glowSweep.setAttribute("stroke-dashoffset", segLen.toFixed(1));
-
-          const sweepDot = svgEl("circle", {
-            cx: X0, cy: Y_BASE, r: item.lg.isTop ? 2.1 : 1.55,
-            fill: strokeCol,
-            opacity: 0
-          }, ambientG5);
-
-          return {
-            isTop: !!item.lg.isTop,
-            glowBase,
-            glowSweep,
-            sweepDot,
-            totalLen,
-            segLen
-          };
-        });
+        function resetFig25() {
+          layerElements.forEach((item) => {
+            item.area.setAttribute("d", item.staticAreaD);
+            item.edge.setAttribute("d", item.staticTopD);
+            item.leader.setAttribute("points", `186,${item.slotY - 3} 206,${item.slotY - 3} ${item.targetX.toFixed(1)},${item.staticTargetY.toFixed(1)}`);
+            item.leaderDot.setAttribute("cy", item.staticTargetY.toFixed(1));
+          });
+          topEndDot.setAttribute("cy", topFinalY.toFixed(2));
+        }
 
         bindAmbientMotion(svg, (tSec) => {
-          const period = 9.0;
-          const localTime = ((tSec % period) + period) % period;
-          const duration = 1.8;
-          const stepGap = 1.95; // Layer 01..04 start at 0, 1.95, 3.90, 5.85s
+          // Compute all 4 boundaries bottom-up so every adjacent pair shares exact coordinates without clipping
+          const liveBoundaries = [];
+          for (let idx = 0; idx < 4; idx++) {
+            const amp = MAX_STRATA_AMP * LAYER_AMP_RATIOS[idx];
+            const prevLive = idx === 0 ? bottomZeroLine : liveBoundaries[idx - 1];
+            const prevStatic = idx === 0 ? bottomZeroLine : baseBoundaries[idx - 1];
+            const curStatic = baseBoundaries[idx];
+            const phaseShift = idx * 0.72;
 
-          strataMotionRefs.forEach((ref, idx) => {
-            const start = idx * stepGap;
-            const elapsed = localTime - start;
-            if (elapsed >= 0 && elapsed <= duration) {
-              const u = elapsed / duration; // 0..1
-              const env = Math.sin(Math.PI * u);
-              const basePeak = ref.isTop ? 0.38 : 0.32;
-              const sweepPeak = ref.isTop ? 0.72 : 0.56;
-
-              ref.glowBase.setAttribute("stroke-opacity", (basePeak * env).toFixed(3));
-              ref.glowSweep.setAttribute("stroke-opacity", (sweepPeak * env).toFixed(3));
-
-              const offset = ref.segLen - u * (ref.totalLen + ref.segLen);
-              ref.glowSweep.setAttribute("stroke-dashoffset", offset.toFixed(1));
-
-              try {
-                const pt = ref.glowSweep.getPointAtLength(u * ref.totalLen);
-                ref.sweepDot.setAttribute("cx", pt.x.toFixed(2));
-                ref.sweepDot.setAttribute("cy", pt.y.toFixed(2));
-                ref.sweepDot.setAttribute("opacity", ((ref.isTop ? 0.82 : 0.65) * env).toFixed(3));
-              } catch (e) {
-                ref.sweepDot.setAttribute("opacity", "0");
+            const pts = curStatic.map((p, k) => {
+              if (amp === 0) {
+                return { x: p.x, y: p.y };
               }
-            } else {
-              ref.glowBase.setAttribute("stroke-opacity", "0");
-              ref.glowSweep.setAttribute("stroke-opacity", "0");
-              ref.sweepDot.setAttribute("opacity", "0");
-            }
+              const u = k / (SAMPLE_COUNT - 1);
+              const gap = prevStatic[k].y - p.y;
+              const presence = gap <= 0.15 ? 0 : Math.min(1, gap / 7);
+              const wave =
+                0.68 * Math.sin(u * Math.PI * 2.15 - tSec * 0.72 + phaseShift) +
+                0.32 * Math.sin(u * Math.PI * 3.75 - tSec * 1.18 + phaseShift * 1.35);
+              const dy = -amp * presence * wave;
+              const safeY = Math.min(prevLive[k].y, Math.min(Y_BASE, p.y + dy));
+              return { x: p.x, y: safeY };
+            });
+            liveBoundaries.push(pts);
+          }
+
+          layerElements.forEach((item, idx) => {
+            const topArr = liveBoundaries[idx];
+            const botArr = idx === 0 ? bottomZeroLine : liveBoundaries[idx - 1];
+
+            const topCurve = idx === 0 ? smoothCurve(topArr.filter((_, k) => k % SUB_STEPS === 0), false) : splineSegmentPath(topArr, false);
+            const botCurve = idx === 0
+              ? smoothCurve(botArr.filter((_, k) => k % SUB_STEPS === 0), true)
+              : idx === 1
+                ? smoothCurve(botArr.filter((_, k) => k % SUB_STEPS === 0), true)
+                : splineSegmentPath(botArr, true);
+
+            item.area.setAttribute("d", "M " + topCurve + " L " + botCurve + " Z");
+            item.edge.setAttribute("d", "M " + topCurve);
+
+            // Sync leader dot with live mid-thickness
+            const aIdx = item.anchorSampleIdx;
+            const liveMidY = (botArr[aIdx].y + topArr[aIdx].y) * 0.5;
+            item.leader.setAttribute("points", `186,${item.slotY - 3} 206,${item.slotY - 3} ${item.targetX.toFixed(1)},${liveMidY.toFixed(2)}`);
+            item.leaderDot.setAttribute("cy", liveMidY.toFixed(2));
           });
-        });
+
+          const liveTopEndY = liveBoundaries[3][SAMPLE_COUNT - 1].y;
+          topEndDot.setAttribute("cy", liveTopEndY.toFixed(2));
+        }, resetFig25);
       })();
     })();
   </script>

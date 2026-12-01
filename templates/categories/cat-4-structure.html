@@ -89,13 +89,10 @@
     /* SVG interactive micro-transitions */
     #cat-4 .cat4-layer {
       cursor: pointer;
-      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+      transition: opacity 180ms ease;
     }
     #cat-4 .cat4-layer.is-dim {
       opacity: 0.36;
-    }
-    #cat-4 .cat4-layer.is-active {
-      transform: translateY(-6px);
     }
     #cat-4 .cat4-layer-note {
       opacity: 0;
@@ -114,25 +111,16 @@
     }
 
     /* Ambient semantic motion static/off safeguards */
-    #cat-4 .cat4-ambient-float {
-      will-change: transform;
-    }
     html.motion-off #cat-4 svg *,
     html.motion-off #cat-4 svg *::before,
     html.motion-off #cat-4 svg *::after {
       animation-play-state: paused !important;
-    }
-    html.motion-off #cat-4 .cat4-ambient-float {
-      transform: none !important;
     }
     html.motion-off #cat-4 .eg-ambient-only {
       opacity: 0 !important;
       transition: opacity 0.25s ease;
     }
     @media (prefers-reduced-motion: reduce) {
-      #cat-4 .cat4-ambient-float {
-        transform: none !important;
-      }
       #cat-4 .eg-ambient-only {
         display: none !important;
       }
@@ -267,11 +255,16 @@
         box.appendChild(sp);
       }
 
-      function bindAmbientMotion(svgEl, stepFn) {
+      function bindAmbientMotion(svgEl, stepFn, resetFn) {
         if (!svgEl || typeof stepFn !== "function") return;
+        function safeReset() {
+          if (typeof resetFn === "function") {
+            try { resetFn(); } catch (e) {}
+          }
+        }
         function attach() {
           if (window.__EG_MOTION__ && typeof window.__EG_MOTION__.observe === "function") {
-            window.__EG_MOTION__.observe(svgEl, stepFn);
+            window.__EG_MOTION__.observe(svgEl, stepFn, resetFn);
             return;
           }
           const html = document.documentElement;
@@ -291,9 +284,12 @@
           function sync() {
             if (isEnabled() && visible && !document.hidden) {
               if (rafId === null) rafId = requestAnimationFrame(frame);
-            } else if (rafId !== null) {
-              cancelAnimationFrame(rafId);
-              rafId = null;
+            } else {
+              if (rafId !== null) {
+                cancelAnimationFrame(rafId);
+                rafId = null;
+              }
+              if (!isEnabled()) safeReset();
             }
           }
           if (typeof IntersectionObserver !== "undefined") {
@@ -307,6 +303,7 @@
           }
           if (mq && mq.addEventListener) mq.addEventListener("change", sync);
           document.addEventListener("visibilitychange", sync);
+          if (!isEnabled()) safeReset();
           sync();
         }
         if (window.__EG_MOTION__ && typeof window.__EG_MOTION__.observe === "function") {
@@ -337,20 +334,26 @@
         // Isometric projection: center at x=255, span ~76..434
         const CX = 255;
         const COS = 0.88;
-        const SIN = 0.31;
-        function iso(u, v, zBase) {
+        const BASE_SIN = 0.31;
+        function iso(u, v, zBase, sinEff) {
+          const s = sinEff === undefined ? BASE_SIN : sinEff;
           return [
             +(CX + (u - v) * COS).toFixed(2),
-            +(zBase + (u + v) * SIN).toFixed(2)
+            +(zBase + (u + v) * s).toFixed(2)
           ];
         }
-        function polyPts(u0, u1, v0, v1, z) {
+        function polyPts(u0, u1, v0, v1, z, sinEff) {
           return [
-            iso(u0, v0, z),
-            iso(u1, v0, z),
-            iso(u1, v1, z),
-            iso(u0, v1, z)
+            iso(u0, v0, z, sinEff),
+            iso(u1, v0, z, sinEff),
+            iso(u1, v1, z, sinEff),
+            iso(u0, v1, z, sinEff)
           ].map(p => p.join(",")).join(" ");
+        }
+        function diamondPts(p, d, sinEff) {
+          const ratio = (sinEff === undefined ? BASE_SIN : sinEff) / BASE_SIN;
+          const dy = d * 0.72 * ratio;
+          return `${p[0]},${(p[1] - dy).toFixed(2)} ${(p[0] + d).toFixed(2)},${p[1]} ${p[0]},${(p[1] + dy).toFixed(2)} ${(p[0] - d).toFixed(2)},${p[1]}`;
         }
 
         const U = 128;
@@ -359,6 +362,9 @@
           {
             id: "core",
             z: 240,
+            amp: 0.4,
+            phase: 1.0,
+            sinAmp: 0.004,
             title: "L1 · Core Kernel (Shared Spine)",
             sub: "基础基准平面 · 3 枚实心菱形固定锚点",
             duty: "位于叠层最底端，以点阵底纹与加厚前缘编码高稳定性底座，Pin α / β / γ 为向上穿透的固定耦合位点。",
@@ -370,6 +376,9 @@
           {
             id: "tools",
             z: 162,
+            amp: 1.6,
+            phase: 0.5,
+            sinAmp: 0.0065,
             title: "L2 · Adapter Layer (Mod 1 / Mod 2 / Mod 3)",
             sub: "中间槽位平面 · 等分虚线划分独立单元",
             duty: "位于叠层中部，以横向虚线切割出 3 个并列槽位，空心圆环标示与垂直对位虚线的可插拔承接点。",
@@ -381,6 +390,9 @@
           {
             id: "manifest",
             z: 84,
+            amp: 3.2,
+            phase: 0,
+            sinAmp: 0.009,
             title: "L3 · Config Layer (Spec A / Spec B)",
             sub: "顶层分区平面 · 轻量化二分边界",
             duty: "位于叠层最顶端，通过虚线中轴划分为两个平行域，实心小圆点对齐下层通道而无需触碰底层主干。",
@@ -409,15 +421,15 @@
         }, svg);
 
         const layerGroups = {};
-        const floatGroups = {};
         const noteGroups = {};
+        const dynLayers = {};
 
-        // Vertical dashed guidelines spanning top-to-bottom anchors (kept stationary)
+        // Vertical dashed guidelines spanning top (L3) to bottom (L1) anchors — dynamically coupled to L3 & L1
         const vGuidesG = el("g", { id: "cat4-vguides" }, svg);
-        anchors.forEach(a => {
+        const pinLines = anchors.map(a => {
           const pTop = iso(a.u, a.v, layers[2].z);
           const pBot = iso(a.u, a.v, layers[0].z);
-          el("line", {
+          return el("line", {
             x1: pTop[0], y1: pTop[1],
             x2: pBot[0], y2: pBot[1],
             stroke: INK_42,
@@ -426,24 +438,45 @@
           }, vGuidesG);
         });
 
-        layers.forEach((L, idx) => {
-          const floatWrap = el("g", {
-            id: "cat4-float-" + L.id,
-            "class": "cat4-ambient-float"
-          }, svg);
-          floatGroups[L.id] = floatWrap;
+        const labelX = 472;
 
+        layers.forEach((L, idx) => {
           const g = el("g", {
             id: "cat4-layer-" + L.id,
             "class": "cat4-layer",
             tabindex: "0",
             role: "button",
             "aria-label": L.title
-          }, floatWrap);
+          }, svg);
           layerGroups[L.id] = g;
 
-          // Left-side Z tick
-          el("line", {
+          const dyn = {
+            id: L.id,
+            zBase: L.z,
+            amp: L.amp,
+            phase: L.phase,
+            sinAmp: L.sinAmp,
+            zTick: null,
+            mainPoly: null,
+            dotPoly: null,
+            gridLines: [],
+            bevel: null,
+            diamonds: [],
+            diamondRings: [],
+            diamondLabels: [],
+            splitLines: [],
+            slotTexts: [],
+            slotSockets: [],
+            manifestCenterLine: null,
+            specLabels: [],
+            manifestDots: [],
+            leaderLine: null,
+            leaderDot: null
+          };
+          dynLayers[L.id] = dyn;
+
+          // Left-side Z tick & static label
+          dyn.zTick = el("line", {
             x1: 34, y1: L.z, x2: 43, y2: L.z,
             stroke: INK_62, "stroke-width": "0.9"
           }, g);
@@ -453,7 +486,7 @@
           }, g);
 
           // Main parallelogram plane
-          el("polygon", {
+          dyn.mainPoly = el("polygon", {
             points: polyPts(-U, U, -V, V, L.z),
             fill: L.fill,
             stroke: L.stroke,
@@ -461,7 +494,7 @@
           }, g);
 
           if (L.id === "core") {
-            el("polygon", {
+            dyn.dotPoly = el("polygon", {
               points: polyPts(-U, U, -V, V, L.z),
               fill: "url(#cat4-iso-dots)",
               stroke: "none"
@@ -469,44 +502,57 @@
             for (let k = -2; k <= 2; k++) {
               const p1 = iso(k * 42, -V, L.z);
               const p2 = iso(k * 42, V, L.z);
-              el("line", {
-                x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1],
-                stroke: INK_14, "stroke-width": "0.75"
-              }, g);
+              dyn.gridLines.push({
+                u: k * 42,
+                el: el("line", {
+                  x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1],
+                  stroke: INK_14, "stroke-width": "0.75"
+                }, g)
+              });
             }
             const fl = iso(-U, V, L.z);
             const fr = iso(U, V, L.z);
             const br = iso(U, -V, L.z);
-            el("polyline", {
+            dyn.bevel = el("polyline", {
               points: `${fl[0]},${fl[1]} ${fl[0]},${fl[1] + 4} ${fr[0]},${fr[1] + 4} ${br[0]},${br[1] + 4} ${br[0]},${br[1]}`,
               fill: "none", stroke: INK, "stroke-width": "0.85"
             }, g);
             anchors.forEach(a => {
               const p = iso(a.u, a.v, L.z);
-              const d = 5.2;
-              el("polygon", {
-                points: `${p[0]},${p[1] - d * 0.72} ${p[0] + d},${p[1]} ${p[0]},${p[1] + d * 0.72} ${p[0] - d},${p[1]}`,
+              dyn.diamondRings.push(el("polygon", {
+                points: diamondPts(p, 7.6),
+                fill: "none",
+                stroke: ACCENT,
+                "stroke-width": "0.6",
+                opacity: "0",
+                "class": "eg-ambient-only"
+              }, g));
+              dyn.diamonds.push(el("polygon", {
+                points: diamondPts(p, 5.2),
                 fill: ACCENT,
                 stroke: "#ffffff",
                 "stroke-width": "0.7"
-              }, g);
-              textEl(a.label, {
+              }, g));
+              dyn.diamondLabels.push(textEl(a.label, {
                 x: +(p[0] + a.dx).toFixed(1),
                 y: +(p[1] + a.dy).toFixed(1),
                 "text-anchor": a.anchor,
                 "font-family": FONT_MONO,
                 "font-size": "9.8",
                 fill: ACCENT
-              }, g);
+              }, g));
             });
           } else if (L.id === "tools") {
             [-42, 42].forEach(uSplit => {
               const p1 = iso(uSplit, -V, L.z);
               const p2 = iso(uSplit, V, L.z);
-              el("line", {
-                x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1],
-                stroke: INK_42, "stroke-width": "0.8", "stroke-dasharray": "3 3"
-              }, g);
+              dyn.splitLines.push({
+                u: uSplit,
+                el: el("line", {
+                  x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1],
+                  stroke: INK_42, "stroke-width": "0.8", "stroke-dasharray": "3 3"
+                }, g)
+              });
             });
             const slotNames = [
               { u: -84, v: 40, name: "Mod 1" },
@@ -515,55 +561,63 @@
             ];
             slotNames.forEach(s => {
               const p = iso(s.u, s.v, L.z);
-              textEl(s.name, {
-                x: p[0], y: p[1], "text-anchor": "middle",
-                "font-family": FONT_MONO, "font-size": "10", fill: INK_88
-              }, g);
+              dyn.slotTexts.push({
+                u: s.u, v: s.v,
+                el: textEl(s.name, {
+                  x: p[0], y: p[1], "text-anchor": "middle",
+                  "font-family": FONT_MONO, "font-size": "10", fill: INK_88
+                }, g)
+              });
             });
             anchors.forEach(a => {
               const p = iso(a.u, a.v, L.z);
-              el("circle", {
+              dyn.slotSockets.push(el("circle", {
                 cx: p[0], cy: p[1], r: "3.2",
                 fill: "#ffffff", stroke: INK, "stroke-width": "1.1"
-              }, g);
+              }, g));
             });
           } else if (L.id === "manifest") {
             const p1 = iso(0, -V, L.z);
             const p2 = iso(0, V, L.z);
-            el("line", {
+            dyn.manifestCenterLine = el("line", {
               x1: p1[0], y1: p1[1], x2: p2[0], y2: p2[1],
               stroke: INK_42, "stroke-width": "0.85", "stroke-dasharray": "2 2"
             }, g);
             const pA = iso(-62, 18, L.z);
             const pB = iso(62, -18, L.z);
-            textEl("Spec A", {
-              x: pA[0], y: pA[1] + 2, "text-anchor": "middle",
-              "font-family": FONT_MONO, "font-size": "10.5", fill: INK
-            }, g);
-            textEl("Spec B", {
-              x: pB[0], y: pB[1] + 2, "text-anchor": "middle",
-              "font-family": FONT_MONO, "font-size": "10.5", fill: INK
-            }, g);
+            dyn.specLabels.push({
+              u: -62, v: 18,
+              el: textEl("Spec A", {
+                x: pA[0], y: pA[1] + 2, "text-anchor": "middle",
+                "font-family": FONT_MONO, "font-size": "10.5", fill: INK
+              }, g)
+            });
+            dyn.specLabels.push({
+              u: 62, v: -18,
+              el: textEl("Spec B", {
+                x: pB[0], y: pB[1] + 2, "text-anchor": "middle",
+                "font-family": FONT_MONO, "font-size": "10.5", fill: INK
+              }, g)
+            });
             anchors.forEach(a => {
               const p = iso(a.u, a.v, L.z);
-              el("circle", {
+              dyn.manifestDots.push(el("circle", {
                 cx: p[0], cy: p[1], r: "2.3",
                 fill: INK
-              }, g);
+              }, g));
             });
           }
 
-          // Leader line from right vertex (u=U, v=0) to right-hand editorial label column
+          // Leader line from right vertex (u=U, v=0) to steady right-hand editorial label column
           const rVert = iso(U, 0, L.z);
-          const labelX = 472;
           const labelY = L.z;
-          el("polyline", {
+          dyn.leaderLine = el("polyline", {
             points: `${rVert[0]},${rVert[1]} ${labelX - 14},${labelY} ${labelX - 4},${labelY}`,
             fill: "none",
             stroke: L.id === "core" ? INK : INK_42,
             "stroke-width": "0.85"
           }, g);
-          el("circle", {
+          dyn.leaderDot = el("circle", {
             cx: rVert[0], cy: rVert[1], r: "2.2",
             fill: L.id === "core" ? ACCENT : INK
           }, g);
@@ -599,6 +653,105 @@
           "font-family": FONT_SANS, "font-size": "10.5", fill: INK_62
         }, svg);
 
+        const targetLift = { core: 0, tools: 0, manifest: 0 };
+        const currentLift = { core: 0, tools: 0, manifest: 0 };
+        let lastBreath = { core: { dy: 0, dSin: 0 }, tools: { dy: 0, dSin: 0 }, manifest: { dy: 0, dSin: 0 } };
+
+        function applyExplodedPose(breathMap) {
+          const b = breathMap || lastBreath;
+          const zEff = {};
+          const sEff = {};
+
+          // Pass 1: compute effective Z and isometric pitch for every layer first
+          layers.forEach(L => {
+            const dy = (b[L.id] ? b[L.id].dy : 0) + currentLift[L.id];
+            zEff[L.id] = L.z + dy;
+            sEff[L.id] = BASE_SIN + (b[L.id] ? b[L.id].dSin : 0);
+          });
+
+          // Pass 2: update planes, internal geometry, and anchor projections
+          layers.forEach(L => {
+            const dyn = dynLayers[L.id];
+            const z = zEff[L.id];
+            const sinVal = sEff[L.id];
+
+            dyn.zTick.setAttribute("y1", z.toFixed(2));
+            dyn.zTick.setAttribute("y2", z.toFixed(2));
+            dyn.mainPoly.setAttribute("points", polyPts(-U, U, -V, V, z, sinVal));
+
+            const rVert = iso(U, 0, z, sinVal);
+            dyn.leaderLine.setAttribute("points", `${rVert[0]},${rVert[1]} ${labelX - 14},${L.z} ${labelX - 4},${L.z}`);
+            dyn.leaderDot.setAttribute("cx", rVert[0]);
+            dyn.leaderDot.setAttribute("cy", rVert[1]);
+
+            if (L.id === "core") {
+              dyn.dotPoly.setAttribute("points", polyPts(-U, U, -V, V, z, sinVal));
+              dyn.gridLines.forEach(gl => {
+                const p1 = iso(gl.u, -V, z, sinVal);
+                const p2 = iso(gl.u, V, z, sinVal);
+                gl.el.setAttribute("x1", p1[0]); gl.el.setAttribute("y1", p1[1]);
+                gl.el.setAttribute("x2", p2[0]); gl.el.setAttribute("y2", p2[1]);
+              });
+              const fl = iso(-U, V, z, sinVal);
+              const fr = iso(U, V, z, sinVal);
+              const br = iso(U, -V, z, sinVal);
+              dyn.bevel.setAttribute("points", `${fl[0]},${fl[1]} ${fl[0]},${(fl[1] + 4).toFixed(2)} ${fr[0]},${(fr[1] + 4).toFixed(2)} ${br[0]},${(br[1] + 4).toFixed(2)} ${br[0]},${br[1]}`);
+
+              anchors.forEach((a, i) => {
+                const p = iso(a.u, a.v, z, sinVal);
+                dyn.diamonds[i].setAttribute("points", diamondPts(p, 5.2, sinVal));
+                const sepNorm = Math.max(0, Math.min(1, ((zEff.core - zEff.manifest) - (240 - 84) + 3.6) / 7.2));
+                dyn.diamondRings[i].setAttribute("points", diamondPts(p, 6.8 + sepNorm * 1.4, sinVal));
+                dyn.diamondRings[i].setAttribute("opacity", b.core.dy === 0 && b.manifest.dy === 0 ? "0" : (0.14 + sepNorm * 0.28).toFixed(3));
+                dyn.diamondLabels[i].setAttribute("x", +(p[0] + a.dx).toFixed(1));
+                dyn.diamondLabels[i].setAttribute("y", +(p[1] + a.dy).toFixed(1));
+              });
+            } else if (L.id === "tools") {
+              dyn.splitLines.forEach(sl => {
+                const p1 = iso(sl.u, -V, z, sinVal);
+                const p2 = iso(sl.u, V, z, sinVal);
+                sl.el.setAttribute("x1", p1[0]); sl.el.setAttribute("y1", p1[1]);
+                sl.el.setAttribute("x2", p2[0]); sl.el.setAttribute("y2", p2[1]);
+              });
+              dyn.slotTexts.forEach(st => {
+                const p = iso(st.u, st.v, z, sinVal);
+                st.el.setAttribute("x", p[0]);
+                st.el.setAttribute("y", p[1]);
+              });
+              anchors.forEach((a, i) => {
+                const p = iso(a.u, a.v, z, sinVal);
+                dyn.slotSockets[i].setAttribute("cx", p[0]);
+                dyn.slotSockets[i].setAttribute("cy", p[1]);
+              });
+            } else if (L.id === "manifest") {
+              const p1 = iso(0, -V, z, sinVal);
+              const p2 = iso(0, V, z, sinVal);
+              dyn.manifestCenterLine.setAttribute("x1", p1[0]); dyn.manifestCenterLine.setAttribute("y1", p1[1]);
+              dyn.manifestCenterLine.setAttribute("x2", p2[0]); dyn.manifestCenterLine.setAttribute("y2", p2[1]);
+              dyn.specLabels.forEach(sp => {
+                const p = iso(sp.u, sp.v, z, sinVal);
+                sp.el.setAttribute("x", p[0]);
+                sp.el.setAttribute("y", (p[1] + 2).toFixed(2));
+              });
+              anchors.forEach((a, i) => {
+                const p = iso(a.u, a.v, z, sinVal);
+                dyn.manifestDots[i].setAttribute("cx", p[0]);
+                dyn.manifestDots[i].setAttribute("cy", p[1]);
+              });
+            }
+          });
+
+          // Synchronously recompute Pin α / β / γ endpoints so they lock tightly to L3 and L1 anchor centers
+          anchors.forEach((a, i) => {
+            const pTop = iso(a.u, a.v, zEff.manifest, sEff.manifest);
+            const pBot = iso(a.u, a.v, zEff.core, sEff.core);
+            pinLines[i].setAttribute("x1", pTop[0]);
+            pinLines[i].setAttribute("y1", pTop[1]);
+            pinLines[i].setAttribute("x2", pBot[0]);
+            pinLines[i].setAttribute("y2", pBot[1]);
+          });
+        }
+
         let lockedId = null;
         function activateLayer(activeId) {
           layers.forEach(L => {
@@ -607,16 +760,27 @@
             if (!activeId) {
               g.classList.remove("is-active", "is-dim");
               ng.classList.remove("is-visible");
+              targetLift[L.id] = 0;
             } else if (L.id === activeId) {
               g.classList.add("is-active");
               g.classList.remove("is-dim");
               ng.classList.add("is-visible");
+              targetLift[L.id] = -6;
             } else {
               g.classList.remove("is-active");
               g.classList.add("is-dim");
               ng.classList.remove("is-visible");
+              targetLift[L.id] = 0;
             }
           });
+
+          const motionOff = document.documentElement.classList.contains("motion-off") ||
+            (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+          if (motionOff) {
+            layers.forEach(L => { currentLift[L.id] = targetLift[L.id]; });
+            applyExplodedPose({ core: { dy: 0, dSin: 0 }, tools: { dy: 0, dSin: 0 }, manifest: { dy: 0, dSin: 0 } });
+          }
+
           if (!activeId) {
             setReadout("cat4-readout-1", "交互检视 · 悬停右侧平面", "点击或悬停三层平面，查看各层结构编码与锚点对位。");
           } else {
@@ -637,70 +801,31 @@
           });
         });
 
-        // Ambient semantic motion: subtle convergent vertical breathing (L3 ±1.5px, L2 ±0.8px, L1 ±0.3px; T=7s)
-        // + plumb-bob alignment bead gliding down stationary Pin α / β / γ
-        const ambientLayer1 = el("g", { "class": "eg-ambient-only", "pointer-events": "none" }, svg);
-        const plumbTick = el("line", {
-          x1: 0, y1: 0, x2: 0, y2: 0,
-          stroke: ACCENT, "stroke-width": "0.85", opacity: "0"
-        }, ambientLayer1);
-        const plumbDot = el("circle", {
-          cx: 0, cy: 0, r: "2.1",
-          fill: ACCENT, stroke: "#ffffff", "stroke-width": "0.6", opacity: "0"
-        }, ambientLayer1);
-        const plumbLockRing = el("circle", {
-          cx: 0, cy: 0, r: "5",
-          fill: "none", stroke: ACCENT, "stroke-width": "0.75", opacity: "0"
-        }, ambientLayer1);
-
-        const pinRoutes = anchors.map(a => ({
-          top: iso(a.u, a.v, layers[2].z),
-          bot: iso(a.u, a.v, layers[0].z)
-        }));
-        const breathSpecs = [
-          { id: "core", amp: 0.3, phase: 1.1 },
-          { id: "tools", amp: 0.8, phase: 0.55 },
-          { id: "manifest", amp: 1.5, phase: 0 }
-        ];
-
+        // Ambient CAD parallax breathing: L3 ±3.2px, L2 ±1.6px, L1 ±0.4px (T=8s) + Pin α/β/γ coupling
         bindAmbientMotion(svg, function (t) {
-          const omega = (Math.PI * 2) / 7;
-          for (let i = 0; i < breathSpecs.length; i++) {
-            const spec = breathSpecs[i];
-            const dy = Math.sin(t * omega - spec.phase) * spec.amp;
-            floatGroups[spec.id].setAttribute("transform", "translate(0," + dy.toFixed(2) + ")");
+          const omega = (Math.PI * 2) / 8;
+          const breath = {};
+          for (let i = 0; i < layers.length; i++) {
+            const L = layers[i];
+            const wave = Math.sin(t * omega - L.phase);
+            breath[L.id] = {
+              dy: wave * L.amp,
+              dSin: Math.cos(t * omega - L.phase * 0.6) * L.sinAmp
+            };
+            currentLift[L.id] += (targetLift[L.id] - currentLift[L.id]) * 0.18;
+            if (Math.abs(targetLift[L.id] - currentLift[L.id]) < 0.02) currentLift[L.id] = targetLift[L.id];
           }
-
-          // Sequential plumb bead traversal across Pin α -> Pin β -> Pin γ (9s cycle, 3s each)
-          const cycleT = t % 9;
-          const pinIdx = Math.floor(cycleT / 3);
-          const localU = (cycleT - pinIdx * 3) / 3;
-          const route = pinRoutes[pinIdx];
-          const px = route.top[0];
-
-          if (localU <= 0.72) {
-            const s = localU / 0.72;
-            const eased = s * s * (3 - 2 * s);
-            const py = route.top[1] + (route.bot[1] - route.top[1]) * eased;
-            const alpha = localU < 0.10 ? (localU / 0.10) * 0.78 : (localU > 0.65 ? (1 - (localU - 0.65) / 0.07) * 0.78 : 0.78);
-            plumbDot.setAttribute("cx", px);
-            plumbDot.setAttribute("cy", py.toFixed(2));
-            plumbDot.setAttribute("opacity", alpha.toFixed(3));
-            plumbTick.setAttribute("x1", px);
-            plumbTick.setAttribute("x2", px);
-            plumbTick.setAttribute("y1", (py - 5).toFixed(2));
-            plumbTick.setAttribute("y2", (py + 5).toFixed(2));
-            plumbTick.setAttribute("opacity", (alpha * 0.45).toFixed(3));
-            plumbLockRing.setAttribute("opacity", "0");
-          } else {
-            const k = (localU - 0.72) / 0.28;
-            plumbDot.setAttribute("opacity", "0");
-            plumbTick.setAttribute("opacity", "0");
-            plumbLockRing.setAttribute("cx", px);
-            plumbLockRing.setAttribute("cy", route.bot[1]);
-            plumbLockRing.setAttribute("r", (4.8 + k * 5.2).toFixed(2));
-            plumbLockRing.setAttribute("opacity", ((1 - k) * 0.48).toFixed(3));
-          }
+          lastBreath = breath;
+          applyExplodedPose(breath);
+        }, function resetExploded() {
+          const zeroBreath = {
+            core: { dy: 0, dSin: 0 },
+            tools: { dy: 0, dSin: 0 },
+            manifest: { dy: 0, dSin: 0 }
+          };
+          layers.forEach(L => { currentLift[L.id] = targetLift[L.id]; });
+          lastBreath = zeroBreath;
+          applyExplodedPose(zeroBreath);
         });
       })();
 
@@ -740,7 +865,7 @@
           }
         ];
 
-        // Radial guide axis and bottom radius scale (x=240..450)
+        // Radial guide axis and bottom radius scale (x=240..450) — strictly stationary
         const scaleG = el("g", {}, svg);
         el("line", {
           x1: CX, y1: 12, x2: CX, y2: CY,
@@ -806,16 +931,13 @@
           }, g);
         });
 
-        // 8 nodes (Node A..H) distributed cleanly without colliding with leaders or scale
+        // 8 nodes (Node A..H) strictly calibrated without collision
         const nodes = [
-          // R1 inner
           { ring: "inner", deg: 145, label: "Node A", anchor: "end", dx: -9, dy: 4 },
           { ring: "inner", deg: 335, label: "Node B", anchor: "start", dx: 9, dy: 3 },
-          // R2 mid
           { ring: "mid", deg: 202, label: "Node C", anchor: "end", dx: -9, dy: 3 },
           { ring: "mid", deg: 252, label: "Node D", anchor: "end", dx: -8, dy: 2 },
           { ring: "mid", deg: 95, label: "Node E", anchor: "end", dx: -8, dy: 4 },
-          // R3 outer
           { ring: "outer", deg: 222, label: "Node F", anchor: "end", dx: -9, dy: 3 },
           { ring: "outer", deg: 165, label: "Node G", anchor: "end", dx: -9, dy: 4 },
           { ring: "outer", deg: 122, label: "Node H", anchor: "end", dx: -9, dy: 5 }
@@ -833,15 +955,14 @@
           stroke: ACCENT, "stroke-width": "1.35"
         }, probeG);
 
-        [48, 86, 124].forEach(r => {
+        const rayNodes = [48, 86, 124].map(r => {
+          const rx = +(CX + r * Math.cos(probeRad)).toFixed(1);
+          const ry = +(CY + r * Math.sin(probeRad)).toFixed(1);
           el("circle", {
-            cx: (CX + r * Math.cos(probeRad)).toFixed(1),
-            cy: (CY + r * Math.sin(probeRad)).toFixed(1),
-            r: "3.4",
-            fill: ACCENT,
-            stroke: "#ffffff",
-            "stroke-width": "0.8"
+            cx: rx, cy: ry, r: "3.4",
+            fill: ACCENT, stroke: "#ffffff", "stroke-width": "0.8"
           }, probeG);
+          return { r, x: rx, y: ry };
         });
 
         el("polyline", {
@@ -857,7 +978,7 @@
           "font-family": FONT_SANS, "font-size": "10.5", fill: INK_62
         }, probeG);
 
-        // Draw orbit nodes
+        // Draw stationary orbit nodes
         nodes.forEach(n => {
           const rg = rings.find(x => x.id === n.ring);
           const rad = n.deg * Math.PI / 180;
@@ -913,76 +1034,140 @@
         probeG.addEventListener("focus", () => focusRing("probe"));
         probeG.addEventListener("blur", () => focusRing(null));
 
-        // Ambient semantic motion:
-        // R3 dashed ring clockwise dash-drift (zero label rotation), R2 counter-clockwise orbital ticks,
-        // R0 Core motionless with fine concentric pulse, Cross-Layer Ray periodic outward probe bead
+        // Differential Planetary Orrery (Zero label movement; R0 Core bedrock still)
         const orbitAmbientG = el("g", { "class": "eg-ambient-only", "pointer-events": "none" }, svg);
-        const r2CounterTrack = el("circle", {
+
+        // R3 (r=124): unlabeled companion satellite nodes & micro-arcs rotating 360° clockwise
+        const r3OrreryG = el("g", { transform: `rotate(0 ${CX} ${CY})` }, orbitAmbientG);
+        [0, 120, 240].forEach((deg, idx) => {
+          const rad = deg * Math.PI / 180;
+          const sx = +(CX + 124 * Math.cos(rad)).toFixed(2);
+          const sy = +(CY + 124 * Math.sin(rad)).toFixed(2);
+          const arcR = 120.5;
+          const a0 = (deg - 10) * Math.PI / 180;
+          const a1 = (deg + 10) * Math.PI / 180;
+          el("path", {
+            d: `M ${(CX + arcR * Math.cos(a0)).toFixed(2)} ${(CY + arcR * Math.sin(a0)).toFixed(2)} A ${arcR} ${arcR} 0 0 1 ${(CX + arcR * Math.cos(a1)).toFixed(2)} ${(CY + arcR * Math.sin(a1)).toFixed(2)}`,
+            fill: "none",
+            stroke: idx === 0 ? ACCENT : INK_42,
+            "stroke-width": "0.8"
+          }, r3OrreryG);
+          el("circle", {
+            cx: sx, cy: sy, r: "2.1",
+            fill: "#ffffff",
+            stroke: idx === 0 ? ACCENT : INK_62,
+            "stroke-width": "0.95"
+          }, r3OrreryG);
+        });
+
+        // R2 (r=86): differential counter-clockwise arc segments along the R2 contour (no text)
+        const r2OrreryG = el("g", { transform: `rotate(0 ${CX} ${CY})` }, orbitAmbientG);
+        el("circle", {
           cx: CX, cy: CY, r: "86",
           fill: "none",
           stroke: INK_42,
-          "stroke-width": "0.85",
-          "stroke-dasharray": "2 16",
-          opacity: "0.52"
-        }, orbitAmbientG);
-        const r0PulseRing = el("circle", {
-          cx: CX, cy: CY, r: "7",
+          "stroke-width": "0.9",
+          "stroke-dasharray": "14 31 3 31",
+          opacity: "0.48"
+        }, r2OrreryG);
+        [30, 150, 270].forEach(deg => {
+          const rad = deg * Math.PI / 180;
+          el("circle", {
+            cx: (CX + 86 * Math.cos(rad)).toFixed(2),
+            cy: (CY + 86 * Math.sin(rad)).toFixed(2),
+            r: "1.6",
+            fill: INK_62,
+            opacity: "0.65"
+          }, r2OrreryG);
+        });
+
+        // R1 (r=48): subtle concentric breathing membrane
+        const r1BreathRing = el("circle", {
+          cx: CX, cy: CY, r: "48",
           fill: "none",
           stroke: INK_42,
-          "stroke-width": "0.75",
+          "stroke-width": "0.7",
           opacity: "0"
         }, orbitAmbientG);
 
+        // Cross-Layer Ray: gentle harmonic bead + radial resonance rings at R1 / R2 / R3 intersections
         const rayAmbientG = el("g", { "class": "eg-ambient-only", "pointer-events": "none" }, probeG);
         const rayHalo = el("circle", {
-          cx: pStart[0].toFixed(1), cy: pStart[1].toFixed(1), r: "4.2",
+          cx: pStart[0].toFixed(1), cy: pStart[1].toFixed(1), r: "4.0",
           fill: "none", stroke: ACCENT, "stroke-width": "0.7", opacity: "0"
         }, rayAmbientG);
         const rayPhoton = el("circle", {
           cx: pStart[0].toFixed(1), cy: pStart[1].toFixed(1), r: "2.0",
           fill: ACCENT, stroke: "#ffffff", "stroke-width": "0.5", opacity: "0"
         }, rayAmbientG);
+        const rayResRings = rayNodes.map(rn => el("circle", {
+          cx: rn.x, cy: rn.y, r: "3.5",
+          fill: "none", stroke: ACCENT, "stroke-width": "0.7", opacity: "0"
+        }, rayAmbientG));
 
         const r3OuterCircle = ringCircles.outer;
+        const r1InnerCircle = ringCircles.inner;
+
         bindAmbientMotion(svg, function (t) {
-          // R3 clockwise slow dash motion (~140s equivalent perimeter pace)
-          r3OuterCircle.setAttribute("stroke-dashoffset", (-t * 5.2).toFixed(2));
+          // 1. R3 clockwise dash drift + clockwise 360° satellite micro-orbit (7.2°/s)
+          r3OuterCircle.setAttribute("stroke-dashoffset", (-((t * 7.5) % 7)).toFixed(2));
+          const r3Deg = (t * 7.2) % 360;
+          r3OrreryG.setAttribute("transform", "rotate(" + r3Deg.toFixed(2) + " " + CX + " " + CY + ")");
 
-          // R2 counter-clockwise micro-rotation around (240, 136) — circle ticks only, no labels
+          // 2. R2 slower counter-clockwise differential arc rotation (-4.5°/s)
           const r2Deg = (-t * 4.5) % 360;
-          r2CounterTrack.setAttribute("transform", "rotate(" + r2Deg.toFixed(2) + " " + CX + " " + CY + ")");
+          r2OrreryG.setAttribute("transform", "rotate(" + r2Deg.toFixed(2) + " " + CX + " " + CY + ")");
 
-          // R0 Core calm concentric ring pulse (6s cycle: 3.2s pulse, 2.8s stillness)
-          const coreU = (t % 6) / 6;
-          if (coreU < 0.54) {
-            const p = coreU / 0.54;
-            const ease = 1 - Math.pow(1 - p, 2);
-            r0PulseRing.setAttribute("r", (7 + ease * 14).toFixed(2));
-            r0PulseRing.setAttribute("opacity", ((1 - p) * 0.36).toFixed(3));
-          } else {
-            r0PulseRing.setAttribute("opacity", "0");
-          }
+          // 3. R1 delicate membrane breathing (7s cycle); R0 Core stays 100% bedrock still
+          const bWave = Math.sin(t * ((Math.PI * 2) / 7));
+          r1BreathRing.setAttribute("r", (48 + bWave * 1.15).toFixed(2));
+          r1BreathRing.setAttribute("opacity", (0.20 + (bWave * 0.5 + 0.5) * 0.22).toFixed(3));
+          r1InnerCircle.setAttribute("stroke-width", (1.05 + bWave * 0.14).toFixed(2));
 
-          // Cross-Layer Ray outward photon from Core (r=6.5) -> R3 rim (r=124) every 5.5s
-          const rayU = (t % 5.5) / 5.5;
-          if (rayU < 0.44) {
-            const k = rayU / 0.44;
+          // 4. Cross-Layer Ray smooth radial transmission & intersection resonance rings (6s cycle)
+          const rayU = (t % 6) / 6;
+          if (rayU < 0.52) {
+            const k = rayU / 0.52;
             const ease = k * k * (3 - 2 * k);
             const rr = 6.5 + (124 - 6.5) * ease;
             const px = (CX + rr * Math.cos(probeRad)).toFixed(2);
             const py = (CY + rr * Math.sin(probeRad)).toFixed(2);
-            const alpha = k < 0.14 ? k / 0.14 : (k > 0.80 ? (1 - k) / 0.20 : 1);
+            const alpha = k < 0.12 ? k / 0.12 : (k > 0.84 ? (1 - k) / 0.16 : 1);
             rayPhoton.setAttribute("cx", px);
             rayPhoton.setAttribute("cy", py);
-            rayPhoton.setAttribute("opacity", (alpha * 0.92).toFixed(3));
+            rayPhoton.setAttribute("opacity", (alpha * 0.90).toFixed(3));
             rayHalo.setAttribute("cx", px);
             rayHalo.setAttribute("cy", py);
-            rayHalo.setAttribute("r", (3.6 + k * 2.2).toFixed(2));
-            rayHalo.setAttribute("opacity", (alpha * 0.36).toFixed(3));
+            rayHalo.setAttribute("r", (3.6 + k * 2.0).toFixed(2));
+            rayHalo.setAttribute("opacity", (alpha * 0.34).toFixed(3));
           } else {
             rayPhoton.setAttribute("opacity", "0");
             rayHalo.setAttribute("opacity", "0");
           }
+
+          // Sequential harmonic resonance ripples when ray crosses R1 (r=48), R2 (r=86), R3 (r=124)
+          const hitStarts = [0.20, 0.34, 0.48];
+          const hitDur = 0.28;
+          for (let i = 0; i < rayResRings.length; i++) {
+            const local = (rayU - hitStarts[i]) / hitDur;
+            if (local >= 0 && local <= 1) {
+              const e = 1 - Math.pow(1 - local, 2);
+              rayResRings[i].setAttribute("r", (3.8 + e * 7.2).toFixed(2));
+              rayResRings[i].setAttribute("opacity", ((1 - local) * 0.56).toFixed(3));
+            } else {
+              rayResRings[i].setAttribute("opacity", "0");
+            }
+          }
+        }, function resetOrbits() {
+          r3OuterCircle.setAttribute("stroke-dashoffset", "0");
+          r3OrreryG.setAttribute("transform", `rotate(0 ${CX} ${CY})`);
+          r2OrreryG.setAttribute("transform", `rotate(0 ${CX} ${CY})`);
+          r1BreathRing.setAttribute("r", "48");
+          r1BreathRing.setAttribute("opacity", "0");
+          r1InnerCircle.setAttribute("stroke-width", "1.05");
+          rayPhoton.setAttribute("opacity", "0");
+          rayHalo.setAttribute("opacity", "0");
+          rayResRings.forEach(ring => ring.setAttribute("opacity", "0"));
         });
       })();
 
@@ -1043,7 +1228,7 @@
         el("circle", { cx: 410, cy: 11, r: "4.8", fill: ACCENT }, legG);
         textEl("核心特征", { x: 420, y: 14.5, "font-family": FONT_SANS, "font-size": "10.5", fill: ACCENT }, legG);
 
-        // Crosshair guide lines (hidden until hover)
+        // Crosshair guide lines (interactive hover)
         const guideRowLine = el("line", {
           x1: xRowLabel, y1: 0, x2: 806, y2: 0,
           stroke: INK_42, "stroke-width": "0.9", opacity: "0"
@@ -1076,16 +1261,20 @@
         }, svg);
 
         const rowLabelEls = [];
+        const rowRuleEls = [];
+        const countLabelEls = [];
+        const propBars = [];
         const cellEls = [];
 
         rows.forEach((rName, rIdx) => {
           const ry = yStart + rIdx * rowH;
 
           // Subtle horizontal guide line only (zero vertical borders, zero box)
-          el("line", {
+          const ruleLine = el("line", {
             x1: xRowLabel, y1: ry + 13, x2: 806, y2: ry + 13,
             stroke: INK_14, "stroke-width": "0.7"
           }, svg);
+          rowRuleEls.push(ruleLine);
 
           const rl = textEl(rName, {
             x: xRowLabel, y: ry + 4,
@@ -1095,20 +1284,23 @@
           rowLabelEls.push(rl);
 
           const activeCount = matrix[rIdx].filter(v => v !== "none").length;
-          textEl(activeCount + " / 4", {
+          const cntText = textEl(activeCount + " / 4", {
             x: xCount, y: ry + 4, "text-anchor": "end",
             "font-family": FONT_MONO, "font-size": "10.5", fill: INK_42
           }, svg);
+          countLabelEls.push(cntText);
 
           // Quantitative proportion bar right next to count
           el("line", {
             x1: xCount + 8, y1: ry + 0.5, x2: xCount + 34, y2: ry + 0.5,
             stroke: INK_14, "stroke-width": "1.5"
           }, svg);
-          el("line", {
-            x1: xCount + 8, y1: ry + 0.5, x2: xCount + 8 + (activeCount / 4) * 26, y2: ry + 0.5,
+          const baseX2 = xCount + 8 + (activeCount / 4) * 26;
+          const barEl = el("line", {
+            x1: xCount + 8, y1: ry + 0.5, x2: baseX2, y2: ry + 0.5,
             stroke: INK_62, "stroke-width": "1.5"
           }, svg);
+          propBars.push({ el: barEl, baseX2: baseX2, maxX2: xCount + 34, activeCount: activeCount });
 
           cols.forEach((cName, cIdx) => {
             const cx = colX[cIdx];
@@ -1144,23 +1336,67 @@
           });
         });
 
+        // Ambient elements: crosshair hairline guides + concentric ripple rings (no full-row sliding block)
+        const matrixAmbientG = el("g", { "class": "eg-ambient-only", "pointer-events": "none" }, svg);
+        const ambRowCross = el("line", {
+          x1: xRowLabel, y1: yStart, x2: 806, y2: yStart,
+          stroke: INK_42, "stroke-width": "0.85", opacity: "0"
+        }, matrixAmbientG);
+        const ambColCross = el("line", {
+          x1: colX[0], y1: yHeader + 10, x2: colX[0], y2: yStart + (rows.length - 1) * rowH + 13,
+          stroke: INK_42, "stroke-width": "0.85", "stroke-dasharray": "2 2", opacity: "0"
+        }, matrixAmbientG);
+        const rippleOuter = el("circle", {
+          cx: colX[0], cy: yStart, r: "6",
+          fill: "none", stroke: ACCENT, "stroke-width": "0.75", opacity: "0"
+        }, matrixAmbientG);
+        const rippleEcho = el("circle", {
+          cx: colX[0], cy: yStart, r: "6",
+          fill: "none", stroke: ACCENT, "stroke-width": "0.55", opacity: "0"
+        }, matrixAmbientG);
+
+        function resetVisualFocusState() {
+          ambRowCross.setAttribute("opacity", "0");
+          ambColCross.setAttribute("opacity", "0");
+          rippleOuter.setAttribute("opacity", "0");
+          rippleEcho.setAttribute("opacity", "0");
+          colHeaderEls.forEach(n => { n.setAttribute("fill", INK); });
+          rowRuleEls.forEach(ln => { ln.setAttribute("stroke", INK_14); ln.setAttribute("stroke-width", "0.7"); });
+          countLabelEls.forEach(c => { c.setAttribute("fill", INK_42); });
+          propBars.forEach(b => {
+            b.el.setAttribute("x2", b.baseX2);
+            b.el.setAttribute("stroke", INK_62);
+            b.el.setAttribute("stroke-width", "1.5");
+          });
+        }
+
         let isHovering = false;
         function highlight(targetR, targetC) {
           isHovering = targetR !== null || targetC !== null;
+          resetVisualFocusState();
+
           if (targetR === null && targetC === null) {
-            guideRowLine.setAttribute("opacity", "0");
-            guideColLine.setAttribute("opacity", "0");
             rowLabelEls.forEach(n => { n.setAttribute("fill", INK); n.style.opacity = "1"; });
             colHeaderEls.forEach(n => { n.setAttribute("fill", INK); n.style.opacity = "1"; });
             cellEls.forEach(c => { c.cg.style.opacity = "1"; });
+            guideRowLine.setAttribute("opacity", "0");
+            guideColLine.setAttribute("opacity", "0");
             setReadout("cat4-readout-3", "交叉对齐 · Module 01–06 × Target A–D", "悬停矩阵交叉圆点或行列标题，激活十字引导线并检视依赖类型。");
             return;
           }
+
           if (targetR !== null) {
             const ry = yStart + targetR * rowH;
             guideRowLine.setAttribute("y1", ry);
             guideRowLine.setAttribute("y2", ry);
             guideRowLine.setAttribute("opacity", "1");
+
+            const bar = propBars[targetR];
+            const isDiffCell = targetC !== null && matrix[targetR][targetC] === "diff";
+            bar.el.setAttribute("x2", Math.min(bar.maxX2, bar.baseX2 + 2.5).toFixed(2));
+            bar.el.setAttribute("stroke", isDiffCell ? ACCENT : INK);
+            bar.el.setAttribute("stroke-width", "2.0");
+            countLabelEls[targetR].setAttribute("fill", isDiffCell ? ACCENT : INK);
           } else {
             guideRowLine.setAttribute("opacity", "0");
           }
@@ -1213,26 +1449,16 @@
           cl.addEventListener("mouseleave", () => highlight(null, null));
         });
 
-        // Ambient semantic motion: 11s row-by-row patrol across Module 01–06 + concentric pulse on solid dots
-        const matrixAmbientG = el("g", { "class": "eg-ambient-only", "pointer-events": "none" }, svg);
-        const patrolBand = el("rect", {
-          x: xRowLabel - 4,
-          y: yStart - 11,
-          width: 806 - xRowLabel + 8,
-          height: 22,
-          fill: "rgba(10,10,10,0.032)",
-          opacity: "0"
-        }, matrixAmbientG);
-        const patrolTick = el("line", {
-          x1: xRowLabel - 6, y1: yStart - 8,
-          x2: xRowLabel - 6, y2: yStart + 8,
-          stroke: ACCENT, "stroke-width": "1.35", opacity: "0"
-        }, matrixAmbientG);
-
-        const pulseRings = cols.map((_, cIdx) => el("circle", {
-          cx: colX[cIdx], cy: yStart, r: "7",
-          fill: "none", stroke: INK_42, "stroke-width": "0.8", opacity: "0"
-        }, matrixAmbientG));
+        // Patrol sequence prioritizing terracotta core nodes + solid core nodes (2.8s per lock)
+        const patrolStops = [
+          { r: 1, c: 0 }, // diff
+          { r: 2, c: 1 }, // diff
+          { r: 0, c: 2 }, // core
+          { r: 4, c: 2 }, // diff
+          { r: 3, c: 0 }, // core
+          { r: 5, c: 3 }  // diff
+        ];
+        const STEP_SEC = 2.8;
 
         bindAmbientMotion(svg, function (t) {
           if (isHovering) {
@@ -1241,61 +1467,79 @@
           }
           matrixAmbientG.setAttribute("opacity", "1");
 
-          const pos = ((t % 11) / 11) * rows.length;
-          const rIdx = Math.floor(pos) % rows.length;
-          const local = pos - Math.floor(pos);
-          const nextIdx = (rIdx + 1) % rows.length;
+          const totalT = STEP_SEC * patrolStops.length;
+          const cyc = t % totalT;
+          const idx = Math.floor(cyc / STEP_SEC) % patrolStops.length;
+          const u = (cyc - idx * STEP_SEC) / STEP_SEC; // 0..1 within current 2.8s beat
+          const stop = patrolStops[idx];
+          const kind = matrix[stop.r][stop.c];
+          const isDiff = kind === "diff";
+          const cx = colX[stop.c];
+          const ry = yStart + stop.r * rowH;
 
-          let ry = yStart + rIdx * rowH;
-          let bandAlpha = 1;
+          // Envelope: smooth rise, hold, graceful fade before next node
+          const env = u < 0.14 ? (u / 0.14) : (u > 0.72 ? Math.max(0, 1 - (u - 0.72) / 0.24) : 1);
 
-          if (rIdx < rows.length - 1) {
-            if (local > 0.72) {
-              const s = (local - 0.72) / 0.28;
-              const eased = s * s * (3 - 2 * s);
-              ry = yStart + (rIdx + eased) * rowH;
-            }
-          } else {
-            // Smooth wrap fade at bottom row -> top row without jarring upward jump
-            if (local > 0.72 && local <= 0.86) {
-              bandAlpha = 1 - (local - 0.72) / 0.14;
-            } else if (local > 0.86) {
-              ry = yStart;
-              bandAlpha = (local - 0.86) / 0.14;
+          // Reset non-active rows/cols cleanly
+          for (let r = 0; r < rows.length; r++) {
+            if (r !== stop.r) {
+              rowRuleEls[r].setAttribute("stroke", INK_14);
+              rowRuleEls[r].setAttribute("stroke-width", "0.7");
+              countLabelEls[r].setAttribute("fill", INK_42);
+              propBars[r].el.setAttribute("x2", propBars[r].baseX2);
+              propBars[r].el.setAttribute("stroke", INK_62);
+              propBars[r].el.setAttribute("stroke-width", "1.5");
             }
           }
+          for (let c = 0; c < cols.length; c++) {
+            if (c !== stop.c) colHeaderEls[c].setAttribute("fill", INK);
+          }
 
-          patrolBand.setAttribute("y", (ry - 11).toFixed(2));
-          patrolBand.setAttribute("opacity", bandAlpha.toFixed(3));
-          patrolTick.setAttribute("y1", (ry - 7.5).toFixed(2));
-          patrolTick.setAttribute("y2", (ry + 7.5).toFixed(2));
-          patrolTick.setAttribute("opacity", (bandAlpha * 0.78).toFixed(3));
+          // Crosshair subtle illumination
+          ambRowCross.setAttribute("y1", ry);
+          ambRowCross.setAttribute("y2", ry);
+          ambRowCross.setAttribute("stroke", isDiff ? ACCENT : INK_42);
+          ambRowCross.setAttribute("opacity", (env * (isDiff ? 0.34 : 0.26)).toFixed(3));
 
-          // Concentric halo flash when dwelling on a row's solid dependency dots (especially core terracotta dot)
-          const pulseRow = local > 0.86 ? nextIdx : rIdx;
-          const pulseActive = local >= 0.08 && local <= 0.68;
-          const p = pulseActive ? (local - 0.08) / 0.60 : 0;
+          ambColCross.setAttribute("x1", cx);
+          ambColCross.setAttribute("x2", cx);
+          ambColCross.setAttribute("stroke", isDiff ? ACCENT : INK_42);
+          ambColCross.setAttribute("opacity", (env * (isDiff ? 0.32 : 0.24)).toFixed(3));
 
-          for (let cIdx = 0; cIdx < cols.length; cIdx++) {
-            const kind = matrix[pulseRow][cIdx];
-            const ring = pulseRings[cIdx];
-            if (!pulseActive || (kind !== "core" && kind !== "diff")) {
-              ring.setAttribute("opacity", "0");
-              continue;
-            }
-            const dotY = yStart + pulseRow * rowH;
-            ring.setAttribute("cy", dotY);
-            if (kind === "diff") {
-              ring.setAttribute("stroke", ACCENT);
-              ring.setAttribute("stroke-width", "0.9");
-              ring.setAttribute("r", (7.6 + p * 6.4).toFixed(2));
-              ring.setAttribute("opacity", (Math.sin(p * Math.PI) * 0.62).toFixed(3));
-            } else {
-              ring.setAttribute("stroke", INK_42);
-              ring.setAttribute("stroke-width", "0.75");
-              ring.setAttribute("r", (6.2 + p * 4.4).toFixed(2));
-              ring.setAttribute("opacity", (Math.sin(p * Math.PI) * 0.44).toFixed(3));
-            }
+          // Row rule & Column label gentle highlight
+          rowRuleEls[stop.r].setAttribute("stroke", env > 0.2 ? INK_42 : INK_14);
+          rowRuleEls[stop.r].setAttribute("stroke-width", (0.7 + env * 0.25).toFixed(2));
+          colHeaderEls[stop.c].setAttribute("fill", env > 0.25 && isDiff ? ACCENT : INK);
+          countLabelEls[stop.r].setAttribute("fill", env > 0.25 ? (isDiff ? ACCENT : INK) : INK_42);
+
+          // Gossamer expanding concentric hairline ripple from the locked dot
+          const rp = Math.min(1, u / 0.85);
+          const rpEase = 1 - Math.pow(1 - rp, 2.4);
+          rippleOuter.setAttribute("cx", cx);
+          rippleOuter.setAttribute("cy", ry);
+          rippleOuter.setAttribute("stroke", isDiff ? ACCENT : INK_62);
+          rippleOuter.setAttribute("r", (5.8 + rpEase * 12.2).toFixed(2));
+          rippleOuter.setAttribute("opacity", (Math.sin(rp * Math.PI) * (isDiff ? 0.62 : 0.44)).toFixed(3));
+
+          const ep = Math.max(0, Math.min(1, (u - 0.10) / 0.80));
+          const epEase = 1 - Math.pow(1 - ep, 2.2);
+          rippleEcho.setAttribute("cx", cx);
+          rippleEcho.setAttribute("cy", ry);
+          rippleEcho.setAttribute("stroke", isDiff ? ACCENT : INK_42);
+          rippleEcho.setAttribute("r", (5.8 + epEase * 8.4).toFixed(2));
+          rippleEcho.setAttribute("opacity", (ep > 0 ? Math.sin(ep * Math.PI) * (isDiff ? 0.34 : 0.24) : 0).toFixed(3));
+
+          // Coupled elastic extension & highlight on the rightmost proportional bar
+          const bar = propBars[stop.r];
+          const pulseShape = u < 0.16 ? (u / 0.16) : (u < 0.72 ? 1 - ((u - 0.16) / 0.56) * 0.45 : Math.max(0, 0.55 * (1 - (u - 0.72) / 0.24)));
+          const bump = Math.sin(Math.min(1, u / 0.48) * Math.PI);
+          const ext = Math.min(bar.maxX2, bar.baseX2 + bump * 3.2);
+          bar.el.setAttribute("x2", ext.toFixed(2));
+          bar.el.setAttribute("stroke", pulseShape > 0.2 ? (isDiff ? ACCENT : INK) : INK_62);
+          bar.el.setAttribute("stroke-width", (1.5 + pulseShape * 0.7).toFixed(2));
+        }, function resetMatrix() {
+          if (!isHovering) {
+            resetVisualFocusState();
           }
         });
       })();
@@ -1308,7 +1552,7 @@
         if (!svg) return;
 
         const defs = el("defs", {}, svg);
-        // 45-deg architectural hatch pattern for Layer 03
+        // Layer 03: 45-deg architectural hatch pattern (seamless period = 7 along rotated X)
         const hatch = el("pattern", {
           id: "cat4-sec-hatch",
           width: "7",
@@ -1317,22 +1561,48 @@
           patternUnits: "userSpaceOnUse"
         }, defs);
         el("line", {
-          x1: "0", y1: "0", x2: "0", y2: "7",
-          stroke: "rgba(10,10,10,0.20)", "stroke-width": "0.85"
+          x1: "3.5", y1: "0", x2: "3.5", y2: "7",
+          stroke: "rgba(10,10,10,0.21)", "stroke-width": "0.85"
         }, hatch);
 
-        // Horizontal fine strata bedding pattern for Layer 05
+        // Layer 05: primary horizontal bedding pattern (dash sum = 8+4+3+7 = 22 === width)
         const bed = el("pattern", {
           id: "cat4-sec-bed",
-          width: "16",
-          height: "6",
+          width: "22",
+          height: "10",
+          patternTransform: "translate(0 0)",
           patternUnits: "userSpaceOnUse"
         }, defs);
         el("line", {
-          x1: "0", y1: "3", x2: "16", y2: "3",
-          stroke: "rgba(10,10,10,0.12)", "stroke-width": "0.65",
-          "stroke-dasharray": "6 3"
+          x1: "0", y1: "2.5", x2: "22", y2: "2.5",
+          stroke: "rgba(10,10,10,0.14)", "stroke-width": "0.7",
+          "stroke-dasharray": "8 4 3 7"
         }, bed);
+
+        // Layer 05: secondary staggered shear undercurrent (dash sum = 6+5+9+6 = 26 === width)
+        const bedSub = el("pattern", {
+          id: "cat4-sec-bed-sub",
+          width: "26",
+          height: "10",
+          patternTransform: "translate(0 0)",
+          patternUnits: "userSpaceOnUse"
+        }, defs);
+        el("line", {
+          x1: "0", y1: "7.5", x2: "26", y2: "7.5",
+          stroke: "rgba(10,10,10,0.10)", "stroke-width": "0.6",
+          "stroke-dasharray": "6 5 9 6"
+        }, bedSub);
+
+        // Layer 02: quiet fine micro-grain pattern
+        const fineGrain = el("pattern", {
+          id: "cat4-sec-fine",
+          width: "10",
+          height: "6",
+          patternTransform: "translate(0 0)",
+          patternUnits: "userSpaceOnUse"
+        }, defs);
+        el("circle", { cx: "2.5", cy: "2", r: "0.55", fill: "rgba(10,10,10,0.14)" }, fineGrain);
+        el("circle", { cx: "7.5", cy: "4.5", r: "0.55", fill: "rgba(10,10,10,0.10)" }, fineGrain);
 
         const TOTAL_DEPTH = 1650;
         const Y_TOP = 26;
@@ -1415,6 +1685,10 @@
           stroke: ACCENT, "stroke-width": "2.2", opacity: "0"
         }, svg);
 
+        let s1Rect = null;
+        let s2FineRect = null;
+        let s4AuraLines = [];
+
         strata.forEach(s => {
           const startU = accUnits;
           const endU = accUnits + s.units;
@@ -1436,12 +1710,19 @@
           }, svg);
           strataEls.push({ s, g });
 
-          el("rect", {
+          const mainRect = el("rect", {
             x: X_COL_L, y: y0, width: COL_W, height: sh,
             fill: s.fill, stroke: s.stroke, "stroke-width": s.sw
           }, g);
 
-          if (s.id === "s3") {
+          if (s.id === "s1") {
+            s1Rect = mainRect;
+          } else if (s.id === "s2") {
+            s2FineRect = el("rect", {
+              x: X_COL_L, y: y0, width: COL_W, height: sh,
+              fill: "url(#cat4-sec-fine)", stroke: "none"
+            }, g);
+          } else if (s.id === "s3") {
             const xMid = X_COL_L + COL_W * 0.56;
             el("line", {
               x1: xMid, y1: y0 + 8, x2: xMid, y2: y1 - 8,
@@ -1456,15 +1737,44 @@
               "font-family": FONT_MONO, "font-size": "9.8", fill: INK_88
             }, g);
           } else if (s.id === "s4") {
+            // Rigid steel-plate barrier: top & bottom crisp dark boundary lines + subtle high-tension glow aura
+            const auraTopOuter = el("line", {
+              x1: X_COL_L, y1: y0, x2: X_COL_R, y2: y0,
+              stroke: ACCENT, "stroke-width": "4.2", opacity: "0", "class": "eg-ambient-only"
+            }, g);
+            const auraBotOuter = el("line", {
+              x1: X_COL_L, y1: y1, x2: X_COL_R, y2: y1,
+              stroke: ACCENT, "stroke-width": "4.2", opacity: "0", "class": "eg-ambient-only"
+            }, g);
+            const auraTopInner = el("line", {
+              x1: X_COL_L, y1: (y0 + 1.4).toFixed(2), x2: X_COL_R, y2: (y0 + 1.4).toFixed(2),
+              stroke: INK, "stroke-width": "0.65", opacity: "0", "class": "eg-ambient-only"
+            }, g);
+            const auraBotInner = el("line", {
+              x1: X_COL_L, y1: (y1 - 1.4).toFixed(2), x2: X_COL_R, y2: (y1 - 1.4).toFixed(2),
+              stroke: INK, "stroke-width": "0.65", opacity: "0", "class": "eg-ambient-only"
+            }, g);
+            s4AuraLines = [auraTopOuter, auraBotOuter, auraTopInner, auraBotInner];
+
+            // Primary crisp dark barrier edges (motionless steel frame)
             el("line", {
               x1: X_COL_L, y1: y0, x2: X_COL_R, y2: y0,
-              stroke: ACCENT, "stroke-width": "1.6"
+              stroke: INK, "stroke-width": "1.35"
             }, g);
+            el("line", {
+              x1: X_COL_L, y1: y1, x2: X_COL_R, y2: y1,
+              stroke: INK, "stroke-width": "1.35"
+            }, g);
+
             textEl("CRITICAL BOUNDARY · 关键隔离切面", {
               x: X_COL_L + 12, y: yMid + 3.2,
               "font-family": FONT_MONO, "font-size": "9.5", fill: ACCENT
             }, g);
           } else if (s.id === "s5") {
+            el("rect", {
+              x: X_COL_L, y: y0, width: COL_W, height: sh,
+              fill: "url(#cat4-sec-bed-sub)", stroke: "none"
+            }, g);
             textEl("STRATUM BEDDING · 连续分布区", {
               x: X_COL_L + 12, y: yMid + 3.5,
               "font-family": FONT_MONO, "font-size": "9.8", fill: INK_62
@@ -1538,43 +1848,52 @@
           item.g.addEventListener("blur", () => focusStratum(null));
         });
 
-        // Ambient semantic motion: 10s uniform linear depth scanline (0 -> 1650) + synced left ruler tick
-        const secAmbientG = el("g", { "class": "eg-ambient-only", "pointer-events": "none" }, svg);
-        const scanLine = el("line", {
-          x1: X_COL_L, y1: Y_TOP, x2: X_COL_R, y2: Y_TOP,
-          stroke: ACCENT, "stroke-width": "0.8", opacity: "0.65"
-        }, secAmbientG);
-        const axisTick = el("line", {
-          x1: X_AXIS, y1: Y_TOP, x2: X_AXIS + 7, y2: Y_TOP,
-          stroke: ACCENT, "stroke-width": "1.05", opacity: "0.65"
-        }, secAmbientG);
-
+        // Multi-layer native material flows:
+        // - Layer 03: continuous 45° diagonal hatch flow
+        // - Layer 05: deep-sea staggered horizontal bedding shear (opposite slow drifts)
+        // - Layer 01/02: quiet low-amplitude micro-tremor
+        // - Layer 04: rigid motionless steel barrier with taut top/bottom boundary tension glow
         bindAmbientMotion(svg, function (t) {
-          const u = (t % 10) / 10;
-          let y = Y_TOP;
-          let env = 1;
+          const speedScale = isStratumHover ? 0.5 : 1;
 
-          if (u <= 0.94) {
-            y = Y_TOP + (u / 0.94) * H;
-          } else if (u <= 0.97) {
-            y = Y_BOT;
-            env = 1 - (u - 0.94) / 0.03;
-          } else {
-            y = Y_TOP;
-            env = (u - 0.97) / 0.03;
+          // Layer 03: seamless 45° perpendicular hatch slide (period 7px)
+          const hatchShift = (t * 2.8) % 7;
+          hatch.setAttribute("patternTransform", `rotate(45 0 0) translate(${hatchShift.toFixed(2)} 0)`);
+
+          // Layer 05: staggered horizontal undercurrent shear (period 22px right, 26px left)
+          const bedDx = (t * 2.4) % 22;
+          const bedSubDx = -((t * 1.65) % 26);
+          bed.setAttribute("patternTransform", `translate(${bedDx.toFixed(2)} 0)`);
+          bedSub.setAttribute("patternTransform", `translate(${bedSubDx.toFixed(2)} 0)`);
+
+          // Layer 01 / 02: quiet low-amplitude micro-tremor
+          if (s1Rect) {
+            const s1Op = 0.095 + Math.sin(t * 1.7) * 0.015;
+            s1Rect.setAttribute("fill", `rgba(10,10,10,${s1Op.toFixed(3)})`);
+          }
+          if (s2FineRect) {
+            const fineDx = Math.sin(t * 1.4) * 0.75;
+            const fineDy = Math.cos(t * 1.1) * 0.25;
+            fineGrain.setAttribute("patternTransform", `translate(${fineDx.toFixed(2)} ${fineDy.toFixed(2)})`);
           }
 
-          const hoverMul = isStratumHover ? 0.35 : 1;
-          const op = (0.65 * env * hoverMul).toFixed(3);
-          const yy = y.toFixed(2);
-
-          scanLine.setAttribute("y1", yy);
-          scanLine.setAttribute("y2", yy);
-          scanLine.setAttribute("opacity", op);
-
-          axisTick.setAttribute("y1", yy);
-          axisTick.setAttribute("y2", yy);
-          axisTick.setAttribute("opacity", op);
+          // Layer 04: motionless steel plate, taut upper & lower boundary tension glow
+          const tension = 0.5 + 0.5 * Math.sin(t * ((Math.PI * 2) / 3.8));
+          const outerOp = (0.08 + tension * 0.12) * speedScale;
+          const innerOp = (0.14 + tension * 0.22) * speedScale;
+          if (s4AuraLines.length === 4) {
+            s4AuraLines[0].setAttribute("opacity", outerOp.toFixed(3));
+            s4AuraLines[1].setAttribute("opacity", outerOp.toFixed(3));
+            s4AuraLines[2].setAttribute("opacity", innerOp.toFixed(3));
+            s4AuraLines[3].setAttribute("opacity", innerOp.toFixed(3));
+          }
+        }, function resetCrossSection() {
+          hatch.setAttribute("patternTransform", "rotate(45 0 0)");
+          bed.setAttribute("patternTransform", "translate(0 0)");
+          bedSub.setAttribute("patternTransform", "translate(0 0)");
+          fineGrain.setAttribute("patternTransform", "translate(0 0)");
+          if (s1Rect) s1Rect.setAttribute("fill", "rgba(10,10,10,0.10)");
+          s4AuraLines.forEach(ln => ln.setAttribute("opacity", "0"));
         });
       })();
     })();

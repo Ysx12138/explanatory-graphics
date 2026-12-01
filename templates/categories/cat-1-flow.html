@@ -1,22 +1,4 @@
 <section class="cat-section" id="cat-1">
-  <style>
-    @keyframes cat1SankeyFlow {
-      from { stroke-dashoffset: 24; }
-      to { stroke-dashoffset: 0; }
-    }
-    #cat-1 .cat1-sankey-dash {
-      stroke-dasharray: 4 20;
-      animation: cat1SankeyFlow 7.2s linear infinite;
-    }
-    html.motion-off #cat-1 .cat1-sankey-dash {
-      animation-play-state: paused !important;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      #cat-1 .cat1-sankey-dash {
-        animation: none !important;
-      }
-    }
-  </style>
   <div class="cat-head grid">
     <div class="cat-idx"><i>I.</i> 流向与筛选</div>
     <h2 class="cat-title">从哪里来，经由何处，去往哪里</h2>
@@ -103,14 +85,27 @@
         return t;
       }
 
-      function bindAmbientMotion(svgEl, stepFn) {
+      function bindAmbientMotion(svgEl, stepFn, resetFn) {
+        if (!svgEl || typeof stepFn !== "function") return;
         if (window.__EG_MOTION__) {
-          window.__EG_MOTION__.observe(svgEl, stepFn);
+          window.__EG_MOTION__.observe(svgEl, stepFn, resetFn);
         } else {
-          var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          if (reduced) return;
+          var mq = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
+          var isReduced = !!(mq && mq.matches);
+          var isOff = document.documentElement.classList.contains("motion-off") || isReduced;
+          if (isOff && typeof resetFn === "function") resetFn();
+          if (isReduced) return;
+
+          var wasOff = isOff;
           (function loop(now) {
-            if (!document.documentElement.classList.contains("motion-off") && !document.hidden) stepFn(now * 0.001);
+            var nowOff = document.documentElement.classList.contains("motion-off") || (mq && mq.matches);
+            if (nowOff) {
+              if (!wasOff && typeof resetFn === "function") resetFn();
+              wasOff = true;
+            } else {
+              wasOff = false;
+              if (!document.hidden) stepFn(now * 0.001);
+            }
             requestAnimationFrame(loop);
           })(performance.now());
         }
@@ -118,7 +113,7 @@
 
       /* ================================================================
        * Fig. 1.1 · 线束图（Bundle / Filter Flow）
-       * 38 条初始线 -> 中线阈值拦截 24 条 -> 14 条贯通至 [01]..[14]
+       * Fiber Optic Flux + Gate Recoil
        * ================================================================ */
       (function renderFig1() {
         const svg = document.getElementById("cat1-fig1-svg");
@@ -129,6 +124,25 @@
         const X_END = 748;
         const Y_TOP = 54;
         const Y_BOT = 282;
+
+        // 柔和光纤渐变定义（端头淡入淡出，过闸门微亮）
+        const defs = el("defs", {}, svg);
+        function makeFluxGrad(id, color, peakOpacity) {
+          const grad = el("linearGradient", {
+            id: id,
+            gradientUnits: "userSpaceOnUse",
+            x1: X_START, y1: 0,
+            x2: X_END, y2: 0
+          }, defs);
+          el("stop", { offset: "0%", "stop-color": color, "stop-opacity": 0 }, grad);
+          el("stop", { offset: "10%", "stop-color": color, "stop-opacity": (peakOpacity * 0.55).toFixed(3) }, grad);
+          el("stop", { offset: "52%", "stop-color": color, "stop-opacity": peakOpacity.toFixed(3) }, grad);
+          el("stop", { offset: "90%", "stop-color": color, "stop-opacity": (peakOpacity * 0.55).toFixed(3) }, grad);
+          el("stop", { offset: "100%", "stop-color": color, "stop-opacity": 0 }, grad);
+          return grad;
+        }
+        makeFluxGrad("cat1-f1-grad-ink", INK, 0.42);
+        makeFluxGrad("cat1-f1-grad-accent", ACCENT, 0.72);
 
         // 顶部抽象坐标直标
         addText("In · 38", {
@@ -148,12 +162,16 @@
           fill: INK, "fill-opacity": 0.88, "text-anchor": "end"
         }, svg);
 
-        // 14 条通过阈值的确定性索引（共 38 条：0..37）
         const PASS_SET = new Set([1, 4, 6, 9, 12, 14, 17, 19, 22, 24, 27, 30, 33, 36]);
-        const HERO_PASS_INDEX = 6; // 第 7 条（[07]）作为默认点缀
+        const HERO_PASS_INDEX = 6; // [07]
 
         const gBlocked = el("g", { id: "cat1-f1-blocked" }, svg);
         const gPassed = el("g", { id: "cat1-f1-passed" }, svg);
+        const gAmbient = el("g", {
+          id: "cat1-f1-ambient",
+          class: "eg-ambient-only",
+          "pointer-events": "none"
+        }, svg);
         const gHits = el("g", { id: "cat1-f1-hits" }, svg);
 
         // 左侧基准细刻度线
@@ -172,6 +190,11 @@
         const blockedLines = [];
         let passCounter = 0;
         let blockCounter = 0;
+        let activeFocusIdx = null;
+
+        function buildBlockPath(ys, xStop, yTarget) {
+          return `M ${X_START} ${ys.toFixed(1)} C ${(X_START + 110).toFixed(1)} ${ys.toFixed(1)}, ${(xStop - 90).toFixed(1)} ${yTarget.toFixed(1)}, ${xStop.toFixed(1)} ${yTarget.toFixed(1)}`;
+        }
 
         for (let i = 0; i < 38; i++) {
           const ys = Y_TOP + (i / 37) * (Y_BOT - Y_TOP);
@@ -179,7 +202,6 @@
           if (PASS_SET.has(i)) {
             const k = passCounter++;
             const ye = Y_TOP + 2 + (k / 13) * (Y_BOT - Y_TOP - 4);
-            // 穿阈值处向中部温和收束再展开，体现束流质感
             const yg = Y_TOP + 24 + (k / 13) * (Y_BOT - Y_TOP - 48);
 
             const d1 = `M ${X_START} ${ys.toFixed(1)} C ${(X_START + 130).toFixed(1)} ${ys.toFixed(1)}, ${(X_GATE - 120).toFixed(1)} ${yg.toFixed(1)}, ${X_GATE} ${yg.toFixed(1)}`;
@@ -214,7 +236,22 @@
               "fill-opacity": isHero ? 1 : 0.62
             }, gPassed);
 
-            // 右半侧热区
+            // 光纤流丝错落参数：44..76 实段，116..130 留白
+            const dashLen = 44 + ((k * 7) % 33);
+            const gapLen = 116 + ((k * 5) % 15);
+            const cycleLen = dashLen + gapLen;
+
+            const fluxEl = el("path", {
+              d: dFull,
+              fill: "none",
+              stroke: isHero ? "url(#cat1-f1-grad-accent)" : "url(#cat1-f1-grad-ink)",
+              "stroke-width": isHero ? 2.0 : 1.5,
+              "stroke-linecap": "round",
+              "stroke-dasharray": `${dashLen} ${gapLen}`,
+              "stroke-dashoffset": "0",
+              "stroke-opacity": "0"
+            }, gAmbient);
+
             const dRight = `M ${X_GATE} ${yg.toFixed(1)} C ${(X_GATE + 110).toFixed(1)} ${yg.toFixed(1)}, ${(X_END - 130).toFixed(1)} ${ye.toFixed(1)}, ${X_END + 36} ${ye.toFixed(1)}`;
             const hitEl = el("path", {
               d: dRight,
@@ -224,15 +261,19 @@
               style: "cursor:pointer;"
             }, gHits);
 
-            passedLines.push({ pathEl, dotEl, labelEl, hitEl, isHero });
+            passedLines.push({
+              pathEl, dotEl, labelEl, hitEl, fluxEl, isHero,
+              cycleLen,
+              speed: isHero ? 36 : (26 + (k % 5) * 3.2),
+              phaseOffset: ((k * 0.6180339887) % 1) * cycleLen
+            });
           } else {
             const b = blockCounter++;
-            // 被拦截的 24 条在阈值前不同位置止步（342..388）
             const xStop = 342 + ((b * 17) % 44);
             const yDrift = ys + Math.sin(b * 1.45) * 12;
             const yTarget = Math.max(Y_TOP, Math.min(Y_BOT, yDrift));
 
-            const dBlock = `M ${X_START} ${ys.toFixed(1)} C ${(X_START + 110).toFixed(1)} ${ys.toFixed(1)}, ${(xStop - 90).toFixed(1)} ${yTarget.toFixed(1)}, ${xStop.toFixed(1)} ${yTarget.toFixed(1)}`;
+            const dBlock = buildBlockPath(ys, xStop, yTarget);
             const blockPathEl = el("path", {
               d: dBlock,
               fill: "none",
@@ -241,18 +282,35 @@
               "stroke-opacity": 0.18
             }, gBlocked);
 
-            // 止步短刻线
-            el("line", {
+            const stopTickEl = el("line", {
               x1: xStop.toFixed(1), y1: (yTarget - 2.2).toFixed(1),
               x2: xStop.toFixed(1), y2: (yTarget + 2.2).toFixed(1),
               stroke: INK, "stroke-width": 0.9, "stroke-opacity": 0.28
             }, gBlocked);
 
-            blockedLines.push({ pathEl: blockPathEl, xStop, yTarget });
+            // 中央 Threshold 竖线上的极细短刻痕（1.5px 高）
+            const gateTickEl = el("line", {
+              x1: X_GATE, y1: (yTarget - 0.75).toFixed(2),
+              x2: X_GATE, y2: (yTarget + 0.75).toFixed(2),
+              stroke: INK, "stroke-width": 2.1, "stroke-opacity": 0
+            }, gAmbient);
+
+            blockedLines.push({
+              pathEl: blockPathEl,
+              stopTickEl,
+              gateTickEl,
+              ys,
+              xStop,
+              yTarget,
+              baseD: dBlock,
+              period: 6.4 + (b % 5) * 0.62,
+              phase: (b * 0.3819660113 + 0.13) % 1
+            });
           }
         }
 
         function setFocus(activeIdx) {
+          activeFocusIdx = activeIdx;
           passedLines.forEach((item, idx) => {
             const on = activeIdx === null ? item.isHero : idx === activeIdx;
             const dim = activeIdx !== null && idx !== activeIdx;
@@ -264,6 +322,8 @@
             item.dotEl.setAttribute("r", on ? "2.8" : "1.8");
             item.labelEl.setAttribute("fill", on ? ACCENT : INK);
             item.labelEl.setAttribute("fill-opacity", on ? "1" : dim ? "0.28" : "0.62");
+
+            item.fluxEl.setAttribute("stroke", on ? "url(#cat1-f1-grad-accent)" : "url(#cat1-f1-grad-ink)");
           });
         }
 
@@ -272,117 +332,81 @@
           item.hitEl.addEventListener("mouseleave", () => setFocus(null));
         });
 
-        // Fig 1.1 独立环境态语义微动效图层
-        const gAmbient = el("g", {
-          id: "cat1-f1-ambient",
-          class: "eg-ambient-only",
-          "pointer-events": "none"
-        });
-        svg.insertBefore(gAmbient, gHits);
-
-        const passParticles = passedLines.map((item, idx) => {
-          const dot = el("circle", {
-            cx: X_START,
-            cy: Y_TOP,
-            r: item.isHero ? 1.85 : 1.5,
-            fill: item.isHero ? ACCENT : INK,
-            "fill-opacity": 0
-          }, gAmbient);
-          return {
-            pathEl: item.pathEl,
-            dot,
-            isHero: item.isHero,
-            period: item.isHero ? 7.8 : 8.2 + (idx % 4) * 0.45,
-            phase: item.isHero ? 0.12 : ((idx * 0.6180339887) % 1),
-            duty: item.isHero ? 0.92 : 0.68,
-            len: 0
-          };
-        });
-
-        const blockParticles = blockedLines.map((item, idx) => {
-          const dot = el("circle", {
-            cx: X_START,
-            cy: Y_TOP,
-            r: 1.25,
-            fill: INK,
-            "fill-opacity": 0
-          }, gAmbient);
-          const flash = el("circle", {
-            cx: item.xStop.toFixed(1),
-            cy: item.yTarget.toFixed(1),
-            r: 1.2,
-            fill: "none",
-            stroke: INK,
-            "stroke-width": 0.85,
-            "stroke-opacity": 0
-          }, gAmbient);
-          return {
-            pathEl: item.pathEl,
-            dot,
-            flash,
-            period: 6.8 + (idx % 5) * 0.55,
-            phase: ((idx * 0.3819660113 + 0.17) % 1),
-            len: 0
-          };
-        });
+        function resetFig1() {
+          for (let i = 0; i < passedLines.length; i++) {
+            passedLines[i].fluxEl.setAttribute("stroke-dashoffset", "0");
+            passedLines[i].fluxEl.setAttribute("stroke-opacity", "0");
+          }
+          for (let j = 0; j < blockedLines.length; j++) {
+            const b = blockedLines[j];
+            b.pathEl.setAttribute("d", b.baseD);
+            b.stopTickEl.setAttribute("x1", b.xStop.toFixed(1));
+            b.stopTickEl.setAttribute("x2", b.xStop.toFixed(1));
+            b.stopTickEl.setAttribute("y1", (b.yTarget - 2.2).toFixed(1));
+            b.stopTickEl.setAttribute("y2", (b.yTarget + 2.2).toFixed(1));
+            b.gateTickEl.setAttribute("stroke-opacity", "0");
+          }
+        }
 
         bindAmbientMotion(svg, function (t) {
-          for (let i = 0; i < passParticles.length; i++) {
-            const p = passParticles[i];
-            if (!p.len) p.len = p.pathEl.getTotalLength();
-            const raw = ((t / p.period) + p.phase) % 1;
-            if (raw >= p.duty) {
-              p.dot.setAttribute("fill-opacity", "0");
-              continue;
-            }
-            const u = raw / p.duty;
-            const env = u < 0.08 ? (u / 0.08) : (u > 0.90 ? (1 - u) / 0.10 : 1);
-            const pt = p.pathEl.getPointAtLength(u * p.len);
-            p.dot.setAttribute("cx", pt.x.toFixed(1));
-            p.dot.setAttribute("cy", pt.y.toFixed(1));
-            p.dot.setAttribute("fill-opacity", (env * (p.isHero ? 0.9 : 0.54)).toFixed(3));
+          // 1. 14 条通过线的光纤渐变流丝连续滑过闸门
+          for (let i = 0; i < passedLines.length; i++) {
+            const p = passedLines[i];
+            const on = activeFocusIdx === null ? p.isHero : i === activeFocusIdx;
+            const dim = activeFocusIdx !== null && i !== activeFocusIdx;
+            const offset = -((t * p.speed + p.phaseOffset) % p.cycleLen);
+            p.fluxEl.setAttribute("stroke-dashoffset", offset.toFixed(2));
+            p.fluxEl.setAttribute("stroke-opacity", on ? "0.95" : dim ? "0.22" : "0.78");
           }
 
-          for (let j = 0; j < blockParticles.length; j++) {
-            const b = blockParticles[j];
-            if (!b.len) b.len = b.pathEl.getTotalLength();
+          // 2. 24 条被拦端头阻尼回弹微颤（±2px）+ Threshold 竖线对应 y 亮起 1.5px 短刻痕
+          for (let j = 0; j < blockedLines.length; j++) {
+            const b = blockedLines[j];
             const raw = ((t / b.period) + b.phase) % 1;
-            // 0..0.32 沿线行进至 Threshold 门前；0.32..0.44 轻闪后熄灭；其余静默
-            if (raw < 0.32) {
-              const u = raw / 0.32;
-              const env = u < 0.12 ? (u / 0.12) : 1;
-              const pt = b.pathEl.getPointAtLength(u * b.len);
-              b.dot.setAttribute("cx", pt.x.toFixed(1));
-              b.dot.setAttribute("cy", pt.y.toFixed(1));
-              b.dot.setAttribute("fill-opacity", (env * 0.36).toFixed(3));
-              b.flash.setAttribute("stroke-opacity", "0");
-            } else if (raw < 0.44) {
-              const f = (raw - 0.32) / 0.12;
-              const fade = 1 - f;
-              b.dot.setAttribute("cx", blockedLines[j].xStop.toFixed(1));
-              b.dot.setAttribute("cy", blockedLines[j].yTarget.toFixed(1));
-              b.dot.setAttribute("fill-opacity", (fade * 0.34).toFixed(3));
-              b.flash.setAttribute("r", (1.2 + f * 2.6).toFixed(2));
-              b.flash.setAttribute("stroke-opacity", (Math.sin(f * Math.PI) * 0.38).toFixed(3));
+            // 0..0.28 为阻尼碰撞回弹窗口，其余时间静置原位
+            if (raw < 0.28) {
+              const u = raw / 0.28;
+              // 柔和阻尼振荡：先轻触前探微收，随后 -2px 回缩并衰减回正
+              const env = Math.sin(u * Math.PI) * Math.exp(-2.6 * u);
+              const recoil = -2.0 * Math.sin(u * Math.PI * 2.2) * env;
+              const xNow = b.xStop + recoil;
+              b.pathEl.setAttribute("d", buildBlockPath(b.ys, xNow, b.yTarget));
+              b.stopTickEl.setAttribute("x1", xNow.toFixed(2));
+              b.stopTickEl.setAttribute("x2", xNow.toFixed(2));
+              const tickHalf = 2.2 - Math.abs(recoil) * 0.16;
+              b.stopTickEl.setAttribute("y1", (b.yTarget - tickHalf).toFixed(2));
+              b.stopTickEl.setAttribute("y2", (b.yTarget + tickHalf).toFixed(2));
+
+              // 中央 Threshold 竖线对应 y 坐标的 1.5px 高短刻痕亮起并消散
+              if (u < 0.52) {
+                const fu = u / 0.52;
+                const flash = Math.sin(fu * Math.PI) * (1 - fu * 0.35);
+                b.gateTickEl.setAttribute("stroke-opacity", (flash * 0.68).toFixed(3));
+              } else {
+                b.gateTickEl.setAttribute("stroke-opacity", "0");
+              }
             } else {
-              b.dot.setAttribute("fill-opacity", "0");
-              b.flash.setAttribute("stroke-opacity", "0");
+              b.pathEl.setAttribute("d", b.baseD);
+              b.stopTickEl.setAttribute("x1", b.xStop.toFixed(1));
+              b.stopTickEl.setAttribute("x2", b.xStop.toFixed(1));
+              b.stopTickEl.setAttribute("y1", (b.yTarget - 2.2).toFixed(1));
+              b.stopTickEl.setAttribute("y2", (b.yTarget + 2.2).toFixed(1));
+              b.gateTickEl.setAttribute("stroke-opacity", "0");
             }
           }
-        });
+        }, resetFig1);
       })();
 
       /* ================================================================
        * Fig. 1.2 · 桑基图（Sankey Flow）
-       * 120 单位总流量：A(68) + B(52) -> Hub(120) -> Out 1..4
+       * Proportional Internal Streamlines (1..5 threads inside clipPath) + Hub Breathing
        * ================================================================ */
       (function renderFig2() {
         const svg = document.getElementById("cat1-fig2-svg");
         if (!svg) return;
 
-        // 严格守恒流矩阵 (总计 120)
-        // A: 30 + 20 + 12 + 6 = 68
-        // B: 18 + 14 + 12 + 8 = 52
+        const defs = el("defs", {}, svg);
+
         const groups = [
           { id: "A", label: "A", sub: "68", total: 68 },
           { id: "B", label: "B", sub: "52", total: 52 }
@@ -401,7 +425,6 @@
         const X_RIGHT = 668;
         const BAR_W = 2;
 
-        // 顶部列注
         addText("Source", {
           x: X_LEFT, y: 20, "font-family": FONT_MONO, "font-size": 11.5,
           fill: INK, "fill-opacity": 0.45, "text-anchor": "end"
@@ -415,7 +438,6 @@
           fill: INK, "fill-opacity": 0.45, "text-anchor": "start"
         }, svg);
 
-        // 垂直布局计算
         const totalH = 120 * SCALE;
         const leftGap = 28;
         const leftTop = 58 + (226 - (totalH + leftGap)) / 2;
@@ -426,7 +448,6 @@
         const rightTotalH = totalH + rightGap * 3;
         const rightTop = 58 + (226 - rightTotalH) / 2;
 
-        // 左侧源节点坐标
         let curY = leftTop;
         groups.forEach((g) => {
           g.y0 = curY;
@@ -436,7 +457,6 @@
           curY = g.y1 + leftGap;
         });
 
-        // 中间节点坐标
         const midNode = { y0: midTop, h: totalH, y1: midTop + totalH };
         let midCursor = midNode.y0;
         let rightCursor = rightTop;
@@ -459,12 +479,21 @@
                  `L ${x2} ${y2b.toFixed(1)} C ${cx2.toFixed(1)} ${y2b.toFixed(1)}, ${cx1.toFixed(1)} ${y1b.toFixed(1)}, ${x1} ${y1b.toFixed(1)} Z`;
         }
 
-        function centerCurve(x1, y1a, y1b, x2, y2a, y2b) {
-          const y1 = (y1a + y1b) * 0.5;
-          const y2 = (y2a + y2b) * 0.5;
+        function streamCurveAt(x1, y1a, y1b, x2, y2a, y2b, frac) {
+          const y1 = y1a + (y1b - y1a) * frac;
+          const y2 = y2a + (y2b - y2a) * frac;
           const cx1 = x1 + (x2 - x1) * 0.48;
           const cx2 = x2 - (x2 - x1) * 0.48;
           return `M ${x1} ${y1.toFixed(1)} C ${cx1.toFixed(1)} ${y1.toFixed(1)}, ${cx2.toFixed(1)} ${y2.toFixed(1)}, ${x2} ${y2.toFixed(1)}`;
+        }
+
+        // 与流量数值严格成正比的 1–5 股流丝映射
+        function threadCountForVal(val) {
+          if (val <= 10) return 1;
+          if (val <= 18) return 2;
+          if (val <= 26) return 3;
+          if (val <= 36) return 4;
+          return 5;
         }
 
         const gRibbons = el("g", { id: "cat1-f2-ribbons" }, svg);
@@ -477,6 +506,46 @@
         const gHits = el("g", { id: "cat1-f2-hits" }, svg);
 
         const targetVisuals = [];
+        const allStreamThreads = [];
+
+        function createClippedStreams(clipId, ribbonD, x1, y1a, y1b, x2, y2a, y2b, val, isAccent, targetIdx, seed) {
+          const cp = el("clipPath", { id: clipId }, defs);
+          el("path", { d: ribbonD }, cp);
+
+          const gClip = el("g", { "clip-path": `url(#${clipId})` }, gAmbient);
+          const count = threadCountForVal(val);
+          const threads = [];
+
+          for (let s = 0; s < count; s++) {
+            const frac = count === 1 ? 0.5 : (0.16 + (s / (count - 1)) * 0.68);
+            const dash = 36 + ((seed + s * 5) % 18);
+            const gap = 58 + ((seed * 3 + s * 7) % 24);
+            const cycle = dash + gap;
+
+            const threadEl = el("path", {
+              d: streamCurveAt(x1, y1a, y1b, x2, y2a, y2b, frac),
+              fill: "none",
+              stroke: isAccent ? ACCENT : INK,
+              "stroke-width": 0.85,
+              "stroke-linecap": "round",
+              "stroke-dasharray": `${dash} ${gap}`,
+              "stroke-dashoffset": "0",
+              "stroke-opacity": "0.16"
+            }, gClip);
+
+            const rec = {
+              el: threadEl,
+              targetIdx,
+              isHeroDefault: isAccent,
+              cycle,
+              speed: 11.5 + ((seed + s) % 3) * 1.4,
+              phase: (((seed * 0.37 + s * 0.23) % 1) * cycle)
+            };
+            threads.push(rec);
+            allStreamThreads.push(rec);
+          }
+          return threads;
+        }
 
         targets.forEach((t, idx) => {
           const hA = t.fromA * SCALE;
@@ -529,38 +598,11 @@
             "stroke-opacity": t.hero ? 0.65 : 0
           }, gRibbons);
 
-          // 守恒流带正中微虚线流（独立动效层）
-          el("path", {
-            d: centerCurve(X_LEFT + BAR_W, aY0, aY1, X_MID, midAY0, midAY1),
-            class: "cat1-sankey-dash",
-            fill: "none",
-            stroke: INK,
-            "stroke-width": 1.0,
-            "stroke-opacity": 0.28,
-            style: `animation-delay:${(-(idx * 1.15)).toFixed(2)}s;`
-          }, gAmbient);
+          // 各流带内部严格裁切并成正比的 1–5 股平行流丝
+          const threadsLA = createClippedStreams(`cat1-f2-clip-la-${idx}`, dLeftA, X_LEFT + BAR_W, aY0, aY1, X_MID, midAY0, midAY1, t.fromA, false, idx, idx * 3 + 1);
+          const threadsLB = createClippedStreams(`cat1-f2-clip-lb-${idx}`, dLeftB, X_LEFT + BAR_W, bY0, bY1, X_MID, midBY0, midBY1, t.fromB, false, idx, idx * 3 + 2);
+          const threadsR = createClippedStreams(`cat1-f2-clip-r-${idx}`, dRight, X_MID + BAR_W, t.midY0, t.midY1, X_RIGHT, t.rightY0, t.rightY1, t.total, t.hero, idx, idx * 3 + 3);
 
-          el("path", {
-            d: centerCurve(X_LEFT + BAR_W, bY0, bY1, X_MID, midBY0, midBY1),
-            class: "cat1-sankey-dash",
-            fill: "none",
-            stroke: INK,
-            "stroke-width": 1.0,
-            "stroke-opacity": 0.28,
-            style: `animation-delay:${(-(idx * 1.15 + 0.55)).toFixed(2)}s;`
-          }, gAmbient);
-
-          el("path", {
-            d: centerCurve(X_MID + BAR_W, t.midY0, t.midY1, X_RIGHT, t.rightY0, t.rightY1),
-            class: "cat1-sankey-dash",
-            fill: "none",
-            stroke: t.hero ? ACCENT : INK,
-            "stroke-width": t.hero ? 1.15 : 1.0,
-            "stroke-opacity": 0.28,
-            style: `animation-delay:${(-(idx * 1.15 + 1.85)).toFixed(2)}s;`
-          }, gAmbient);
-
-          // 右侧节点 2px 细竖条
           const barR = el("rect", {
             x: X_RIGHT, y: t.rightY0.toFixed(1),
             width: BAR_W, height: t.h.toFixed(1),
@@ -568,7 +610,6 @@
             "fill-opacity": t.hero ? 1 : 0.85
           }, gNodes);
 
-          // 右侧标签紧贴竖条右侧
           const midRightY = (t.rightY0 + t.rightY1) / 2;
           const labelName = addText(t.name, {
             x: X_RIGHT + 10,
@@ -588,7 +629,6 @@
             "fill-opacity": t.hero ? 0.85 : 0.48
           }, gNodes);
 
-          // 右侧交互热区
           const hitRect = el("rect", {
             x: X_MID + 20,
             y: (t.rightY0 - 6).toFixed(1),
@@ -600,11 +640,11 @@
 
           targetVisuals.push({
             t, pathLA, pathLB, pathR, edgeR, barR, labelName, labelCount, hitRect,
-            baseLeftOpacityA, baseLeftOpacityB, baseRightOpacity
+            baseLeftOpacityA, baseLeftOpacityB, baseRightOpacity,
+            threads: threadsLA.concat(threadsLB, threadsR)
           });
         });
 
-        // 左侧 2 个源节点 2px 细竖条与左贴标签
         groups.forEach((g) => {
           el("rect", {
             x: X_LEFT, y: g.y0.toFixed(1),
@@ -633,11 +673,23 @@
           }, gNodes);
         });
 
-        // 中间 Hub 2px 细竖条
-        el("rect", {
+        // 中央 Hub 竖条及左右边线呼吸组
+        const hubBar = el("rect", {
           x: X_MID, y: midNode.y0.toFixed(1),
           width: BAR_W, height: midNode.h.toFixed(1),
           fill: INK, "fill-opacity": 0.88
+        }, gNodes);
+
+        const hubEdgeL = el("line", {
+          x1: X_MID, y1: midNode.y0.toFixed(1),
+          x2: X_MID, y2: midNode.y1.toFixed(1),
+          stroke: INK, "stroke-width": 0.7, "stroke-opacity": 0.45
+        }, gNodes);
+
+        const hubEdgeR = el("line", {
+          x1: X_MID + BAR_W, y1: midNode.y0.toFixed(1),
+          x2: X_MID + BAR_W, y2: midNode.y1.toFixed(1),
+          stroke: INK, "stroke-width": 0.7, "stroke-opacity": 0.45
         }, gNodes);
 
         function highlightTarget(activeIdx) {
@@ -658,6 +710,10 @@
               v.labelCount.textContent = String(v.t.total);
               v.labelCount.setAttribute("fill", v.t.hero ? ACCENT : INK);
               v.labelCount.setAttribute("fill-opacity", v.t.hero ? "0.85" : "0.48");
+              v.threads.forEach((th) => {
+                th.el.setAttribute("stroke", th.isHeroDefault ? ACCENT : INK);
+                th.el.setAttribute("stroke-opacity", "0.16");
+              });
             } else if (idx === activeIdx) {
               v.pathLA.setAttribute("fill", ACCENT);
               v.pathLA.setAttribute("fill-opacity", "0.34");
@@ -674,6 +730,10 @@
               v.labelCount.textContent = `${v.t.total} (A:${v.t.fromA} · B:${v.t.fromB})`;
               v.labelCount.setAttribute("fill", ACCENT);
               v.labelCount.setAttribute("fill-opacity", "0.95");
+              v.threads.forEach((th) => {
+                th.el.setAttribute("stroke", ACCENT);
+                th.el.setAttribute("stroke-opacity", "0.24");
+              });
             } else {
               v.pathLA.setAttribute("fill", INK);
               v.pathLA.setAttribute("fill-opacity", "0.05");
@@ -689,6 +749,10 @@
               v.labelCount.textContent = String(v.t.total);
               v.labelCount.setAttribute("fill", INK);
               v.labelCount.setAttribute("fill-opacity", "0.24");
+              v.threads.forEach((th) => {
+                th.el.setAttribute("stroke", INK);
+                th.el.setAttribute("stroke-opacity", "0.04");
+              });
             }
           });
         }
@@ -697,21 +761,71 @@
           v.hitRect.addEventListener("mouseenter", () => highlightTarget(idx));
           v.hitRect.addEventListener("mouseleave", () => highlightTarget(null));
         });
+
+        function resetFig2() {
+          for (let i = 0; i < allStreamThreads.length; i++) {
+            allStreamThreads[i].el.setAttribute("stroke-dashoffset", "0");
+          }
+          hubBar.setAttribute("x", String(X_MID));
+          hubBar.setAttribute("width", String(BAR_W));
+          hubEdgeL.setAttribute("x1", String(X_MID));
+          hubEdgeL.setAttribute("x2", String(X_MID));
+          hubEdgeR.setAttribute("x1", String(X_MID + BAR_W));
+          hubEdgeR.setAttribute("x2", String(X_MID + BAR_W));
+        }
+
+        bindAmbientMotion(svg, function (t) {
+          for (let i = 0; i < allStreamThreads.length; i++) {
+            const th = allStreamThreads[i];
+            const offset = -((t * th.speed + th.phase) % th.cycle);
+            th.el.setAttribute("stroke-dashoffset", offset.toFixed(2));
+          }
+
+          // 中央 Hub 左右边线 ±0.45px 极慢吞吐呼吸
+          const w = (2 * Math.PI) / 9.2;
+          const dLeft = Math.sin(t * w) * 0.45;
+          const dRight = Math.sin(t * w - 0.85) * 0.45;
+          const xL = X_MID - dLeft;
+          const xR = X_MID + BAR_W + dRight;
+          hubBar.setAttribute("x", xL.toFixed(2));
+          hubBar.setAttribute("width", Math.max(1.1, xR - xL).toFixed(2));
+          hubEdgeL.setAttribute("x1", xL.toFixed(2));
+          hubEdgeL.setAttribute("x2", xL.toFixed(2));
+          hubEdgeR.setAttribute("x1", xR.toFixed(2));
+          hubEdgeR.setAttribute("x2", xR.toFixed(2));
+        }, resetFig2);
       })();
 
       /* ================================================================
        * Fig. 1.3 · 冲积图（Alluvial Diagram）
-       * 16 单位样本：Stage I -> Stage II -> Stage III
+       * Cross-Stage Ribbon Tidal Shimmer via linearGradient
        * ================================================================ */
       (function renderFig3() {
         const svg = document.getElementById("cat1-fig3-svg");
         if (!svg) return;
 
-        const SCALE = 9.0; // 16 * 9.0 = 144 px
+        const SCALE = 9.0;
         const BAR_W = 2;
         const X_COLS = [184, 428, 668];
 
-        // 顶部列标题
+        const defs = el("defs", {}, svg);
+        function makeTideGrad(id, color, peakOpacity) {
+          const grad = el("linearGradient", {
+            id: id,
+            gradientUnits: "userSpaceOnUse",
+            x1: -280, y1: 0,
+            x2: 0, y2: 0
+          }, defs);
+          el("stop", { offset: "0%", "stop-color": color, "stop-opacity": 0 }, grad);
+          el("stop", { offset: "26%", "stop-color": color, "stop-opacity": (peakOpacity * 0.22).toFixed(3) }, grad);
+          el("stop", { offset: "50%", "stop-color": color, "stop-opacity": peakOpacity.toFixed(3) }, grad);
+          el("stop", { offset: "74%", "stop-color": color, "stop-opacity": (peakOpacity * 0.22).toFixed(3) }, grad);
+          el("stop", { offset: "100%", "stop-color": color, "stop-opacity": 0 }, grad);
+          return grad;
+        }
+        const tideInkGrad = makeTideGrad("cat1-f3-tide-ink", INK, 0.14);
+        const tideWarmGrad = makeTideGrad("cat1-f3-tide-warm", ACCENT, 0.24);
+
         const colHeads = [
           { x: X_COLS[0], text: "Stage I (n=16)", anchor: "end" },
           { x: X_COLS[1], text: "Stage II", anchor: "middle" },
@@ -728,7 +842,6 @@
           }, svg);
         });
 
-        // 三阶段状态定义（总量严格守恒 = 16）
         const stages = [
           [
             { id: "s0-a", label: "S0-A", count: 13, accent: false },
@@ -746,7 +859,6 @@
           ]
         ];
 
-        // 计算每列节点坐标
         const GAP = 26;
         stages.forEach((col, cIdx) => {
           const totalH = 16 * SCALE + (col.length - 1) * GAP;
@@ -766,21 +878,20 @@
           return stages[colIdx].find((n) => n.id === id);
         }
 
-        // 流向矩阵（16 单位完整迁移链条）
         const flows1 = [
-          { from: "s0-a", to: "s1-x", val: 6, hero: true },
-          { from: "s0-b", to: "s1-x", val: 1, hero: false },
-          { from: "s0-a", to: "s1-y", val: 6, hero: false },
-          { from: "s0-b", to: "s1-y", val: 1, hero: false },
-          { from: "s0-a", to: "s1-z", val: 1, hero: false },
-          { from: "s0-b", to: "s1-z", val: 1, hero: false }
+          { from: "s0-a", to: "s1-x", val: 6, hero: true, recombine: true },
+          { from: "s0-b", to: "s1-x", val: 1, hero: false, recombine: true },
+          { from: "s0-a", to: "s1-y", val: 6, hero: false, recombine: false },
+          { from: "s0-b", to: "s1-y", val: 1, hero: false, recombine: false },
+          { from: "s0-a", to: "s1-z", val: 1, hero: false, recombine: false },
+          { from: "s0-b", to: "s1-z", val: 1, hero: false, recombine: false }
         ];
 
         const flows2 = [
-          { from: "s1-x", to: "s2-x", val: 7, hero: true },
-          { from: "s1-y", to: "s2-x", val: 4, hero: false },
-          { from: "s1-y", to: "s2-y", val: 3, hero: false },
-          { from: "s1-z", to: "s2-z", val: 2, hero: false }
+          { from: "s1-x", to: "s2-x", val: 7, hero: true, recombine: true },
+          { from: "s1-y", to: "s2-x", val: 4, hero: false, recombine: true },
+          { from: "s1-y", to: "s2-y", val: 3, hero: false, recombine: false },
+          { from: "s1-z", to: "s2-z", val: 2, hero: false, recombine: false }
         ];
 
         function alluvialPath(x1, y1a, y1b, x2, y2a, y2b) {
@@ -797,10 +908,10 @@
           "pointer-events": "none"
         }, svg);
         const gBars = el("g", { id: "cat1-f3-bars" }, svg);
-        const ambientSweeps = [];
+        const tidalOverlays = [];
 
         function drawLinks(colFromIdx, colToIdx, list) {
-          list.forEach((f, idx) => {
+          list.forEach((f) => {
             const src = findNode(colFromIdx, f.from);
             const dst = findNode(colToIdx, f.to);
             const h = f.val * SCALE;
@@ -834,26 +945,16 @@
               }, gBands);
             }
 
-            // 跨阶段极细高光扫过线（独立动效层）
-            const syMid = (sy0 + sy1) * 0.5;
-            const dyMid = (dy0 + dy1) * 0.5;
-            const isWarm = f.hero || (f.from === "s1-y" && f.to === "s2-x") || (f.from === "s0-b" && f.to === "s1-x");
-            const sweepEl = el("path", {
-              d: `M ${x1} ${syMid.toFixed(1)} C ${cx1.toFixed(1)} ${syMid.toFixed(1)}, ${cx2.toFixed(1)} ${dyMid.toFixed(1)}, ${x2} ${dyMid.toFixed(1)}`,
-              fill: "none",
-              stroke: isWarm ? ACCENT : INK,
-              "stroke-width": 1.4,
-              "stroke-linecap": "round",
-              "stroke-opacity": 0
+            // 平滑渐变光潮叠加流带：跨类重组带承载极克制的陶土橙微暖潮汐光
+            const isWarm = f.recombine;
+            const tideEl = el("path", {
+              d,
+              fill: isWarm ? "url(#cat1-f3-tide-warm)" : "url(#cat1-f3-tide-ink)",
+              "fill-opacity": "0"
             }, gAmbient);
-
-            const start = colFromIdx === 0 ? (0.02 + idx * 0.018) : (0.40 + idx * 0.026);
-            ambientSweeps.push({
-              el: sweepEl,
-              start,
-              dur: 0.38,
-              peak: isWarm ? 0.42 : 0.26,
-              len: 0
+            tidalOverlays.push({
+              el: tideEl,
+              targetOpacity: isWarm ? 0.92 : (f.hero ? 0.65 : 0.78)
             });
           });
         }
@@ -861,7 +962,6 @@
         drawLinks(0, 1, flows1);
         drawLinks(1, 2, flows2);
 
-        // 画 2px 细刻度竖条与贴边文字标注
         stages.forEach((col, cIdx) => {
           col.forEach((n) => {
             el("rect", {
@@ -912,33 +1012,41 @@
           });
         });
 
-        // Fig 1.3 独立环境态语义微动效（8s 周期两阶段接力扫光）
-        bindAmbientMotion(svg, function (t) {
-          const ph = (t / 8.0) % 1;
-          const segLen = 52;
-          for (let i = 0; i < ambientSweeps.length; i++) {
-            const s = ambientSweeps[i];
-            if (!s.len) {
-              s.len = s.el.getTotalLength();
-              s.el.setAttribute("stroke-dasharray", `${segLen} ${(s.len + segLen).toFixed(1)}`);
-            }
-            const rel = ph - s.start;
-            if (rel < 0 || rel > s.dur) {
-              s.el.setAttribute("stroke-opacity", "0");
-              continue;
-            }
-            const u = rel / s.dur;
-            const env = Math.sin(u * Math.PI);
-            const offset = segLen - u * (s.len + segLen);
-            s.el.setAttribute("stroke-dashoffset", offset.toFixed(1));
-            s.el.setAttribute("stroke-opacity", (env * s.peak).toFixed(3));
+        function resetFig3() {
+          tideInkGrad.setAttribute("x1", "-280");
+          tideInkGrad.setAttribute("x2", "0");
+          tideWarmGrad.setAttribute("x1", "-280");
+          tideWarmGrad.setAttribute("x2", "0");
+          for (let i = 0; i < tidalOverlays.length; i++) {
+            tidalOverlays[i].el.setAttribute("fill-opacity", "0");
           }
-        });
+        }
+
+        // 8.5s 周期潮汐光波从 Stage I 横越 Stage II 到 Stage III
+        bindAmbientMotion(svg, function (t) {
+          const ph = (t / 8.5) % 1;
+          const halfW = 148;
+          // 中心从 x=40 缓慢平推到 x=814，首尾有轻微静息与淡入淡出
+          const cx = 40 + ph * 774;
+          const x1 = (cx - halfW).toFixed(1);
+          const x2 = (cx + halfW).toFixed(1);
+
+          tideInkGrad.setAttribute("x1", x1);
+          tideInkGrad.setAttribute("x2", x2);
+          // 暖色重组光潮略跟 16px 相位差，强化跨类涌动层次
+          tideWarmGrad.setAttribute("x1", (cx - halfW - 14).toFixed(1));
+          tideWarmGrad.setAttribute("x2", (cx + halfW - 14).toFixed(1));
+
+          const env = ph < 0.08 ? (ph / 0.08) : (ph > 0.90 ? (1 - ph) / 0.10 : 1);
+          for (let i = 0; i < tidalOverlays.length; i++) {
+            tidalOverlays[i].el.setAttribute("fill-opacity", (env * tidalOverlays[i].targetOpacity).toFixed(3));
+          }
+        }, resetFig3);
       })();
 
       /* ================================================================
        * Fig. 1.4 · 分叉树（Branching Tree）
-       * 1 个 Root -> 4 个 Branch -> 12 个 Leaf
+       * Organic Vascular Pulse & Leaf Sway (zero running dots)
        * ================================================================ */
       (function renderFig4() {
         const svg = document.getElementById("cat1-fig4-svg");
@@ -988,7 +1096,6 @@
           }
         ];
 
-        // 顶部抽象层级直标
         addText("Level 0 · 1", {
           x: X_ROOT, y: 18, "font-family": FONT_MONO, "font-size": 11.5,
           fill: INK, "fill-opacity": 0.45
@@ -1004,9 +1111,14 @@
 
         const gBranches = el("g", { id: "cat1-f4-branches" }, svg);
         const gDots = el("g", { id: "cat1-f4-dots" }, svg);
+        const gAmbient = el("g", {
+          id: "cat1-f4-ambient",
+          class: "eg-ambient-only",
+          "pointer-events": "none"
+        }, svg);
         const gHits = el("g", { id: "cat1-f4-hits" }, svg);
 
-        // 根节点标注
+        // 根节点保持稳重静态
         addText("Root", {
           x: X_ROOT, y: Y_ROOT - 14,
           "font-family": FONT_SERIF, "font-size": 13,
@@ -1020,8 +1132,12 @@
 
         const leafItems = [];
         const branchItems = [];
+        let activeLeafObj = null;
 
         branches.forEach((branch, bIdx) => {
+          // 嵌套层级组：一级分支组绕 Root 稳重锚点轻微摇曳，内部包含枝干、节点与子枝组
+          const branchGroup = el("g", { id: `cat1-f4-bg-${bIdx}` }, gBranches);
+
           const cx1 = X_ROOT + (X_BRANCH - X_ROOT) * 0.52;
           const cx2 = X_BRANCH - (X_BRANCH - X_ROOT) * 0.45;
           const dStem = `M ${X_ROOT} ${Y_ROOT} C ${cx1.toFixed(1)} ${Y_ROOT}, ${cx2.toFixed(1)} ${branch.y}, ${X_BRANCH} ${branch.y}`;
@@ -1032,12 +1148,24 @@
             stroke: INK,
             "stroke-width": 1,
             "stroke-opacity": 0.55
-          }, gBranches);
+          }, branchGroup);
+
+          // 脉管长脉冲传导叠加线（同置于 branchGroup 随枝条共同律动，仅在开启动效时显现）
+          const stemPulse = el("path", {
+            d: dStem,
+            class: "eg-ambient-only",
+            "pointer-events": "none",
+            fill: "none",
+            stroke: INK,
+            "stroke-width": 1.85,
+            "stroke-linecap": "round",
+            "stroke-opacity": "0"
+          }, branchGroup);
 
           const branchDot = el("circle", {
             cx: X_BRANCH, cy: branch.y, r: 2.4,
             fill: INK, "fill-opacity": 0.88
-          }, gDots);
+          }, branchGroup);
 
           const branchLabel = addText(branch.name, {
             x: X_BRANCH - 10,
@@ -1047,12 +1175,14 @@
             fill: INK,
             "fill-opacity": 0.88,
             "text-anchor": "end"
-          }, gDots);
+          }, branchGroup);
 
           const myLeaves = [];
 
           branch.leaves.forEach((leaf, lIdx) => {
             const ly = branch.y + (lIdx - 1) * 20;
+            const twigGroup = el("g", { id: `cat1-f4-tg-${bIdx}-${lIdx}` }, branchGroup);
+
             const lx1 = X_BRANCH + (X_LEAF - X_BRANCH) * 0.48;
             const lx2 = X_LEAF - (X_LEAF - X_BRANCH) * 0.45;
             const dTwig = `M ${X_BRANCH} ${branch.y} C ${lx1.toFixed(1)} ${branch.y}, ${lx2.toFixed(1)} ${ly}, ${X_LEAF} ${ly}`;
@@ -1063,13 +1193,36 @@
               stroke: leaf.mark ? ACCENT : INK,
               "stroke-width": 1,
               "stroke-opacity": leaf.mark ? 0.85 : 0.42
-            }, gBranches);
+            }, twigGroup);
 
+            const twigPulse = el("path", {
+              d: dTwig,
+              class: "eg-ambient-only",
+              "pointer-events": "none",
+              fill: "none",
+              stroke: leaf.mark ? ACCENT : INK,
+              "stroke-width": 1.8,
+              "stroke-linecap": "round",
+              "stroke-opacity": "0"
+            }, twigGroup);
+
+            const baseR = leaf.mark ? 2.8 : 2;
             const leafDot = el("circle", {
-              cx: X_LEAF, cy: ly, r: leaf.mark ? 2.8 : 2,
+              cx: X_LEAF, cy: ly, r: baseR,
               fill: leaf.mark ? ACCENT : INK,
               "fill-opacity": leaf.mark ? 1 : 0.72
-            }, gDots);
+            }, twigGroup);
+
+            // 末端柔和脉压呼吸圈（随脉冲抵达舒张，不跑动圆点）
+            const leafRing = el("circle", {
+              cx: X_LEAF, cy: ly, r: baseR,
+              class: "eg-ambient-only",
+              "pointer-events": "none",
+              fill: "none",
+              stroke: leaf.mark ? ACCENT : INK,
+              "stroke-width": 0.9,
+              "stroke-opacity": "0"
+            }, twigGroup);
 
             const leafText = addText(leaf.name, {
               x: X_LEAF + 12,
@@ -1078,40 +1231,61 @@
               "font-size": 11.5,
               fill: leaf.mark ? ACCENT : INK,
               "fill-opacity": leaf.mark ? 1 : 0.82
-            }, gDots);
+            }, twigGroup);
 
-            // 透明交互热区
+            // 静止交互热区
             const hit = el("rect", {
               x: X_LEAF - 20, y: ly - 9,
               width: 820 - (X_LEAF - 20) - 4, height: 18,
               fill: "transparent", style: "cursor:pointer;"
             }, gHits);
 
-            const obj = { branchIdx: bIdx, lIdx, ly, leaf, twigPath, leafDot, leafText, stemPath, branchDot, branchLabel };
+            const obj = {
+              branchIdx: bIdx, lIdx, ly, leaf, baseR,
+              twigGroup, twigPath, twigPulse, leafDot, leafRing, leafText,
+              stemPath, stemPulse, branchDot, branchLabel,
+              len: 0,
+              t1: (0.04 + bIdx * 0.034) + 0.34 - 0.04 + lIdx * 0.026,
+              dur2: 0.34,
+              swayPhase: (bIdx * 1.7 + lIdx * 2.15) % (Math.PI * 2),
+              swayFreq: 0.82 + (lIdx * 0.14) + (bIdx * 0.07)
+            };
             myLeaves.push(obj);
             leafItems.push({ obj, hit });
           });
 
-          branchItems.push({ bIdx, y: branch.y, stemPath, branchDot, branchLabel, myLeaves });
+          branchItems.push({
+            bIdx, y: branch.y,
+            branchGroup, stemPath, stemPulse, branchDot, branchLabel, myLeaves,
+            len: 0,
+            t0: 0.04 + bIdx * 0.034,
+            dur1: 0.34,
+            swayPhase: (bIdx * 1.38) % (Math.PI * 2),
+            swayFreq: 0.56 + bIdx * 0.08
+          });
         });
 
-        // 根部原点放在连线之上
+        // 根部稳重原点放在顶层
         el("circle", {
           cx: X_ROOT, cy: Y_ROOT, r: 3.5,
           fill: INK
         }, gDots);
 
-        function focusLeaf(activeLeafObj) {
-          if (!activeLeafObj) {
+        function focusLeaf(targetLeafObj) {
+          activeLeafObj = targetLeafObj;
+          if (!targetLeafObj) {
             branchItems.forEach((b) => {
               b.stemPath.setAttribute("stroke", INK);
               b.stemPath.setAttribute("stroke-opacity", "0.55");
               b.stemPath.setAttribute("stroke-width", "1");
+              b.stemPulse.setAttribute("stroke", INK);
               b.branchLabel.setAttribute("fill-opacity", "0.88");
               b.myLeaves.forEach((l) => {
                 l.twigPath.setAttribute("stroke", l.leaf.mark ? ACCENT : INK);
                 l.twigPath.setAttribute("stroke-opacity", l.leaf.mark ? "0.85" : "0.42");
                 l.twigPath.setAttribute("stroke-width", "1");
+                l.twigPulse.setAttribute("stroke", l.leaf.mark ? ACCENT : INK);
+                l.leafRing.setAttribute("stroke", l.leaf.mark ? ACCENT : INK);
                 l.leafText.setAttribute("fill-opacity", l.leaf.mark ? "1" : "0.82");
                 l.leafDot.setAttribute("fill-opacity", l.leaf.mark ? "1" : "0.72");
               });
@@ -1120,17 +1294,21 @@
           }
 
           branchItems.forEach((b) => {
-            const sameBranch = b.bIdx === activeLeafObj.branchIdx;
-            b.stemPath.setAttribute("stroke", sameBranch && activeLeafObj.leaf.mark ? ACCENT : INK);
+            const sameBranch = b.bIdx === targetLeafObj.branchIdx;
+            const branchAccent = sameBranch && targetLeafObj.leaf.mark;
+            b.stemPath.setAttribute("stroke", branchAccent ? ACCENT : INK);
             b.stemPath.setAttribute("stroke-opacity", sameBranch ? "0.95" : "0.14");
             b.stemPath.setAttribute("stroke-width", sameBranch ? "1.4" : "1");
+            b.stemPulse.setAttribute("stroke", branchAccent ? ACCENT : INK);
             b.branchLabel.setAttribute("fill-opacity", sameBranch ? "1" : "0.28");
 
             b.myLeaves.forEach((l) => {
-              const on = l === activeLeafObj;
+              const on = l === targetLeafObj;
               l.twigPath.setAttribute("stroke", on ? ACCENT : INK);
               l.twigPath.setAttribute("stroke-opacity", on ? "1" : "0.12");
               l.twigPath.setAttribute("stroke-width", on ? "1.4" : "1");
+              l.twigPulse.setAttribute("stroke", on ? ACCENT : INK);
+              l.leafRing.setAttribute("stroke", on ? ACCENT : INK);
               l.leafText.setAttribute("fill-opacity", on ? "1" : "0.25");
               l.leafDot.setAttribute("fill-opacity", on ? "1" : "0.2");
             });
@@ -1142,141 +1320,104 @@
           hit.addEventListener("mouseleave", () => focusLeaf(null));
         });
 
-        // Fig 1.4 独立环境态语义微动效（6s 慢节奏由根至末梢层级派生辐射）
-        const gAmbient = el("g", {
-          id: "cat1-f4-ambient",
-          class: "eg-ambient-only",
-          "pointer-events": "none"
-        });
-        svg.insertBefore(gAmbient, gHits);
+        function resetFig4() {
+          for (let i = 0; i < branchItems.length; i++) {
+            const b = branchItems[i];
+            b.branchGroup.removeAttribute("transform");
+            b.stemPulse.setAttribute("stroke-opacity", "0");
+            b.stemPulse.setAttribute("stroke-dashoffset", "0");
+            for (let j = 0; j < b.myLeaves.length; j++) {
+              const l = b.myLeaves[j];
+              l.twigGroup.removeAttribute("transform");
+              l.twigPulse.setAttribute("stroke-opacity", "0");
+              l.twigPulse.setAttribute("stroke-dashoffset", "0");
+              l.leafRing.setAttribute("r", String(l.baseR));
+              l.leafRing.setAttribute("stroke-opacity", "0");
+            }
+          }
+        }
 
-        const rootRing = el("circle", {
-          cx: X_ROOT, cy: Y_ROOT, r: 3.5,
-          fill: "none", stroke: INK, "stroke-width": 0.9, "stroke-opacity": 0
-        }, gAmbient);
-
-        const stemSignals = branchItems.map((b) => {
-          const dot = el("circle", {
-            cx: X_ROOT, cy: Y_ROOT, r: 1.55,
-            fill: INK, "fill-opacity": 0
-          }, gAmbient);
-          const ring = el("circle", {
-            cx: X_BRANCH, cy: b.y, r: 2.4,
-            fill: "none", stroke: INK, "stroke-width": 0.85, "stroke-opacity": 0
-          }, gAmbient);
-
-          const t0 = 0.04 + b.bIdx * 0.032;
-          const dur1 = 0.34;
-
-          const twigs = b.myLeaves.map((l) => {
-            const baseR = l.leaf.mark ? 2.8 : 2;
-            const twigDot = el("circle", {
-              cx: X_BRANCH, cy: b.y, r: l.leaf.mark ? 1.7 : 1.4,
-              fill: l.leaf.mark ? ACCENT : INK,
-              "fill-opacity": 0
-            }, gAmbient);
-            const leafRing = el("circle", {
-              cx: X_LEAF, cy: l.ly, r: baseR,
-              fill: "none",
-              stroke: l.leaf.mark ? ACCENT : INK,
-              "stroke-width": 0.95,
-              "stroke-opacity": 0
-            }, gAmbient);
-            const t1 = t0 + dur1 - 0.03 + l.lIdx * 0.025;
-            const dur2 = 0.32;
-            return {
-              pathEl: l.twigPath,
-              dot: twigDot,
-              ring: leafRing,
-              baseR,
-              mark: l.leaf.mark,
-              t1,
-              dur2,
-              t2: t1 + dur2 - 0.02,
-              dur3: 0.16,
-              len: 0
-            };
-          });
-
-          return {
-            pathEl: b.stemPath,
-            dot,
-            ring,
-            t0,
-            dur1,
-            len: 0,
-            twigs
-          };
-        });
-
+        // 6.4s 脉管顺次传导 + 各级枝条各自相位极微有机摇曳（±0.8px / ±0.4deg）
         bindAmbientMotion(svg, function (t) {
-          const ph = (t / 6.0) % 1;
+          const ph = (t / 6.4) % 1;
+          const segStem = 72;
+          const segTwig = 64;
 
-          // Root 轻脉冲
-          if (ph < 0.14) {
-            const u = ph / 0.14;
-            const wave = Math.sin(u * Math.PI);
-            rootRing.setAttribute("r", (3.5 + wave * 3.0).toFixed(2));
-            rootRing.setAttribute("stroke-opacity", (wave * 0.34).toFixed(3));
-          } else {
-            rootRing.setAttribute("stroke-opacity", "0");
-          }
-
-          for (let i = 0; i < stemSignals.length; i++) {
-            const st = stemSignals[i];
-            if (!st.len) st.len = st.pathEl.getTotalLength();
-
-            // 主干行进信号点
-            const rel1 = ph - st.t0;
-            if (rel1 >= 0 && rel1 <= st.dur1) {
-              const u = rel1 / st.dur1;
-              const env = Math.sin(u * Math.PI);
-              const pt = st.pathEl.getPointAtLength(u * st.len);
-              st.dot.setAttribute("cx", pt.x.toFixed(1));
-              st.dot.setAttribute("cy", pt.y.toFixed(1));
-              st.dot.setAttribute("fill-opacity", (env * 0.62).toFixed(3));
-            } else {
-              st.dot.setAttribute("fill-opacity", "0");
+          for (let i = 0; i < branchItems.length; i++) {
+            const b = branchItems[i];
+            if (!b.len) {
+              b.len = b.stemPath.getTotalLength();
+              b.stemPulse.setAttribute("stroke-dasharray", `${segStem} ${(b.len + segStem).toFixed(1)}`);
             }
 
-            // Branch 中继节点微外环
-            const relB = ph - (st.t0 + st.dur1 - 0.03);
-            if (relB >= 0 && relB <= 0.12) {
-              const waveB = Math.sin((relB / 0.12) * Math.PI);
-              st.ring.setAttribute("r", (2.4 + waveB * 2.4).toFixed(2));
-              st.ring.setAttribute("stroke-opacity", (waveB * 0.36).toFixed(3));
+            // 1. 第 1 级分支有机微摇（绕 Root 旋转 ±0.16deg + 极细微轴向伸缩 ±0.35px）
+            const w1 = t * b.swayFreq + b.swayPhase;
+            const ang1 = Math.sin(w1) * 0.16;
+            const tx1 = Math.sin(w1 * 0.7 + 0.8) * 0.35;
+            const ty1 = Math.cos(w1 * 0.85) * 0.25;
+            b.branchGroup.setAttribute(
+              "transform",
+              `translate(${tx1.toFixed(2)}, ${ty1.toFixed(2)}) rotate(${ang1.toFixed(3)}, ${X_ROOT}, ${Y_ROOT})`
+            );
+
+            // 2. 第 1 级长柔亮度脉冲传导
+            const rel1 = ph - b.t0;
+            const dimBranch = activeLeafObj && activeLeafObj.branchIdx !== b.bIdx;
+            if (rel1 >= 0 && rel1 <= b.dur1) {
+              const u1 = rel1 / b.dur1;
+              const env1 = Math.sin(u1 * Math.PI);
+              const offset1 = segStem - u1 * (b.len + segStem);
+              b.stemPulse.setAttribute("stroke-dashoffset", offset1.toFixed(1));
+              b.stemPulse.setAttribute("stroke-opacity", (env1 * (dimBranch ? 0.10 : 0.36)).toFixed(3));
             } else {
-              st.ring.setAttribute("stroke-opacity", "0");
+              b.stemPulse.setAttribute("stroke-opacity", "0");
             }
 
-            // 分支行进信号点 + Leaf 末端微外环 (r+3) 收回
-            for (let j = 0; j < st.twigs.length; j++) {
-              const tw = st.twigs[j];
-              if (!tw.len) tw.len = tw.pathEl.getTotalLength();
+            // 3. 第 2 级 12 条末梢各自不同相位的摇曳与接力传导
+            for (let j = 0; j < b.myLeaves.length; j++) {
+              const l = b.myLeaves[j];
+              if (!l.len) {
+                l.len = l.twigPath.getTotalLength();
+                l.twigPulse.setAttribute("stroke-dasharray", `${segTwig} ${(l.len + segTwig).toFixed(1)}`);
+              }
 
-              const rel2 = ph - tw.t1;
-              if (rel2 >= 0 && rel2 <= tw.dur2) {
-                const u2 = rel2 / tw.dur2;
+              const w2 = t * l.swayFreq + l.swayPhase;
+              const ang2 = Math.sin(w2) * 0.22;
+              const tx2 = Math.cos(w2 * 0.78 + 0.5) * 0.40;
+              const ty2 = Math.sin(w2 * 0.92 + 1.1) * 0.35;
+              l.twigGroup.setAttribute(
+                "transform",
+                `translate(${tx2.toFixed(2)}, ${ty2.toFixed(2)}) rotate(${ang2.toFixed(3)}, ${X_BRANCH}, ${b.y})`
+              );
+
+              const rel2 = ph - l.t1;
+              const isFocusLeaf = activeLeafObj === l;
+              const dimLeaf = activeLeafObj && !isFocusLeaf;
+              if (rel2 >= 0 && rel2 <= l.dur2) {
+                const u2 = rel2 / l.dur2;
                 const env2 = Math.sin(u2 * Math.PI);
-                const pt2 = tw.pathEl.getPointAtLength(u2 * tw.len);
-                tw.dot.setAttribute("cx", pt2.x.toFixed(1));
-                tw.dot.setAttribute("cy", pt2.y.toFixed(1));
-                tw.dot.setAttribute("fill-opacity", (env2 * (tw.mark ? 0.88 : 0.56)).toFixed(3));
+                const offset2 = segTwig - u2 * (l.len + segTwig);
+                l.twigPulse.setAttribute("stroke-dashoffset", offset2.toFixed(1));
+                const baseOp = (l.leaf.mark || isFocusLeaf) ? 0.54 : 0.34;
+                l.twigPulse.setAttribute("stroke-opacity", (env2 * (dimLeaf ? 0.08 : baseOp)).toFixed(3));
               } else {
-                tw.dot.setAttribute("fill-opacity", "0");
+                l.twigPulse.setAttribute("stroke-opacity", "0");
               }
 
-              const rel3 = ph - tw.t2;
-              if (rel3 >= 0 && rel3 <= tw.dur3) {
-                const waveL = Math.sin((rel3 / tw.dur3) * Math.PI);
-                tw.ring.setAttribute("r", (tw.baseR + waveL * 3.0).toFixed(2));
-                tw.ring.setAttribute("stroke-opacity", (waveL * (tw.mark ? 0.66 : 0.44)).toFixed(3));
+              // 脉冲抵达 Leaf 末端时的极柔和脉压微环
+              const tArrive = l.t1 + l.dur2 - 0.05;
+              const rel3 = ph - tArrive;
+              if (rel3 >= 0 && rel3 <= 0.16) {
+                const waveL = Math.sin((rel3 / 0.16) * Math.PI);
+                l.leafRing.setAttribute("r", (l.baseR + waveL * 2.4).toFixed(2));
+                const ringOp = (l.leaf.mark || isFocusLeaf) ? 0.48 : 0.28;
+                l.leafRing.setAttribute("stroke-opacity", (waveL * (dimLeaf ? 0.06 : ringOp)).toFixed(3));
               } else {
-                tw.ring.setAttribute("stroke-opacity", "0");
+                l.leafRing.setAttribute("stroke-opacity", "0");
               }
             }
           }
-        });
+        }, resetFig4);
       })();
     })();
   </script>

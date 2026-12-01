@@ -51,17 +51,19 @@ Use these constraints verbatim as design laws whenever generating editorial layo
 - Multi-color gradients or neon glow filters
 - Decorative elements added purely "to look richer"
 
-## 6. Ambient Semantic Motion (Optional Live Subtlety)
+## 6. Ambient Semantic Motion (Native Physics, Not Tacked-On Dots)
 
-Explanatory graphics may carry a quiet, clockwork-like ambient motion — **never** decorative bounce, idle shimmer, or SaaS kinetic hype. Motion is permitted only when it directly reinforces the graphic's core claim:
+Explanatory graphics may carry a quiet, clockwork-like ambient motion — **never** decorative bounce, SaaS kinetic hype, or generic "one tiny dot crawling along a path / vertical playhead sweeping left-to-right" overlays. Motion must live **inside the native geometry, texture, and tension of the chart itself**:
 
-1. **Motion must carry meaning.**
-   - *Flow / Filter*: particles or dashed pulses move at conserved flux speeds; blocked lines terminate cleanly before the gate.
-   - *Time / Sequence*: a calibrated `0.75px` hairline scanhead sweeps monotonically across timestamps, lingering noticeably across stall bands.
-   - *Structure / Anatomy*: isometric layers breathe by `±1.5px` while vertical pin anchors hold rigid; concentric outer rings drift slowly around an immutable core; depth probes traverse strata proportionally to physical thickness.
-   - *State / Uncertainty*: sample markers route dynamically across main trunks and exception arcs in exact ratio; tails and wide uncertainty envelopes breathe more visibly than converged bands.
-2. **Low amplitude, long period.** Periods range `6s–12s` (or `60s+` for orbital rings); opacity shifts stay subtle (`0.25–0.90`). A still screenshot at any instant must look like a complete print plate.
-3. **Strict isolation & toggleability.** Always render ambient overlays in a dedicated `<g class="eg-ambient-only" pointer-events="none">` layer so hover highlights never fight keyframes. Respect `@media (prefers-reduced-motion: reduce)` and provide a plain-text toggle (`html.motion-off`).
+1. **Choose from the native motion vocabulary:**
+   - *Flow & Filter*: internal multi-strand streamline clipping (`<clipPath>`) scaled by flux volume, gradient fiber optics, and micro line-end recoil ticks at gates.
+   - *Time & Sequence*: viscous `patternTransform` drift across stall hatches, clockwork escapement ticks across verification windows, density-driven spectrum resonance on dense clusters, and shallow-to-deep geological wave decay.
+   - *Comparison*: slope angular tension, caliper-like extension across paired deltas, live multi-channel oscilloscope waveforms clipped against thresholds, and stochastic disorder vs. coherent plane waves in unit matrices.
+   - *Structure*: 3D parallax elevation with dynamically coupled vertical anchor pins, differential planetary orrery rings around an immutable core, crosshair ripple coupled to row bars, and contrasting material flows across strata.
+   - *Scale & Proportion*: expanding square gravitational ripples radiating from weighted focal cores, individual unit cadence, and zero-sum area elasticity (total `100%` outer box rigid while internal divisions gently breathe in opposition).
+   - *State & Uncertainty*: tidal stroke flux with node volume breathing, true sub-pixel Lissajous swarm kinematics with collision relaxation (quiet core vs. agitated tail), and live multi-harmonic wind across wide confidence envelopes vs. rigid converged corridors.
+2. **Always support exact static reset.** Register `(stepFn, resetFn)` on `window.__EG_MOTION__.observe(el, stepFn, resetFn)` so switching to `Motion: Static` (`html.motion-off`) or triggering `prefers-reduced-motion: reduce` immediately restores exact baseline print coordinates.
+3. **Never fight hover interaction.** Freeze micro-displacements on the hovered item or keep auxiliary ripples `pointer-events="none"` so hover readouts remain razor-sharp.
 
 ## 7. Four-Question Self-Audit
 
